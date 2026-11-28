@@ -13,7 +13,7 @@ const rnd=i=>{const n=Math.sin(i*13.71+4.9)*31753;return n-Math.floor(n)};
 // 7.38 : quand il neige, les verts (herbe, haies, feuillages, collines) pâlissent vers le blanc.
 // 7.40 : hors neige, les verts suivent la saison dans tous les décors (printemps, automne, hiver).
 let snowNow738=false,season740='ete';const snowCache738=new Map();
-const SEASON740={printemps:[[120,196,90],.25],automne:[[[214,120,40],[196,82,38],[226,168,60],[170,110,50],[205,140,55]],.55],hiver:[[150,140,120],.5]};
+const SEASON740={printemps:[[120,196,90],.25],automne:[[[214,120,40],[196,82,38],[226,168,60],[170,110,50],[205,140,55]],.82],hiver:[[192,206,214],.72]};
 function seasonTint740(col){
  const def=SEASON740[season740];if(!def||typeof col!=='string'||col[0]!=='#'||(col.length!==7&&col.length!==9))return col;
  const key=season740+col;let out=snowCache738.get(key);if(out)return out;
@@ -24,10 +24,10 @@ function seasonTint740(col){
 function snowTint738(col){
  if(!snowNow738)return seasonTint740(col);
  if(typeof col!=='string'||col[0]!=='#'||(col.length!==7&&col.length!==9))return col;
- let out=snowCache738.get(col);if(out)return out;
+ const key=(night?'snow-night:':'snow-day:')+col;let out=snowCache738.get(key);if(out)return out;
  const r=parseInt(col.slice(1,3),16),g=parseInt(col.slice(3,5),16),b=parseInt(col.slice(5,7),16);
  if(g>r+12&&g>b+8){const k=night?.45:.62,to=night?[150,162,180]:[236,241,246],m=[r,g,b].map((v,i)=>Math.round(v+(to[i]-v)*k).toString(16).padStart(2,'0')).join('');out='#'+m+col.slice(7);}else out=col;
- if(snowCache738.size>600)snowCache738.clear();snowCache738.set(col,out);return out;
+ if(snowCache738.size>600)snowCache738.clear();snowCache738.set(key,out);return out;
 }
 function rect(x,y,w,h,col){c.fillStyle=snowTint738(col);c.fillRect(x,y,w,h)}
 function ellipse(x,y,rx,ry,col){c.fillStyle=snowTint738(col);c.beginPath();c.ellipse(x,y,Math.abs(rx),Math.abs(ry),0,0,7);c.fill()}
@@ -1487,7 +1487,7 @@ function skyBodies738(){
  const m=c.getTransform(),k=m.d?m.a/m.d:1;
  for(const b of skyCache738.bodies){
   // Au-dessus des collines lointaines tant que l'astre est levé ; il passe derrière en se couchant.
-  const sun=b.kind==='sun',r=sun?10:8,base=HZ-30,y=b.alt>=0?base-(base-TOP-14)*Math.min(1,b.alt/50):base-b.alt*9,low=b.alt<10;
+  const sun=b.kind==='sun',r=sun?(season740==='ete'?13:10):8,base=HZ-30,y=b.alt>=0?base-(base-TOP-14)*Math.min(1,b.alt/50):base-b.alt*9,low=b.alt<10;
   c.save();c.globalAlpha=cloudy?.6:(!sun&&!night?.5:1);
   const g=c.createRadialGradient(b.x,y,r*.4,b.x,y,r*(sun?(low?6:4.5):3));
   g.addColorStop(0,sun?(low?'#ffb26a88':'#fff1b070'):'#dfe8ff40');g.addColorStop(1,sun?(low?'#ffb26a00':'#fff1b000'):'#dfe8ff00');
@@ -1536,6 +1536,9 @@ const GREY738={day:{nuages:['#8d99a6','#c3cbd2'],pluie:['#5e6a76','#9aa5ae'],ora
  night:{nuages:['#0c121c','#1d2633'],pluie:['#0a0f17','#1a212c'],orage:['#07090f','#151a24'],neige:['#1a212c','#323b48'],brouillard:['#262c35','#3a414b']}};
 function skyFill738(dayTop,dayBottom,oldTop,oldBottom){
  const s=sunState738(),w=wxInfo738();let top,bottom;
+ // Ciels de saison en journée ; heure du soleil, nuit et météo gardent la priorité.
+ if(!night&&!dusk){const colors={printemps:['#80bedd','#dfebde'],ete:['#55b8e3','#c8edf0'],automne:['#9cb9cc','#f2d5ac'],hiver:['#9bb9d2','#e6edf4']}[season740];
+  if(colors){dayTop=oldTop=colors[0];dayBottom=oldBottom=colors[1];}}
  if(s){
   const keys=[...SKY738,[12,dayTop,dayBottom]],alt=clamp738(s.alt,-18,12);let i=0;while(i<keys.length-2&&keys[i+1][0]<alt)i++;
   const a=keys[i],b=keys[i+1],u=clamp738((alt-a[0])/(b[0]-a[0]),0,1);
@@ -1666,8 +1669,8 @@ function weatherFront738(cv,main){
 // Neige au sol : prés, champs et bas-côtés blanchis avant la chaussée et les objets
 // (la route, les voitures, les maisons et les arbres gardent leurs couleurs).
 function snowGround738(){
- const w=wxInfo738();if(!w.snow)return;
- const a=.58+.3*w.snow,col=night?'170,182,200':'241,245,250';
+ const w=wxInfo738();if(!w.snow&&season740!=='hiver')return;
+ const a=w.snow?.58+.3*w.snow:.64,col=night?'170,182,200':'241,245,250';
  const g=c.createLinearGradient(0,HZ,0,BOT);g.addColorStop(0,`rgba(${col},${(a*.55).toFixed(2)})`);g.addColorStop(.22,`rgba(${col},${a.toFixed(2)})`);g.addColorStop(1,`rgba(${col},${Math.min(.93,a+.08).toFixed(2)})`);
  rect(0,HZ-1,W,BOT-HZ+1,g);
 }
@@ -1694,7 +1697,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  if(cv.width!==Math.round(width*ratio)||cv.height!==Math.round(height*ratio)){cv.width=Math.round(width*ratio);cv.height=Math.round(height*ratio)}
  }
  c=cv.getContext('2d');if(!c)return;if(!c.roundRect)c.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this};c.setTransform(cv.width/W,0,0,cv.height/(BOT-TOP),0,-TOP*cv.height/(BOT-TOP));
- t=T;travelled=metres;scene=currentScene;ruralSeason=productionSeason730();season740=ruralSeason;const kind=roadKind();night=!!kind.night;snowNow738=kind.wx==='neige';
+ t=T;travelled=metres;scene=currentScene;ruralSeason=productionSeason730();season740=ruralSeason;const kind=roadKind();night=!!kind.night;snowNow738=kind.wx==='neige'||season740==='hiver';
  const sky=window.RoadSky719&&RoadSky719.current();dusk=!night&&duskNow738(sky);
  const fresh=window.Road723&&Road723.fresh()&&Road723.match&&Date.now()-Road723.at<60000;
  const tags=fresh?Road723.match.tags:{};liveLimit=fresh&&Number.isFinite(limit)&&limit>0&&parseMax(tags.maxspeed)===limit?limit:0;
@@ -1703,7 +1706,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  panelName=locality?locality.name.toLocaleUpperCase('fr'):'';
  roadRef=fresh?String(tags.ref||'').slice(0,12):'';euroRef=fresh?String(tags['int_ref']||'').slice(0,12):'';
  const g=skyFill738('#78b2d3','#c7dce4',night?'#091526':dusk?'#747493':'#78b2d3',night?'#283e57':dusk?'#e4b38f':'#c7dce4');rect(0,TOP,W,HZ-TOP,g);sky738();rect(0,HZ,W,BOT-HZ,night?'#253d32':'#72965d');
- if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();drawRoad();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
+ if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
  const objects=[],gap=scene==='ville'?57:scene==='village'?58:90,d=distance();
  for(let n=Math.floor((d-40)/gap);n<Math.floor((d-40)/gap)+12;n++)for(const sg of [-1,1]){const z=60+n*gap+(sg<0?gap*.48:0)-d;if(z< -30||z>480)continue;objects.push({q:depthQ(z),id:n+18+(sg<0?3:0),sg})}
  objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
@@ -1711,22 +1714,14 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  if(main)RoadCar731.place(cv,(west.x+east.x)/(2*W),(west.y-TOP)/(BOT-TOP),(east.x-west.x)/W);
  if((night||dusk)&&scene!=='campagne'&&scene!=='foret'){const x=P(.9,scene==='autoroute'?.815:.5).x;c.save();c.translate(x,285);c.scale(1,.42);light(0,0,100,'#fff1bb35');c.restore()}
  ruralLightPass();ruralWetAtmosphere();forestFinish();forestAir();villageRain();
- weatherFront738(cv,main);if(main)dangerHUD744();townHUD741();if(main)hudFlag744();
+ seasonAir();weatherFront738(cv,main);if(main)dangerHUD744();townHUD741();if(main)hudFlag744();
  c.setTransform(1,0,0,1,0,0);
 }
 const ruralTreeBase=tree;
 tree=function(x,y,ss,id,bush=false){
  if(scene==='campagne')ellipse(x+ss*.20,y+ss*.012,ss*.36,ss*.035,'#34492b2d');
- if(scene==='campagne'&&ruralSeason==='hiver'&&!bush){
-  line([[x,y],[x,y-ss*.95]],'#746d58',Math.max(.7,ss*.045));
-  for(let j=0;j<5;j++)for(const sg of [-1,1]){
-   const yy=y-ss*(.3+j*.12),xx=x+sg*ss*(.24-j*.026);
-   line([[x,yy+ss*.10],[xx,yy-ss*.16]],'#79715d',Math.max(.5,ss*.018));
-   line([[xx,yy-ss*.16],[xx+sg*ss*.06,yy-ss*.25]],'#857d66',Math.max(.4,ss*.008));
-  }
-  return;
- }
- ruralTreeBase(x,y,ss,id,bush);
+ if(season740==='hiver'&&!bush&&!(scene==='foret'&&mod(id,2)===1)){seasonBareTree(x,y,ss,id);return;}
+ ruralTreeBase(x,y,ss,id,bush);if(!bush&&!(scene==='foret'&&mod(id,2)===1))seasonBlossom(x,y,ss,id);
 };
 function ruralLandscapeAccents(){
  if(scene!=='campagne'||distance()>175)return;
@@ -2087,6 +2082,7 @@ function forestFinish(){
 }
 
 function forestOrganicTree(x,y,s,id){
+ if(season740==='hiver'&&mod(id,5)!==0){seasonBareTree(x,y,s,id);return;}
  const kind=mod(id,5),lean=(rnd(id+88)-.5)*s*.10;
  const sway=Math.sin(t*.65+id)*s*.006;
  forestSoftPatch(x+s*.20,y+s*.025,s*.49,s*.045,night?'#11281e66':'#283f2940');
@@ -2119,6 +2115,7 @@ function forestOrganicTree(x,y,s,id){
    if(cl%3===0&&detail)line([[cx-rx*.30,cy+ry*.35],[cx+rx*.18,cy-ry*.15]],tones[0]+'66',Math.max(.45,s*.005));
   }
  }
+ if(kind!==0)seasonBlossom(x+lean,y,s,id);
  for(const sg of [-1,1])bLine(x,y-s*.05,x+sg*s*.11,y,bark,Math.max(.5,s*.018));
  // Moss grows at the base, leaving most of the bark visible.
  if(detail)for(let j=0;j<3;j++)bEllipse(x+s*(j-1)*.025,y-s*(.02+j*.022),s*.023,s*.016,night?'#4c6340':'#718550');
@@ -2673,22 +2670,117 @@ function motorwayDraw(cv,T,metres,speed,main=true){
  }
  c=cv.getContext('2d');if(!c)return;
  c.setTransform(cv.width/W,0,0,cv.height/(BOT-TOP),0,-TOP*cv.height/(BOT-TOP));
- t=T;travelled=metres;scene='autoroute';season740=productionSeason730();night=!!roadKind().night;snowNow738=roadKind().wx==='neige';dusk=!night&&duskNow738(window.RoadSky719&&RoadSky719.current());
+ t=T;travelled=metres;scene='autoroute';season740=ruralSeason=productionSeason730();night=!!roadKind().night;snowNow738=roadKind().wx==='neige'||season740==='hiver';dusk=!night&&duskNow738(window.RoadSky719&&RoadSky719.current());
  const sky=skyFill738('#8ab8c9','#d2dfcf',night?'#102132':dusk?'#9096a2':'#8ab8c9',night?'#2c423e':dusk?'#d1baa0':'#d2dfcf');rect(0,TOP,W,HZ-TOP,sky);sky738();rect(0,HZ,W,BOT-HZ,night?'#314b36':'#849d68');
- mbackdrop();mfields();snowGround738();mroad();mrestArea();mexit();munderpass();
+ mbackdrop();mfields();snowGround738();seasonGround();mroad();seasonRoadside();mrestArea();mexit();munderpass();
  const items=[...msceneryItems(),...mtrafficItems()];for(const o of items.sort((a,b)=>b.z-a.z)){c.save();c.globalAlpha=Math.min(1,Math.max(0,(750-(o.z-distance()))/160));o.draw();c.restore();}
  syncSigns739(main);mbarriers();mbridge();mgantry();mgantry(930);drawSyncSigns739();
  // Illustrative speed limit, separate from the destinations.
  const speedLimit=productionLimit730();if(speedLimit&&mvisible(35)){const p=mp(35,1.38);sign(p.x,p.y,125*worldQ(35),speedLimit,false);}
- matmosphere();weatherFront738(cv,main);if(!smallSign739()&&!(main&&dangerHUD744())&&!distHUD744())stationHUD741(speed);townHUD741();if(main)hudFlag744();
+ matmosphere();seasonAir();weatherFront738(cv,main);if(!smallSign739()&&!(main&&dangerHUD744())&&!distHUD744())stationHUD741(speed);townHUD741();if(main)hudFlag744();
  const depth=(TOP+.92*(BOT-TOP)-HZ)/(BOT-HZ), left=mq(depth,.555), right=mq(depth,1.08);
  if(main)RoadCar731.place(cv,(left.x+right.x)/(2*W),(left.y-TOP)/(BOT-TOP),(right.x-left.x)/W);
  c.setTransform(1,0,0,1,0,0);
 }
 
 window.MotorwayStudy=MotorwayStudy;
+// Thèmes des quatre saisons : détails locaux, projetés hors de la chaussée.
+// La position suit roadTravel (distance continue), même au changement de boucle.
+function seasonPoint(q,k){return scene==='autoroute'?mq(q,k):P(q,k);}
+function seasonBareTree(x,y,s,id){
+ const bark=night?'#777583':'#82756d';
+ line([[x,y],[x+s*.025,y-s*.92]],bark,Math.max(.7,s*.035));
+ for(let j=0;j<5;j++)for(const sg of [-1,1]){
+  const yy=y-s*(.24+j*.13),xx=x+sg*s*(.29-j*.035);
+  line([[x,yy+s*.08],[xx,yy-s*.16],[xx+sg*s*.055,yy-s*.25]],bark,Math.max(.45,s*.012));
+  if(j%2===0)line([[xx-sg*s*.10,yy-s*.09],[xx+sg*s*.045,yy-s*.09]],night?'#b1bec8':'#eef4f7',Math.max(.7,s*.014));
+ }
+}
+function seasonBlossom(x,y,s,id){
+ if(season740!=='printemps'||s<15)return;
+ for(let j=0;j<7;j++){
+  const xx=x+(rnd(id*31+j)-.5)*s*.48,yy=y-s*(.58+rnd(id*17+j)*.38),r=Math.max(.65,s*.026);
+  ellipse(xx,yy,r*1.5,r,night?'#b58fa7':['#ffe8ef','#efaccb','#fff6e5'][j%3]);
+  if(s>65)ellipse(xx,yy,r*.35,r*.35,'#e8b45f');
+ }
+}
+function seasonLeaf(x,y,s,angle,col){
+ c.save();c.translate(x,y);c.rotate(angle);
+ poly([[-s,0],[-s*.15,-s*.46],[s,0],[s*.08,s*.46]],col);
+ line([[-s*.65,0],[s*.7,0]],night?'#d7bd8544':'#794b3b66',Math.max(.4,s*.12));c.restore();
+}
+function seasonGround(){
+ // Une côte de fantaisie, uniquement dans les paysages ouverts du thème été.
+ // Le ruban suit la perspective et les virages et reste derrière la végétation.
+ if(season740!=='ete'||!['campagne','autoroute'].includes(scene))return;
+ const ribbon=(a,b,col)=>{
+  const pts=[];for(let j=0;j<=32;j++){const q=.015+j*.57/32,p=seasonPoint(q,a);pts.push([p.x,p.y]);}
+  for(let j=32;j>=0;j--){const q=.015+j*.57/32,p=seasonPoint(q,b);pts.push([p.x,p.y]);}poly(pts,col);
+ };
+ ribbon(2.6,18,night?'#273f57':'#39a9bd');
+ ribbon(2.6,4.35,night?'#6b6c64':'#eed6a0');
+ ribbon(4.35,4.52,night?'#8da7af':'#e2f5eb');
+ for(let j=0;j<13;j++){
+  const q=.055+j*.036,k=5.2+rnd(j+30)*8,p=seasonPoint(q,k),s=q*(18+rnd(j)*30),sway=Math.sin(t*1.1+j)*3*q;
+  line([[p.x-s+sway,p.y],[p.x+s+sway,p.y]],night?'#829cae55':'#e4faf4aa',Math.max(.5,q*2));
+ }
+ // Parasols lointains sur le sable, jamais sur la route.
+ for(let j=0;j<5;j++){
+  const q=.13+j*.071,p=seasonPoint(q,3.1+(j%2)*.55),s=42*q;
+  line([[p.x,p.y],[p.x,p.y-s]],night?'#a99c88':'#b7986c',Math.max(.65,s*.045));
+  poly([[p.x-s*.65,p.y-s*.72],[p.x-s*.35,p.y-s*1.12],[p.x,p.y-s*1.25],[p.x+s*.4,p.y-s*1.1],[p.x+s*.65,p.y-s*.72]],night?'#6f6978':['#ed806a','#f4e9bc','#729fcd'][j%3]);
+ }
+}
+function seasonRoadside(){
+ const autumn=season740==='automne',spring=season740==='printemps',winter=season740==='hiver';
+ if(!autumn&&!spring&&!winter)return;
+ const urban=scene==='ville'||scene==='village',gap=14,first=Math.floor((roadTravel-8)/gap);
+ for(let n=first;n<first+25;n++)for(const sg of [-1,1]){
+  const z=n*gap-roadTravel+5,q=depthQ(z);if(z<0||q<.12)continue;
+  const k=sg*((urban?1.48:scene==='autoroute'?1.55:1.22)+rnd(n+sg*93)*(urban?.18:1.6)),p=seasonPoint(q,k),s=(2+rnd(n+17)*2)*q;
+  if(p.x< -10||p.x>W+10)continue;
+  if(autumn){
+   for(let j=0;j<3;j++)seasonLeaf(p.x+(j-1)*9*q,p.y+j*q,s*1.7,rnd(n+j)*3,night?'#9e734f':['#d77e32','#bd512c','#e4a63e'][mod(n+j,3)]);
+  }else if(winter){
+   ellipse(p.x,p.y,12*q,2.5*q,night?'#a7b5c9':'#eef5fc');
+  }else{
+   // Des pousses de tailles différentes et des fleurs s'ouvrent doucement.
+   const growth=.65+.35*Math.sin(t*.22+n*.8),h=(9+rnd(n+45)*13)*q*growth;
+   line([[p.x,p.y],[p.x,p.y-h]],night?'#557d58':'#548c45',Math.max(.6,q));
+   ellipse(p.x-2*q,p.y-h*.4,3*q,1.5*q,night?'#6c9867':'#8fc460');
+   const r=(2.5+growth)*q,col=night?'#ac91ad':['#f2bfd8','#faf1ce','#bca8e9'][mod(n,3)];
+   for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ellipse(p.x+Math.cos(a)*r,p.y-h+Math.sin(a)*r,r*.65,r*.65,col);}
+   ellipse(p.x,p.y-h,r*.5,r*.5,'#e8bb55');
+   if(!urban&&mod(n,5)===0){const u=mod(t*.035+rnd(n+310),1),grow=.18+.82*Math.min(1,u/.8),size=(38+rnd(n+67)*22)*q*grow;
+    c.save();c.globalAlpha=Math.min(1,(1-u)/.12);tree(p.x+sg*13*q,p.y,size,n);c.restore();}
+  }
+ }
+}
+function seasonAir(){
+ const autumn=season740==='automne',spring=season740==='printemps',winter=season740==='hiver';
+ if(!autumn&&!spring&&!winter)return;
+ const wx=roadKind().wx;
+ // La vraie neige a déjà son propre rendu ; pas de seconde couche de flocons.
+ if(winter&&wx==='neige')return;
+ if(!winter&&(wx==='neige'||wx==='orage'))return;
+ const count=winter?30:autumn?24:14;
+ for(let j=0;j<count;j++){
+  // Le vent anime la chute, la distance anime la position de l'arbre source.
+  const gap=52,offset=rnd(j+30)*gap,cycle=Math.floor((roadTravel+offset)/gap),z=cycle*gap+gap-offset-roadTravel+12+j%4*21,q=depthQ(z);
+  const sg=j%2?-1:1,k=sg*(2.0+rnd(j+80)*2.3),p=seasonPoint(q,k);
+  const u=mod(t*(.065+rnd(j+90)*.045)+rnd(j+42),1),fade=Math.min(1,u*8,(1-u)*8);
+  const x=p.x+Math.sin(t*1.3+j)*10*q,y=p.y-(1-Math.min(1,u/ .83))*(60+rnd(j+19)*60)*q;
+  if(x<0||x>W||y<TOP||y>BOT)continue;
+  c.save();c.globalAlpha=fade*(night?.65:.9);
+  if(autumn)seasonLeaf(x,y,(4+rnd(j+75)*3)*q,Math.sin(t*1.7+j)*1.3,night?'#b48658':['#e5993c','#cd6331','#b84c2e'][j%3]);
+  else if(spring){c.translate(x,y);c.rotate(t*.8+j);ellipse(0,0,3*q,1.7*q,night?'#d0adc5':'#ffe0ed');}
+  else ellipse(x,y,(1.6+rnd(j)*1.2)*q,(1.6+rnd(j)*1.2)*q,night?'#c6d3e4':'#f8fcff');
+  c.restore();
+ }
+}
+
 function productionSeason730(){const chosen=store.get('season730','auto');if(['printemps','ete','automne','hiver'].includes(chosen))return chosen;const m=new Date().getMonth();return m>=2&&m<=4?'printemps':m>=5&&m<=7?'ete':m>=8&&m<=10?'automne':'hiver';}
 function productionLimit730(){if(!window.Road723||!Road723.fresh()||!Road723.match)return 0;const value=parseMax(Road723.match.tags.maxspeed);return Number.isFinite(value)&&value>0?value:0;}
-window.Decors726={draw:renderLive,loopMetres,LOOP:LOOP736,LEAD:LEAD736,signs739:ev739};
+window.Decors726={draw:renderLive,loopMetres,LOOP:LOOP736,LEAD:LEAD736,signs739:ev739,season:productionSeason730};
 RoadDecor721.draw=renderLive;
 })();
