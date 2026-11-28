@@ -47,6 +47,8 @@ async function main(){
  for(const season of ['automne','printemps','hiver'])assert(diff(snap('village',season,10,200),snap('village',season,12,200))>.02,'animation '+season);
  const avg=(d)=>{let n=0,s=0;for(let y=10;y<65;y++)for(let x=0;x<cv.width;x+=3){const i=(y*cv.width+x)*4;s+=d[i]+d[i+1]+d[i+2];n++;}return s/n;};
  assert(avg(snap('campagne','ete',12,200,true))<avg(snap('campagne','ete',12,200,false))*.6,'été sombre la nuit');
+ const ground=d=>{let sum=0,n=0;for(let y=Math.round(cv.height*.45);y<cv.height;y++)for(let x=0;x<cv.width*.28;x+=3){const i=(y*cv.width+x)*4;sum+=d[i]+d[i+1]+d[i+2];n++;}return sum/n;};
+ for(const season of seasons){const day=ground(snap('campagne',season)),night=ground(snap('campagne',season,12,200,true));assert(night<day*.85,season+' : végétation et neige assombries la nuit');}
  snap('campagne','hiver',12,200,false,'soleil');
  assert.equal(run('Weather738.info().snow'),0,'neige décorative sans fausse météo');
  // Les détails de saison ne doivent pas provoquer de saut au bouclage du décor.

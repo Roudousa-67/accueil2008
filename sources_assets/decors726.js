@@ -16,9 +16,9 @@ let snowNow738=false,season740='ete';const snowCache738=new Map();
 const SEASON740={printemps:[[120,196,90],.25],automne:[[[214,120,40],[196,82,38],[226,168,60],[170,110,50],[205,140,55]],.82],hiver:[[192,206,214],.72]};
 function seasonTint740(col){
  const def=SEASON740[season740];if(!def||typeof col!=='string'||col[0]!=='#'||(col.length!==7&&col.length!==9))return col;
- const key=season740+col;let out=snowCache738.get(key);if(out)return out;
+ const key=(night?'night:':'day:')+season740+col;let out=snowCache738.get(key);if(out)return out;
  const r=parseInt(col.slice(1,3),16),g=parseInt(col.slice(3,5),16),b=parseInt(col.slice(5,7),16);
- if(g>r+20&&g>b+15){const to=Array.isArray(def[0][0])?def[0][(r*7+g*3+b)%def[0].length]:def[0],k=def[1];out='#'+[r,g,b].map((v,i)=>Math.round(v+(to[i]-v)*k).toString(16).padStart(2,'0')).join('')+col.slice(7);}else out=col;
+ if(g>r+20&&g>b+15){const to=Array.isArray(def[0][0])?def[0][(r*7+g*3+b)%def[0].length]:def[0],k=def[1];out='#'+[r,g,b].map((v,i)=>Math.round(v+((night?to[i]*.38:to[i])-v)*k).toString(16).padStart(2,'0')).join('')+col.slice(7);}else out=col;
  if(snowCache738.size>600)snowCache738.clear();snowCache738.set(key,out);return out;
 }
 function snowTint738(col){
@@ -26,7 +26,7 @@ function snowTint738(col){
  if(typeof col!=='string'||col[0]!=='#'||(col.length!==7&&col.length!==9))return col;
  const key=(night?'snow-night:':'snow-day:')+col;let out=snowCache738.get(key);if(out)return out;
  const r=parseInt(col.slice(1,3),16),g=parseInt(col.slice(3,5),16),b=parseInt(col.slice(5,7),16);
- if(g>r+12&&g>b+8){const k=night?.45:.62,to=night?[150,162,180]:[236,241,246],m=[r,g,b].map((v,i)=>Math.round(v+(to[i]-v)*k).toString(16).padStart(2,'0')).join('');out='#'+m+col.slice(7);}else out=col;
+ if(g>r+12&&g>b+8){const k=night?.45:.62,to=night?[150,162,180]:[236,241,246],m=[r,g,b].map((v,i)=>Math.round(v+((night?to[i]*.38:to[i])-v)*k).toString(16).padStart(2,'0')).join('');out='#'+m+col.slice(7);}else out=col;
  if(snowCache738.size>600)snowCache738.clear();snowCache738.set(key,out);return out;
 }
 function rect(x,y,w,h,col){c.fillStyle=snowTint738(col);c.fillRect(x,y,w,h)}
