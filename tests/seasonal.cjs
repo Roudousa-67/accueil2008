@@ -68,7 +68,7 @@ async function preview(output){
  const {t,cv,snap}=setup(),{w,run}=t;
  const sprite=await loadImage(path.join(__dirname,'../sources_assets/car/route-360.webp'));
  const sheet=createCanvas(1024,980),c=sheet.getContext('2d');c.fillStyle='#112233';c.fillRect(0,0,sheet.width,sheet.height);
- const labels=['PRINTEMPS · fleurs et jeunes pousses','ÉTÉ · soleil, mer et plage','AUTOMNE · feuillages et feuilles au sol','HIVER · arbres dénudés et neige'];
+ const labels=['PRINTEMPS · fleurs et jeunes pousses','ÉTÉ · tournesols et colza','AUTOMNE · feuillages et feuilles au sol','HIVER · arbres dénudés et neige'];
  for(let i=0;i<4;i++){
   // La campagne permet de comparer les quatre thèmes à endroit et heure identiques.
   snap('campagne',seasons[i],12,110);
@@ -83,4 +83,5 @@ async function preview(output){
  fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,sheet.toBuffer(output.endsWith('.webp')?'image/webp':'image/png'));t.dom.window.close();
  console.log('Aperçu des quatre saisons : '+output);
 }
-main().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={setup,diff};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});

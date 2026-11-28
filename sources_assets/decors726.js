@@ -209,17 +209,17 @@ function countrysideFields(){
   {a:54,b:109,sg:-1,type:'pastureSheep',out:7.2,id:8},
   {a:-10,b:71,sg:1,type:'sunflower',out:7.0,id:1},
   {a:123,b:180,sg:-1,type:'wheat',out:6.1,id:2},
-  {a:83,b:154,sg:1,type:'young',out:7.7,id:3},
+  {a:83,b:154,sg:1,type:'rapeseed',out:7.7,id:3},
   {a:195,b:277,sg:-1,type:'corn',out:7.2,id:4},
   {a:171,b:274,sg:1,type:'meadow',out:6.3,id:5},
   {a:283,b:420,sg:-1,type:'sunflower',out:8.4,id:6},
-  {a:289,b:432,sg:1,type:'mid',out:8.0,id:7}
+  {a:289,b:432,sg:1,type:'rapeseed',out:8.0,id:7}
  ];
  for(const plot of plots.slice().reverse()){
-  const {a,b,sg,type,out,id}=plot,near=Math.max(a,distance()-20),far=b;
+  const {a,b,sg,type,out,id}=plot,growth=ruralSeason==='ete'?summerGrowth(id):1,near=Math.max(a,distance()-20),far=b;
   if(far<=near)continue;
   const pts=ruralFieldBoundary(near,far,sg,out,id);
-  const colors={plough:'#9a8061',young:'#aca276',mid:'#839761',corn:'#759154',sunflower:'#91a366',wheat:'#b9aa72',meadow:'#88a274',pastureCow:'#8aa16a',pastureSheep:'#91a973'};
+  const colors={rapeseed:ruralSeason==='ete'?summerSoil('rapeseed',growth):'#91a366',plough:'#9a8061',young:'#aca276',mid:'#839761',corn:'#759154',sunflower:'#91a366',wheat:'#b9aa72',meadow:'#88a274',pastureCow:'#8aa16a',pastureSheep:'#91a973'};
   poly(pts.map(v=>[v.x,v.y]),night?'#3b5035':colors[type]);
   c.save();c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.clip();
   if(type==='plough'||type==='young'||type==='mid'){
@@ -231,8 +231,9 @@ function countrysideFields(){
   if(type!=='plough'&&type!=='meadow'&&!type.startsWith('pasture'))for(let z=Math.ceil(near/5.8)*5.8;z<far;z+=5.8){
    const q=worldQ(z);if(q<.075)continue;
    for(let j=0;j<43;j++){
-    const k=sg*(1.28+(out-1.28)*(j+.45)/43),pp=fieldPoint(z+(rnd(j+id*41)-.5)*1.6,k+(rnd(j+id*29)-.5)*.035+sg*.11*Math.sin(z*.034+id)),h=(ruralSeason==='hiver'?.15:ruralSeason==='printemps'?.55:ruralSeason==='automne'?.7:1)*(type==='young'?5:type==='mid'?18:type==='corn'?33:type==='sunflower'?31:22)*(1+(rnd(id*107+j)*.18-.09))*q;
+    const k=sg*(1.28+(out-1.28)*(j+.45)/43),pp=fieldPoint(z+(rnd(j+id*41)-.5)*1.6,k+(rnd(j+id*29)-.5)*.035+sg*.11*Math.sin(z*.034+id)),h=(ruralSeason==='hiver'?.15:ruralSeason==='printemps'?.55:ruralSeason==='automne'?.7:1)*(type==='young'?5:type==='mid'?18:type==='corn'?33:type==='sunflower'?31:22)*growth*(1+(rnd(id*107+j)*.18-.09))*q;
     if(pp.x< -30||pp.x>W+30)continue;
+    if(ruralSeason==='ete'&&(type==='sunflower'||type==='rapeseed')){summerPlant(pp,q,type,growth,id+j);continue;}
     const sway=Math.sin(t*1.15+j*.8)*h*.06;
     if(type==='wheat'){
      for(let stalk=0;stalk<3;stalk++){const xx=pp.x+(stalk-1)*2.3*q;
@@ -2231,9 +2232,9 @@ function mbackdrop(){
 }
 function mfields(){
  for(let n=9;n>=-1;n--)for(const sg of [-1,1]){
-  const a=n*118+25,b=a+102,id=n+(sg>0?5:2),stage=mod(id,4),outer=6.7+rnd(id)*1.8;
+  const a=n*118+25,b=a+102,id=n+(sg>0?5:2),stage=mod(id,4),summer=season740==='ete',crop=mod(id,3)===0?'rapeseed':'sunflower',growth=summer?summerGrowth(id):1,outer=6.7+rnd(id)*1.8;
   if(b<distance()-12)continue;const near=Math.max(a,distance()-12);
-  mpatch(near,b,sg*1.43,sg*outer,night?['#3d3c2c','#43503a','#365139','#4c5135'][stage]:['#9e8060','#a4a072','#819b5d','#a5a86d'][stage]);
+  mpatch(near,b,sg*1.43,sg*outer,summer?(night?'#394d32':summerSoil(crop,growth)):night?['#3d3c2c','#43503a','#365139','#4c5135'][stage]:['#9e8060','#a4a072','#819b5d','#a5a86d'][stage]);
   mpatch(b,b+9,sg*1.36,sg*(outer+.3),night?'#5d6048':'#b2a88a');
   for(let j=0;j<36;j++){
    const k=sg*(1.45+(outer-1.45)*(j+.4)/36),ps=[];
@@ -2241,10 +2242,11 @@ function mfields(){
    bStroke(ps,night?'#282c2544':'#685b3e55',Math.max(.5,worldQ(near)));
   }
   bFlush();
-  if(stage>0)for(let z=Math.ceil(near/8)*8;z<b;z+=8){const q=worldQ(z);if(q<.09)continue;
+  if(stage>0||summer)for(let z=Math.ceil(near/8)*8;z<b;z+=8){const q=worldQ(z);if(q<.09)continue;
    for(let j=0;j<32;j++){
     const k=sg*(1.48+(outer-1.48)*(j+.4)/32)+sg*.04*Math.sin(z*.025),p=mp(z,k),hh=[0,7,20,29][stage]*q;
     if(p.x< -20||p.x>W+20)continue;
+    if(summer){summerPlant(p,q,crop,growth,id+j);continue;}
     bLine(p.x,p.y,p.x+Math.sin(t*.8+j)*q,p.y-hh,night?'#466142':'#5d823f',Math.max(.45,q));
     if(stage>=2)for(const side of [-1,1])bLine(p.x,p.y-hh*.35,p.x+side*hh*.23,p.y-hh*.61,night?'#58734a':'#7a9b53',Math.max(.5,q*1.5));
     if(stage===3&&id%2) {bEllipse(p.x,p.y-hh,3.7*q,4*q,'#d1b66a');bEllipse(p.x,p.y-hh,1.9*q,2.3*q,'#756244');}
@@ -2252,7 +2254,7 @@ function mfields(){
    bFlush();
   }
   // One working tractor and its plough per bare parcel, always behind the fence.
-  if(stage===0&&mod(id,3)===0){const z=a+32+mod(t*1.1+id,35);if(mvisible(z)){
+  if(!summer&&stage===0&&mod(id,3)===0){const z=a+32+mod(t*1.1+id,35);if(mvisible(z)){
    const q=worldQ(z),p=mp(z,sg*2.4),b=mp(z-7,sg*2.4);mpatch(Math.max(near,a+10),z,sg*2.27,sg*2.53,'#70573f');tractor(p.x,p.y,125*q);
    line([[p.x,p.y],[b.x,b.y]],'#7b8173',3*q);for(let j=0;j<4;j++)poly([[b.x+(j-2)*7*q,b.y-3*q],[b.x+(j-2)*7*q-4*q,b.y+4*q],[b.x+(j-2)*7*q+3*q,b.y+3*q]],'#a6ac9c');
    if(!night&&!/^(pluie|orage)$/.test(roadKind().wx))ellipse(b.x,b.y-5*q,18*q,5*q,'#c8af7833');
@@ -2709,27 +2711,73 @@ function seasonLeaf(x,y,s,angle,col){
  poly([[-s,0],[-s*.15,-s*.46],[s,0],[s*.08,s*.46]],col);
  line([[-s*.65,0],[s*.7,0]],night?'#d7bd8544':'#794b3b66',Math.max(.4,s*.12));c.restore();
 }
+// Croissance décorative : pousses, floraison, puis récolte en douceur.
+// Le décalage par parcelle évite que tous les champs changent en même temps.
+function summerGrowth(id,time=t){
+ const u=mod(time/80+rnd(id+931),1),ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ return .18+.82*Math.min(ease(u/.60),ease((1-u)/.18));
+}
+function summerSoil(type,growth){const bloom=Math.max(0,Math.min(1,(growth-.40)/.38));return rgb738(mixRgb738([142,159,96],type==='rapeseed'?[197,189,85]:[151,165,88],bloom));}
+function summerPlant(p,q,type,growth,id){
+ const h=(type==='sunflower'?39:25)*q*growth,sway=Math.sin(t*.9+id)*h*.055,x=p.x+sway,y=p.y-h;
+ bLine(p.x,p.y,x,y,night?'#3e6344':'#4b783c',Math.max(.5,q));
+ if(q>.18)for(const sg of [-1,1])bPoly([[p.x,p.y-h*.3],[p.x+sg*h*.26,p.y-h*.55],[p.x+sg*h*.12,p.y-h*.49],[x,p.y-h*.62]],night?'#486744':'#6d994b');
+ const bloom=Math.max(0,Math.min(1,(growth-.40)/.38));if(bloom===0)return;
+ if(type==='sunflower'){
+  const r=5.7*q*bloom;
+  if(q>.3)for(let j=0;j<7;j++){const a=j*Math.PI*2/7;bEllipse(x+Math.cos(a)*r*.7,y+Math.sin(a)*r*.8,r*.48,r*.54,night?'#ac9440':'#ffd632');}
+  else bEllipse(x,y,r,r*1.12,night?'#ac9440':'#ffd632');
+  bEllipse(x,y,r*.52,r*.64,night?'#463b2a':'#57412a');
+ }else{
+  if(q<.28){bEllipse(x,y,3.8*q*bloom,2.4*q*bloom,night?'#aaa046':'#f5da41');return;}
+  // Grappes de petites fleurs jaunes, différentes des grands disques des tournesols.
+  for(const sg of [-1,0,1]){
+   const xx=x+sg*4*q*growth,yy=y+Math.abs(sg)*3*q;
+   bLine(x,p.y-h*.66,xx,yy,night?'#607342':'#76913b',Math.max(.45,q*.7));
+   for(let j=0;j<3;j++)bEllipse(xx+(j-1)*1.5*q,yy-j%2*2*q,1.6*q*bloom,1.8*q*bloom,night?'#aaa046':'#f5da41');
+  }
+ }
+}
+// Une séquence côtière d'environ 800 m tous les 6 km, avec entrée/sortie progressives.
+function summerCoast(metres=roadTravel){
+ const phase=mod(metres,6000),ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ return {alpha:Math.min(ease((phase-650)/160),ease((1450-phase)/160))};
+}
 function seasonGround(){
- // Une côte de fantaisie, uniquement dans les paysages ouverts du thème été.
- // Le ruban suit la perspective et les virages et reste derrière la végétation.
- if(season740!=='ete'||!['campagne','autoroute'].includes(scene))return;
+ if(season740!=='ete'||scene!=='autoroute')return;
+ const {alpha}=summerCoast();if(alpha<=0)return;
+ // Tout le paysage marin reste au loin (q <= .18), derrière les objets de la route.
+ c.save();c.globalAlpha=alpha;
  const ribbon=(a,b,col)=>{
-  const pts=[];for(let j=0;j<=32;j++){const q=.015+j*.57/32,p=seasonPoint(q,a);pts.push([p.x,p.y]);}
-  for(let j=32;j>=0;j--){const q=.015+j*.57/32,p=seasonPoint(q,b);pts.push([p.x,p.y]);}poly(pts,col);
+  const pts=[];for(let j=0;j<=28;j++){const q=.018+j*.162/28,k=a+Math.sin(q*19)*.2,p=mq(q,k);pts.push([p.x,p.y]);}
+  for(let j=28;j>=0;j--){const q=.018+j*.162/28,k=b+Math.sin(q*19)*.2,p=mq(q,k);pts.push([p.x,p.y]);}poly(pts,col);
  };
- ribbon(2.6,18,night?'#273f57':'#39a9bd');
- ribbon(2.6,4.35,night?'#6b6c64':'#eed6a0');
- ribbon(4.35,4.52,night?'#8da7af':'#e2f5eb');
- for(let j=0;j<13;j++){
-  const q=.055+j*.036,k=5.2+rnd(j+30)*8,p=seasonPoint(q,k),s=q*(18+rnd(j)*30),sway=Math.sin(t*1.1+j)*3*q;
-  line([[p.x-s+sway,p.y],[p.x+s+sway,p.y]],night?'#829cae55':'#e4faf4aa',Math.max(.5,q*2));
+ ribbon(2.6,80,night?'#243c54':'#43aabd');
+ ribbon(2.6,4.3,night?'#777064':'#ecd6a2');
+ ribbon(4.3,4.5,night?'#8299a9':'#e5f7ed');
+ for(let j=0;j<12;j++){
+  const q=.03+j*.011,p=mq(q,6+rnd(j+30)*18),s=q*(20+rnd(j)*40),sway=Math.sin(t*.7+j)*2*q;
+  line([[p.x-s+sway,p.y],[p.x+s+sway,p.y]],night?'#829cae55':'#d8f4ee99',Math.max(.5,q*2));
  }
- // Parasols lointains sur le sable, jamais sur la route.
- for(let j=0;j<5;j++){
-  const q=.13+j*.071,p=seasonPoint(q,3.1+(j%2)*.55),s=42*q;
-  line([[p.x,p.y],[p.x,p.y-s]],night?'#a99c88':'#b7986c',Math.max(.65,s*.045));
-  poly([[p.x-s*.65,p.y-s*.72],[p.x-s*.35,p.y-s*1.12],[p.x,p.y-s*1.25],[p.x+s*.4,p.y-s*1.1],[p.x+s*.65,p.y-s*.72]],night?'#6f6978':['#ed806a','#f4e9bc','#729fcd'][j%3]);
+ // Petits parasols sur la plage lointaine.
+ for(let j=0;j<4;j++){
+  const q=.08+j*.023,p=mq(q,3.2+(j%2)*.35+Math.sin(q*19)*.2),s=37*q;
+  line([[p.x,p.y],[p.x,p.y-s]],night?'#a99c88':'#b7986c',Math.max(.5,s*.045));
+  poly([[p.x-s*.65,p.y-s*.72],[p.x-s*.3,p.y-s*1.1],[p.x,p.y-s*1.25],[p.x+s*.4,p.y-s*1.1],[p.x+s*.65,p.y-s*.72]],night?'#6f6978':['#ed806a','#f4e9bc','#729fcd'][j%3]);
  }
+ for(let j=0;j<4;j++){
+  const q=.045+j*.022,p=mq(q,5.3),x=p.x+(W-p.x)*(.17+j*.19)+Math.sin(t*.08+j)*4,y=p.y+Math.sin(t*.7+j)*.45,s=7+j*1.5;
+  if(x>W-10)continue;
+  // Coque et reflet discrets ; deux voiliers et deux bateaux à moteur.
+  ellipse(x,y+2,s*.85,1.1,night?'#a0b2c322':'#d7f4ee70');
+  poly([[x-s,y-2],[x+s,y-2],[x+s*.55,y+1],[x-s*.65,y+1]],night?'#b2bcc5':'#f4eee1');
+  if(j%2===0){
+   line([[x,y-2],[x,y-s*1.8]],night?'#b4bbc1':'#8c999e',.7);
+   poly([[x-1,y-s*1.75],[x-1,y-3],[x-s*.85,y-3]],night?'#adb8c5':'#fff6df');
+   poly([[x+1,y-s*1.35],[x+1,y-3],[x+s*.65,y-3]],night?'#797d91':'#e3aa82');
+  }else rect(x-s*.35,y-5,s*.75,3,night?'#8b9ba8':'#dfebea');
+ }
+ c.restore();
 }
 function seasonRoadside(){
  const autumn=season740==='automne',spring=season740==='printemps',winter=season740==='hiver';
@@ -2781,6 +2829,6 @@ function seasonAir(){
 
 function productionSeason730(){const chosen=store.get('season730','auto');if(['printemps','ete','automne','hiver'].includes(chosen))return chosen;const m=new Date().getMonth();return m>=2&&m<=4?'printemps':m>=5&&m<=7?'ete':m>=8&&m<=10?'automne':'hiver';}
 function productionLimit730(){if(!window.Road723||!Road723.fresh()||!Road723.match)return 0;const value=parseMax(Road723.match.tags.maxspeed);return Number.isFinite(value)&&value>0?value:0;}
-window.Decors726={draw:renderLive,loopMetres,LOOP:LOOP736,LEAD:LEAD736,signs739:ev739,season:productionSeason730};
+window.Decors726={draw:renderLive,loopMetres,LOOP:LOOP736,LEAD:LEAD736,signs739:ev739,season:productionSeason730,summer:{growth:summerGrowth,coast:summerCoast}};
 RoadDecor721.draw=renderLive;
 })();

@@ -8,7 +8,7 @@ Chaque saison reste aussi sélectionnable manuellement et le choix est enregistr
 | Saison | Ambiance |
 | --- | --- |
 | Printemps | Ciel doux, verts frais, arbres en fleurs, pétales, fleurs au bord de la route et jeunes arbres qui grandissent. |
-| Été | Ciel plus bleu, soleil plus lumineux, mer turquoise, plage de sable, vaguelettes et parasols dans les paysages ouverts (campagne et autoroute). |
+| Été | Champs de tournesols et de colza qui poussent, fleurissent puis sont récoltés progressivement. Sur autoroute seulement, quelques passages côtiers avec plage, mer, vaguelettes, voiliers et bateaux à moteur au loin. |
 | Automne | Feuillages orange, ocre et rouille, feuilles qui tourbillonnent, descendent puis se posent, tapis de feuilles sur les bas-côtés. |
 | Hiver | Lumière froide, sol enneigé, feuillus dénudés, conifères conservés, neige sur les branches et quelques flocons décoratifs. |
 
@@ -17,16 +17,25 @@ la distance continue du décor. La côte est une ambiance décorative, pas une i
 présence réelle d’une plage. Le vrai cycle jour/nuit et la météo restent prioritaires : le thème
 été ne crée pas de soleil sous un orage. La neige décorative ne modifie pas la météo affichée.
 
+Les parcelles ont des cycles de croissance décalés de 80 secondes. Sur autoroute, le passage
+côtier occupe environ 800 m tous les 6 km, avec entrée et sortie progressives ; il reste à
+l’horizon et ne remplace pas les champs proches. Aucune plage n’apparaît en campagne.
+
+![Été : champs et passage côtier au loin](images/widget-ete-champs-cote.webp)
+
 ![Comparaison des quatre saisons dans le moteur du widget](images/widget-quatre-saisons.webp)
 
 Validation : `node tests/seasonal.cjs` contrôle les douze mois, le choix manuel, le vrai sélecteur
 avec conservation du choix, les quatre thèmes dans les cinq paysages, les animations, le jour,
 la nuit, la pluie, la neige et le passage entre deux boucles du décor.
+`node tests/summer.cjs` vérifie aussi la croissance et la récolte sans saut, les deux cultures,
+l’absence de mer en campagne et hors des passages côtiers, les fondus et les bateaux.
 
 Pour régénérer cet aperçu depuis le moteur réel et le sprite de la voiture :
 
 ```sh
 SEASON_QA=docs/images/widget-quatre-saisons.webp node tests/seasonal.cjs
+SUMMER_QA=docs/images/widget-ete-champs-cote.webp node tests/summer.cjs
 ```
 
 Les sources sont préparées pour intégration. Ce changement ne constitue pas une nouvelle version
