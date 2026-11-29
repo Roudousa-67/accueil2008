@@ -34,6 +34,7 @@
  const onMotorway = () => safe(() => !!(Highway738.state.next || Highway738.state.onSince), false);
  // ---------- 102. Monuments à l'horizon ----------
  async function monuFetch() {
+  if(window.Places770)return Places770.refresh();
   const l = here(); if (!l || S.monu.busy || (Date.now() - S.monu.at < 600000 && !movedFar(S.monu.pos, 3))) return;
   S.monu.busy = true; S.monu.at = Date.now(); S.monu.pos = [l.lat, l.lon];
   const a = l.lat.toFixed(4), b = l.lon.toFixed(4);
@@ -50,6 +51,7 @@
   else { rect(x - s * .35, base - s * .35, s * .7, s * .35, col); rect(x - s * .1, base - s * .7, s * .2, s * .35, col); poly([[x - s * .1, base - s * .7], [x, base - s * 1.1], [x + s * .1, base - s * .7]], col); }
  }
  const horizonDraw = api => {
+  if(window.Places770)return;
   if (!on('monu766') || !(api.scene === 'ville' || api.scene === 'village')) return;
   monuFetch();
   for (const m of S.monu.list) {

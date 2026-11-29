@@ -1713,7 +1713,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
  const objects=[],gap=scene==='ville'?57:scene==='village'?58:90,d=distance();
  for(let n=Math.floor((d-40)/gap);n<Math.floor((d-40)/gap)+12;n++)for(const sg of [-1,1]){const z=60+n*gap+(sg<0?gap*.48:0)-d;if(z< -30||z>480)continue;objects.push({q:depthQ(z),id:n+18+(sg<0?3:0),sg})}
- objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
+ water766();c.save();clipBank766();objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();c.restore();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
  const west=P(.92,0),east=P(.92,1);
  if(main)RoadCar731.place(cv,(west.x+east.x)/(2*W),(west.y-TOP)/(BOT-TOP),(east.x-west.x)/W);
  if((night||dusk)&&scene!=='campagne'&&scene!=='foret'){const x=P(.9,scene==='autoroute'?.815:.5).x;c.save();c.translate(x,285);c.scale(1,.42);light(0,0,100,'#fff1bb35');c.restore()}
@@ -2368,8 +2368,10 @@ function gantryMode738(z){
 // fait apparaître un portique 600 m devant : on le passe quand la sortie est vraiment à cette distance.
 const ev739={signs:[],done:new Set(),log:[]};
 // 7.66 : panneaux et silhouettes ajoutés par d'autres modules (limitation, département, monuments, trafic).
-const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null};
-const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,P,worldQ,depthQ,blockPoint,fieldPoint,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
+const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null};
+const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,mq,P,worldQ,depthQ,blockPoint,fieldPoint,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
+function water766(){if(ext766.water)try{ext766.water(api766());}catch(e){}}
+function clipBank766(){if(ext766.clipBank)try{ext766.clipBank(api766());}catch(e){}}
 // Hors autoroute : les panneaux ajoutés sont dessinés à leur distance, au bord de la route.
 function drawExt766(){const d=distance();for(const g of ev739.signs){if(!g.ext)continue;const zr=g.S-roadTravel;if(zr<-28||zr>480)continue;const f=ext766.draw[g.kind];if(f){try{f(d+zr,g.data,api766());}catch(e){}}}}
 window.Decor766={
@@ -2379,6 +2381,7 @@ window.Decor766={
  density(fn){ext766.density=fn;},
  building(fn){ext766.building=fn;},frontage(fn,spacing){ext766.frontage=fn;ext766.frontageSpacing=spacing;},backdrop(fn){ext766.backdrop=fn;},
  tree(fn){ext766.tree=fn;},
+ water(draw,clip){ext766.water=draw;ext766.clipBank=clip;},
  get scene(){return scene;},get night(){return night;},
  signs:()=>ev739.signs.filter(g=>g.ext)
 };
@@ -2680,9 +2683,9 @@ function motorwayDraw(cv,T,metres,speed,main=true){
  c.setTransform(cv.width/W,0,0,cv.height/(BOT-TOP),0,-TOP*cv.height/(BOT-TOP));
  t=T;travelled=metres;scene='autoroute';season740=ruralSeason=productionSeason730();night=!!roadKind().night;snowNow738=roadKind().wx==='neige'||season740==='hiver';dusk=!night&&duskNow738(window.RoadSky719&&RoadSky719.current());
  const sky=skyFill738('#8ab8c9','#d2dfcf',night?'#102132':dusk?'#9096a2':'#8ab8c9',night?'#2c423e':dusk?'#d1baa0':'#d2dfcf');rect(0,TOP,W,HZ-TOP,sky);sky738();rect(0,HZ,W,BOT-HZ,night?'#314b36':'#849d68');
- mbackdrop();mfields();snowGround738();seasonGround();mroad();seasonRoadside();mrestArea();mexit();munderpass();
+ mbackdrop();horizon766();mfields();snowGround738();seasonGround();mroad();seasonRoadside();mrestArea();mexit();munderpass();
  const items=[...msceneryItems(),...mtrafficItems()];for(const o of items.sort((a,b)=>b.z-a.z)){c.save();c.globalAlpha=Math.min(1,Math.max(0,(750-(o.z-distance()))/160));o.draw();c.restore();}
- syncSigns739(main);mbarriers();mbridge();mgantry();mgantry(930);drawSyncSigns739();
+ water766();syncSigns739(main);mbarriers();mbridge();mgantry();mgantry(930);drawSyncSigns739();
  // Illustrative speed limit, separate from the destinations.
  const speedLimit=productionLimit730();if(speedLimit&&mvisible(35)){const p=mp(35,1.38);sign(p.x,p.y,125*worldQ(35),speedLimit,false);}
  matmosphere();seasonAir();weatherFront738(cv,main);if(!smallSign739()&&!(main&&dangerHUD744())&&!distHUD744())stationHUD741(speed);townHUD741(cv);if(main)hudFlag744();

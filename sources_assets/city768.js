@@ -25,6 +25,7 @@
   if((!cc||cc==='fr')&&(distance(loc,LANDMARKS[0])<9000||(/^75\d{3}$/.test(cp)&&/paris/.test(name))))return 'paris';
   if((!cc||cc==='fr')&&((/^(67|68)\d{3}$/.test(cp)&&loc.lon>6.8&&loc.lon<8.3)||distance(loc,LANDMARKS[1])<35000))return 'alsace';
   if(scene!=='ville'&&(/chamonix|haute.savoie|savoie|tirol|valais|graubunden/.test(name)||(['ch','at'].includes(cc)&&Number(loc.alt)>600)||Number(loc.alt)>900))return 'alpin';
+  if(cc==='de')return /bayern|baden|wurttemberg/.test(name)?'germanSouth':'german';
   if(['es','it','gr','pt','mt','cy'].includes(cc)||((!cc||cc==='fr')&&/^(06|13|30|34|66|83|84)\d{3}$/.test(cp)))return 'med';
   if(['gb','ie','be','nl','dk'].includes(cc)||((!cc||cc==='fr')&&/^(59|62|80)\d{3}$/.test(cp)))return 'nord';
   return 'central';
@@ -36,6 +37,8 @@
   if(p==='alpin')return n%5===2?2:3;
   if(p==='med')return n%5===2?2:4;
   if(p==='nord')return n%5===2?2:5;
+  if(p==='german')return n%3===0?2:5;
+  if(p==='germanSouth')return scene==='ville'?2:n%3===0?2:1;
   return scene==='ville'?2:n%3===0?1:n%3===1?4:5;
  }
  // Les immeubles s'intercalent dans la même rangée que les maisons. La sélection
@@ -49,6 +52,8 @@
    else if(p==='alsace'&&n%3===2){asset='apartments';index=n%2?1:0;height=index===1?430:375;}
    else if(p==='med'&&n%3!==0){asset='apartments';index=n===7?1:3;height=index===1?430:355;}
    else if(p==='nord'&&n%3!==0){asset='apartments';index=n===7?1:2;height=index===1?430:365;}
+   else if(p==='german'&&n%3!==0){asset='apartments';index=n%2?1:2;height=index===1?440:375;}
+   else if(p==='germanSouth'){asset='apartments';index=n%3===0?1:3;height=index===1?430:375;}
    else if(p==='central'){asset='apartments';index=n%3===0?1:0;height=index===1?450:385;}
   }
   return {asset,index,height:height*v};
@@ -61,6 +66,15 @@
    const c=cv.getContext('2d');if(!c)return a.image;c.drawImage(a.image,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='#10243bd0';c.fillRect(0,0,cv.width,cv.height);c.globalCompositeOperation='source-over';a.night=cv;
   }
   return a.night;
+ }
+ function registerAtlas(name,file,rects,models){
+  if(A[name])throw Error('Atlas déjà enregistré');RECT[name]=rects;A[name]={image:null,ready:false,night:null};
+  for(const m of models)if(coords(m)&&!LANDMARKS.some(x=>x.id===m.id))LANDMARKS.push({...m,asset:name});
+  loadAtlas(name,file);
+ }
+ function loadAtlas(name,file){
+  const im=new Image();A[name].image=im;im.onload=()=>{A[name].ready=true;if(window.RoadLoop725)RoadLoop725.invalidate();};
+  im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+file;
  }
  function stamp(api,name,index,x,base,height,flip=false,alpha=1,rotation=0){
   const im=source(name,api.night),r=RECT[name][index];if(!im||!r||height<2)return false;
@@ -85,12 +99,50 @@
   if(!on()||!A.architecture.ready)return false;
   const q=api.worldQ(api.z);if(q<.085||q>2)return true;
   const p=profile('ville'),style=frontageStyle(p,api.id),h=style.height*q;
+  if(window.Places770&&Places770.bankSide(api.sg))return true;
+  if(window.Places770&&store.get('joined770',true)!==false)return joinedFrontage(api,style);
   const width=h*RECT[style.asset][style.index][2]/RECT[style.asset][style.index][3],foot=api.P(q,api.sg*1.53);
   const x=foot.x+api.sg*width*.50;
   // Les façades sont illustratives : laisser une trouée dans les tout derniers
   // pâtés de maisons pour ne pas cacher systématiquement le monument de l'horizon.
   if(q<.34&&state.drawn.some(m=>x+width/2>m.x-m.width*.65&&x-width/2<m.x+m.width*.65))return true;
   state.profile=p;return stamp(api,style.asset,style.index,x,foot.y,h,api.sg>0);
+ }
+ // Une façade suit la profondeur de la rue : son extrémité rejoint exactement
+ // le départ de la suivante. Les quads gardent la chaussée et le trottoir libres.
+ function frontageQuad(api,style){
+  let end=api.z+spacing();if(api.z<100&&end>100)end=100;
+  const q0=api.worldQ(api.z),q1=api.worldQ(end),a=api.P(q0,api.sg*1.53),b=api.P(q1,api.sg*1.53);
+  const near=[{x:a.x,y:a.y-style.height*q0},a],far=[{x:b.x,y:b.y-style.height*q1},b];
+  return api.sg<0?[near[0],far[0],far[1],near[1]]:[far[0],near[0],near[1],far[1]];
+ }
+ function textureQuad(c,im,r,quad){
+  // Deux triangles affines par bande. Quatre bandes limitent la déformation
+  // perspective sans transformer le widget en moteur 3D lourd.
+  const mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
+  const bands=4;
+  function tri(points,a,b,d,e,tx,ty,sx,sw){
+   c.save();c.beginPath();c.moveTo(points[0].x,points[0].y);c.lineTo(points[1].x,points[1].y);c.lineTo(points[2].x,points[2].y);c.closePath();c.clip();
+   c.transform(a,b,d,e,tx,ty);c.drawImage(im,sx,r[1],sw,r[3],0,0,sw,r[3]);c.restore();
+  }
+  for(let i=0;i<bands;i++){
+   const u=i/bands,v=(i+1)/bands,tl=mix(quad[0],quad[1],u),tr=mix(quad[0],quad[1],v),bl=mix(quad[3],quad[2],u),br=mix(quad[3],quad[2],v),sw=r[2]/bands,sh=r[3],sx=r[0]+r[2]*u;
+   tri([tl,tr,bl],(tr.x-tl.x)/sw,(tr.y-tl.y)/sw,(bl.x-tl.x)/sh,(bl.y-tl.y)/sh,tl.x,tl.y,sx,sw);
+   const a=(br.x-bl.x)/sw,b=(br.y-bl.y)/sw,d=(br.x-tr.x)/sh,e=(br.y-tr.y)/sh;
+   tri([tr,br,bl],a,b,d,e,bl.x-d*sh,bl.y-e*sh,sx,sw);
+  }
+ }
+ function joinedFrontage(api,style){
+  const im=source(style.asset,api.night);if(!im)return false;
+  const quad=frontageQuad(api,style);if(Math.max(...quad.map(p=>p.x))<0||Math.min(...quad.map(p=>p.x))>api.W)return true;
+  const c=api.c,body=quad.map((p,i)=>i<2?{x:p.x,y:p.y+(quad[3-i].y-p.y)*.27}:p);
+  c.save();c.fillStyle=api.night?'#28313c':profile('ville')==='alsace'?'#c7b39e':'#c7bdae';c.beginPath();body.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fill();
+  textureQuad(c,im,RECT[style.asset][style.index],quad);c.restore();
+  // Le retour perpendiculaire donne du volume au pâté de maisons. Il partage
+  // son arête intérieure avec le mur mitoyen et remplit le côté extérieur.
+  const q=api.worldQ(api.z),foot=api.P(q,api.sg*1.53),h=style.height*q,r=RECT[style.asset][style.index],width=h*r[2]/r[3],x=foot.x+api.sg*width/2;
+  c.save();c.fillStyle=api.night?'#28313c':'#bfb5a5';c.fillRect(Math.min(foot.x,foot.x+api.sg*width),foot.y-h*.73,width,h*.73);c.restore();
+  stamp(api,style.asset,style.index,x,foot.y,h,api.sg>0);state.profile=profile('ville');return true;
  }
  function backdrop(api){
   if(!on()||!A.architecture.ready)return false;
@@ -113,18 +165,19 @@
   const d=distance(loc,m);if(d<60||d>6000)return null;
   const rel=((bearing(loc,m)-h+540)%360)-180;if(Math.abs(rel)>50)return null;
   // Le point de fuite du moteur est à 46 % de la largeur, comme la chaussée.
-  const x=api.W*.46+Math.tan(rel*Math.PI/180)*api.W*.48,base=api.HZ+18,height=Math.min(base-api.TOP-8,Math.max(30,m.height*900/(d+500)));
-  const width=height*RECT.monuments[m.index][2]/RECT.monuments[m.index][3];
-  return {x,base,height,width,d,rel};
+  const x=api.W*.46+Math.tan(rel*Math.PI/180)*api.W*.48,base=api.HZ+18,height=Math.min(base-api.TOP-8,Math.max(30,(m.visualHeight||m.height||60)*900/(d+500)));
+  const r=RECT[m.asset||'monuments']&&RECT[m.asset||'monuments'][m.index],aspect=r?r[2]/r[3]:m.aspect||.8;
+  const adjusted=Math.min(height,api.W*.36/aspect),width=adjusted*aspect;
+  return {x,base,height:adjusted,width,d,rel};
  }
  function horizon(api){
-  state.drawn=[];if(!on()||store.get('on_monu766',true)===false||!A.monuments.ready||!['ville','village'].includes(api.scene))return;
-  for(const m of LANDMARKS){const p=project(m,api);if(!p)continue;
+  state.drawn=[];if(!on()||store.get('on_monu766',true)===false||!['ville','village','autoroute'].includes(api.scene))return;
+  for(const m of LANDMARKS){const asset=m.asset||'monuments';if(!A[asset]||!A[asset].ready)continue;const p=project(m,api);if(!p)continue;
    const fog=window.Weather738&&Weather738.info().fog||0,alpha=Math.max(.16,.94-fog*.6-p.d/14000);
-   if(stamp(api,'monuments',m.index,p.x,p.base,p.height,false,alpha))state.drawn.push({id:m.id,...p});
+   if(stamp(api,asset,m.index,p.x,p.base,p.height,false,alpha))state.drawn.push({id:m.id,...p});
   }
  }
- function represents(m){return on()&&A.monuments.ready&&LANDMARKS.some(x=>distance(x,m)<250);}
+ function represents(m){return on()&&LANDMARKS.some(x=>A[x.asset||'monuments'].ready&&(x.id===m.wikidata||distance(x,m)<120));}
  // Le panneau reste un élément du canevas, mais prend la place réellement occupée
  // par la météo en compte. Une marge de huit pixels le sépare des informations.
  function town(cv){
@@ -137,11 +190,10 @@
  window.RoadLayout768={town};
  Decor766.building(building);Decor766.frontage(frontage,spacing);Decor766.backdrop(backdrop);Decor766.tree(tree);Decor766.horizon(horizon);
  for(const name of ['architecture','monuments','trees','apartments']){
-  const im=new Image();A[name].image=im;im.onload=()=>{A[name].ready=true;if(window.RoadLoop725)RoadLoop725.invalidate();};
-  im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+name+(name==='apartments'?'769':'768')+'.webp';
+  loadAtlas(name,name+(name==='apartments'?'769':'768')+'.webp');
  }
  const category=SETCATS.find(c=>c[0]==='Widgets'),row=category&&category[1].find(s=>s[0]==='Vue voiture et route');
  if(row){const before=row[1];row[1]=p=>before(p)+setRow(p,'Bâtiments détaillés','Maisons et immeubles illustrés selon la région, rues plus denses et modèles reconnaissables pour la tour Eiffel et la cathédrale de Strasbourg. Un monument apparaît à proximité, dans sa direction réelle.',chipBtn(p,'city768:on','Activés',on())+chipBtn(p,'city768:off','Désactivés',!on()));}
  const act0=window.act;window.act=function(a){if(a==='city768:on'||a==='city768:off'){store.set('detail768',a==='city768:on');render();RoadLoop725.invalidate();return;}return act0.apply(this,arguments);};
- window.City768={A,RECT,LANDMARKS,state,on,valid,context,profile,assetIndex,frontageStyle,spacing,stamp,building,tree,frontage,backdrop,bearing,heading,project,horizon,represents};
+ window.City768={A,RECT,LANDMARKS,state,on,valid,context,profile,assetIndex,frontageStyle,frontageQuad,textureQuad,spacing,stamp,building,tree,frontage,backdrop,bearing,heading,project,horizon,represents,registerAtlas};
 })();

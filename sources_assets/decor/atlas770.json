@@ -1,0 +1,324 @@
+{
+  "provenance": "Illustrations générées pour le projet, transcodées sans perte en WebP. Coordonnées issues des fiches Wikidata liées ; visualHeight est un paramètre graphique, pas une hauteur mesurée.",
+  "prompts": {"fr":"Use case: stylized-concept. Asset type: ONE transparent landscape sprite atlas, exact 3 columns by 2 rows grid with 6 separated French landmark architectural cutouts for a polished animated driving-dashboard city background. Main request: recognizable accurate exterior silhouettes and main architectural details, NOT generic churches. Top row left to right: Basilica Notre-Dame de Fourvière in Lyon (white stone Byzantine basilica, four corner towers, ornate front); Notre-Dame de la Garde in Marseille (striped pale stone basilica with tall single square bell tower topped by golden Madonna); Place de la Bourse Bordeaux (wide elegant classical symmetrical limestone waterfront facade, central pavilion, slate roofs). Bottom row left to right: Vieille Bourse Lille (ornate compact Flemish Renaissance red-brick and pale stone facades, elaborate gables); Capitole de Toulouse (wide neoclassical pink-brick civic facade, stone columns and pediment); Château des ducs de Bretagne Nantes (white stone fortified castle, round towers with conical slate roofs). Composition: each entire building fits inside its own quadrant, no overlap and big transparent gutters, all seen from near street height with a mild three-quarter view. Source will be cropped into six independent sprites. Style: refined realistic hand-painted game-background illustration, detailed warm masonry, crisp professional finish, neutral daytime sunlight. Transparent background including between towers. No surrounding street, no scenery, no trees, no river, no people, no text, no label, no watermark, no frame, no cast shadow extending outside each structure. Do not make an app mockup; output only the six building cutouts.","de":"Use case: stylized-concept. Asset type: ONE transparent landscape sprite atlas, exact 3 columns by 2 rows, six separate German landmark architectural cutouts for a professional animated driving dashboard. Top row left to right: Berlin Brandenburg Gate (classical sandstone colonnaded gate with quadriga sculpture on top); Cologne Cathedral Kölner Dom (dark Gothic cathedral with its two famous very tall pierced spires and west facade); Munich Frauenkirche (red brick cathedral with its two distinctive tall square towers with green onion domes). Bottom row left to right: Hamburg Elbphilharmonie (red brick warehouse base and dramatic blue glass concert hall with curved wave roof); Frankfurt Römer (three adjoining pale pink medieval civic houses with distinctive stepped gables); Heidelberg Castle (broad reddish sandstone castle ruins with a broken round tower and Renaissance palace facade, complete castle cutout). Recognizable exterior proportions, no generic substitution. Style: detailed realistic hand-painted European game environment illustration, believable materials, crisp finish, neutral daylight. Camera near street height, subtle three-quarter view, vertical walls stay vertical, all the structure including both spires and roof must fit within its own cell. Very generous EMPTY TRANSPARENT gutters between cells, no touching neighboring sprites. Transparent background including holes in the colonnade and between spires. No terrain, no water, no trees, no people, no road, no labels, no text, no watermark, no panel borders, no cast shadow outside the building. Only these six architectural cutouts, no app mockup.","rhine":"Use case: stylized-concept. Asset type: ONE square transparent sprite atlas in an exact 2 by 2 grid, four fully separate architectural landmark cutouts from southwestern Germany near Alsace. Top left: Freiburg im Breisgau Münster, recognizable reddish sandstone Gothic cathedral with its SINGLE tall openwork pierced spire, side nave and ornate west entrance. Top right: Baden-Baden Kurhaus, elegant wide pale neoclassical building with central Corinthian-columned portico and triangular pediment. Bottom left: Karlsruhe Schloss, broad warm yellow baroque palace with symmetrical long wings and central tower and cupola. Bottom right: Stuttgart Neues Schloss, broad pale baroque palace with a central pavilion and balanced wings with green-gray roofs. Recognizable structures and accurate overall silhouettes. Every entire structure must fit inside its own quadrant with generous transparent gutters; no overlapping cells. Near street-height view, very shallow three-quarter angle. Style: highly polished realistic hand-painted European city game-background illustration, precise architectural detailing and warm masonry, neutral daylight, matching professional city scenery. REAL TRANSPARENT background and no scene backdrop. No trees, grass, people, text, labels, signs, roads, river, flags, watermark or decorative frame. No cast shadows beyond the building feet. Output only these four complete independent building sprites."},
+  "atlases": {
+    "landmarksfr770": {
+      "file": "landmarks-fr770.webp",
+      "width": 1774,
+      "height": 887,
+      "rects": [
+        [
+          80,
+          0,
+          460,
+          474
+        ],
+        [
+          563,
+          0,
+          538,
+          470
+        ],
+        [
+          1107,
+          185,
+          667,
+          285
+        ],
+        [
+          0,
+          476,
+          477,
+          411
+        ],
+        [
+          482,
+          550,
+          666,
+          337
+        ],
+        [
+          1150,
+          500,
+          624,
+          387
+        ]
+      ],
+      "models": [
+        {
+          "id": "Q1516",
+          "name": "Basilique Notre-Dame de Fourvière",
+          "city": "Lyon",
+          "cc": "fr",
+          "lat": 45.7622917,
+          "lon": 4.8225556,
+          "visualHeight": 95,
+          "kind": "cathedral",
+          "index": 0,
+          "source": "https://www.wikidata.org/wiki/Q1516"
+        },
+        {
+          "id": "Q975925",
+          "name": "Notre-Dame de la Garde",
+          "city": "Marseille",
+          "cc": "fr",
+          "lat": 43.2838889,
+          "lon": 5.3711944,
+          "visualHeight": 95,
+          "kind": "cathedral",
+          "index": 1,
+          "source": "https://www.wikidata.org/wiki/Q975925"
+        },
+        {
+          "id": "Q3390346",
+          "name": "Place de la Bourse",
+          "city": "Bordeaux",
+          "cc": "fr",
+          "lat": 44.8413889,
+          "lon": -0.5701111,
+          "visualHeight": 75,
+          "kind": "palace",
+          "index": 2,
+          "source": "https://www.wikidata.org/wiki/Q3390346"
+        },
+        {
+          "id": "Q3557929",
+          "name": "Vieille Bourse",
+          "city": "Lille",
+          "cc": "fr",
+          "lat": 50.637,
+          "lon": 3.0642778,
+          "visualHeight": 70,
+          "kind": "palace",
+          "index": 3,
+          "source": "https://www.wikidata.org/wiki/Q3557929"
+        },
+        {
+          "id": "Q2937486",
+          "name": "Le Capitole",
+          "city": "Toulouse",
+          "cc": "fr",
+          "lat": 43.6043389,
+          "lon": 1.4433389,
+          "visualHeight": 65,
+          "kind": "palace",
+          "index": 4,
+          "source": "https://www.wikidata.org/wiki/Q2937486"
+        },
+        {
+          "id": "Q1289258",
+          "name": "Château des ducs de Bretagne",
+          "city": "Nantes",
+          "cc": "fr",
+          "lat": 47.2161389,
+          "lon": -1.5491389,
+          "visualHeight": 75,
+          "kind": "castle",
+          "index": 5,
+          "source": "https://www.wikidata.org/wiki/Q1289258"
+        }
+      ],
+      "bytes": 1468404
+    },
+    "landmarksde770": {
+      "file": "landmarks-de770.webp",
+      "width": 1536,
+      "height": 1024,
+      "rects": [
+        [
+          0,
+          138,
+          510,
+          412
+        ],
+        [
+          576,
+          7,
+          420,
+          542
+        ],
+        [
+          1096,
+          40,
+          440,
+          515
+        ],
+        [
+          62,
+          600,
+          390,
+          407
+        ],
+        [
+          495,
+          588,
+          466,
+          420
+        ],
+        [
+          968,
+          687,
+          568,
+          310
+        ]
+      ],
+      "models": [
+        {
+          "id": "Q82425",
+          "name": "Porte de Brandebourg",
+          "city": "Berlin",
+          "cc": "de",
+          "lat": 52.5163889,
+          "lon": 13.3777778,
+          "visualHeight": 70,
+          "kind": "palace",
+          "index": 0,
+          "source": "https://www.wikidata.org/wiki/Q82425"
+        },
+        {
+          "id": "Q4176",
+          "name": "Cathédrale de Cologne",
+          "city": "Cologne",
+          "cc": "de",
+          "lat": 50.9413889,
+          "lon": 6.9583333,
+          "visualHeight": 157,
+          "kind": "cathedral",
+          "index": 1,
+          "source": "https://www.wikidata.org/wiki/Q4176"
+        },
+        {
+          "id": "Q167193",
+          "name": "Frauenkirche",
+          "city": "Munich",
+          "cc": "de",
+          "lat": 48.1385789,
+          "lon": 11.5736161,
+          "visualHeight": 100,
+          "kind": "cathedral",
+          "index": 2,
+          "source": "https://www.wikidata.org/wiki/Q167193"
+        },
+        {
+          "id": "Q673223",
+          "name": "Elbphilharmonie",
+          "city": "Hambourg",
+          "cc": "de",
+          "lat": 53.5414167,
+          "lon": 9.9841944,
+          "visualHeight": 110,
+          "kind": "museum",
+          "index": 3,
+          "source": "https://www.wikidata.org/wiki/Q673223"
+        },
+        {
+          "id": "Q195146",
+          "name": "Römer",
+          "city": "Francfort",
+          "cc": "de",
+          "lat": 50.1104961,
+          "lon": 8.6809811,
+          "visualHeight": 65,
+          "kind": "palace",
+          "index": 4,
+          "source": "https://www.wikidata.org/wiki/Q195146"
+        },
+        {
+          "id": "Q327265",
+          "name": "Château de Heidelberg",
+          "city": "Heidelberg",
+          "cc": "de",
+          "lat": 49.4105556,
+          "lon": 8.7158333,
+          "visualHeight": 90,
+          "kind": "castle",
+          "index": 5,
+          "source": "https://www.wikidata.org/wiki/Q327265"
+        }
+      ],
+      "bytes": 1501230
+    },
+    "landmarksrhine770": {
+      "file": "landmarks-rhine770.webp",
+      "width": 1254,
+      "height": 1254,
+      "rects": [
+        [
+          45,
+          0,
+          545,
+          695
+        ],
+        [
+          613,
+          339,
+          641,
+          338
+        ],
+        [
+          0,
+          802,
+          622,
+          358
+        ],
+        [
+          626,
+          842,
+          628,
+          318
+        ]
+      ],
+      "models": [
+        {
+          "id": "Q250212",
+          "name": "Cathédrale de Fribourg",
+          "city": "Fribourg-en-Brisgau",
+          "cc": "de",
+          "lat": 47.9955611,
+          "lon": 7.8522194,
+          "visualHeight": 116,
+          "kind": "cathedral",
+          "index": 0,
+          "source": "https://www.wikidata.org/wiki/Q250212"
+        },
+        {
+          "id": "Q897221",
+          "name": "Kurhaus",
+          "city": "Baden-Baden",
+          "cc": "de",
+          "lat": 48.7603056,
+          "lon": 8.2363889,
+          "visualHeight": 55,
+          "kind": "palace",
+          "index": 1,
+          "source": "https://www.wikidata.org/wiki/Q897221"
+        },
+        {
+          "id": "Q517334",
+          "name": "Château de Karlsruhe",
+          "city": "Karlsruhe",
+          "cc": "de",
+          "lat": 49.0136111,
+          "lon": 8.4043889,
+          "visualHeight": 65,
+          "kind": "palace",
+          "index": 2,
+          "source": "https://www.wikidata.org/wiki/Q517334"
+        },
+        {
+          "id": "Q695076",
+          "name": "Nouveau Château",
+          "city": "Stuttgart",
+          "cc": "de",
+          "lat": 48.7781111,
+          "lon": 9.1818889,
+          "visualHeight": 65,
+          "kind": "palace",
+          "index": 3,
+          "source": "https://www.wikidata.org/wiki/Q695076"
+        }
+      ],
+      "bytes": 1069578
+    }
+  }
+}
