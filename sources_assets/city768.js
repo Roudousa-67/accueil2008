@@ -2,12 +2,12 @@
    Les façades sont représentatives d'une région. Les monuments ont des positions réelles. */
 (() => {
  'use strict';
- const RECT={architecture:[[65,3,388,509],[572,10,396,502],[1067,8,417,504],[5,585,513,422],[561,527,416,481],[1087,524,417,485]],monuments:[[104,25,577,962],[828,10,640,978]],trees:[[25,7,565,599],[654,8,568,598],[24,636,578,596],[736,630,415,603]]};
+ const RECT={architecture:[[65,3,388,509],[572,10,396,502],[1067,8,417,504],[5,585,513,422],[561,527,416,481],[1087,524,417,485]],monuments:[[104,25,577,962],[828,10,640,978]],trees:[[25,7,565,599],[654,8,568,598],[24,636,578,596],[736,630,415,603]],apartments:[[97,8,439,607],[724,18,443,600],[89,635,452,599],[696,633,496,603]]};
  const LANDMARKS=[
   {id:'Q243',name:'Tour Eiffel',lat:48.858296,lon:2.294479,height:330,index:0},
   {id:'Q745460',name:'Cathédrale de Strasbourg',lat:48.581889,lon:7.751111,height:142,index:1},
  ];
- const A={architecture:{image:null,ready:false,night:null},monuments:{image:null,ready:false,night:null},trees:{image:null,ready:false,night:null}};
+ const A={architecture:{image:null,ready:false,night:null},monuments:{image:null,ready:false,night:null},trees:{image:null,ready:false,night:null},apartments:{image:null,ready:false,night:null}};
  const state={errors:[],drawn:[],profile:'central'};
  const on=()=>store.get('detail768',true)!==false;
  const coords=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180;
@@ -26,7 +26,7 @@
   if((!cc||cc==='fr')&&((/^(67|68)\d{3}$/.test(cp)&&loc.lon>6.8&&loc.lon<8.3)||distance(loc,LANDMARKS[1])<35000))return 'alsace';
   if(scene!=='ville'&&(/chamonix|haute.savoie|savoie|tirol|valais|graubunden/.test(name)||(['ch','at'].includes(cc)&&Number(loc.alt)>600)||Number(loc.alt)>900))return 'alpin';
   if(['es','it','gr','pt','mt','cy'].includes(cc)||((!cc||cc==='fr')&&/^(06|13|30|34|66|83|84)\d{3}$/.test(cp)))return 'med';
-  if(['gb','ie','be','nl','dk'].includes(cc))return 'nord';
+  if(['gb','ie','be','nl','dk'].includes(cc)||((!cc||cc==='fr')&&/^(59|62|80)\d{3}$/.test(cp)))return 'nord';
   return 'central';
  }
  function assetIndex(p,id,scene){
@@ -38,6 +38,22 @@
   if(p==='nord')return n%5===2?2:5;
   return scene==='ville'?2:n%3===0?1:n%3===1?4:5;
  }
+ // Les immeubles s'intercalent dans la même rangée que les maisons. La sélection
+ // reste stable pendant le défilement et ne change pas à chaque image.
+ function frontageStyle(p,id){
+  const n=((id%12)+12)%12,v=.94+(n%4)*.035;
+  let asset='architecture',index=assetIndex(p,id,'ville'),height=p==='paris'?395:p==='alsace'?315:335;
+  if(A.apartments.ready){
+   if(p==='paris'&&n%3===1){asset='apartments';index=0;height=405;}
+   else if(p==='paris'&&n===8){asset='apartments';index=1;height=455;}
+   else if(p==='alsace'&&n%3===2){asset='apartments';index=n%2?1:0;height=index===1?430:375;}
+   else if(p==='med'&&n%3!==0){asset='apartments';index=n===7?1:3;height=index===1?430:355;}
+   else if(p==='nord'&&n%3!==0){asset='apartments';index=n===7?1:2;height=index===1?430:365;}
+   else if(p==='central'){asset='apartments';index=n%3===0?1:0;height=index===1?450:385;}
+  }
+  return {asset,index,height:height*v};
+ }
+ const spacing=()=>on()&&A.architecture.ready?28:43;
  function source(name,night){
   const a=A[name];if(!a.ready)return null;if(!night)return a.image;
   if(!a.night){
@@ -55,7 +71,9 @@
  function building(api){
   if(!on()||!A.architecture.ready||!['ville','village','campagne','autoroute'].includes(api.scene)||!['house','farm','tower','mall'].includes(api.type))return false;
   const p=profile(api.scene),index=api.type==='mall'?2:assetIndex(p,api.id,api.scene),h=api.s*(api.type==='tower'?1.45:api.type==='mall'?.72:1.08);
-  state.profile=p;return stamp(api,'architecture',index,api.x,api.y,h,api.x>api.W/2);
+  state.profile=p;
+  if(api.type==='tower'&&A.apartments.ready)return stamp(api,'apartments',p==='nord'?2:p==='med'?3:1,api.x,api.y,h,api.x>api.W/2);
+  return stamp(api,'architecture',index,api.x,api.y,h,api.x>api.W/2);
  }
  function tree(api){
   if(!on()||!A.trees.ready||api.bush||api.s<10)return false;
@@ -66,19 +84,20 @@
  function frontage(api){
   if(!on()||!A.architecture.ready)return false;
   const q=api.worldQ(api.z);if(q<.085||q>2)return true;
-  const p=profile('ville'),index=assetIndex(p,api.id,'ville'),h=(p==='paris'?420:p==='alsace'?350:335)*q;
-  const width=h*RECT.architecture[index][2]/RECT.architecture[index][3],foot=api.P(q,api.sg*1.76);
-  const x=foot.x+api.sg*width*.40;
+  const p=profile('ville'),style=frontageStyle(p,api.id),h=style.height*q;
+  const width=h*RECT[style.asset][style.index][2]/RECT[style.asset][style.index][3],foot=api.P(q,api.sg*1.53);
+  const x=foot.x+api.sg*width*.50;
   // Les façades sont illustratives : laisser une trouée dans les tout derniers
   // pâtés de maisons pour ne pas cacher systématiquement le monument de l'horizon.
   if(q<.34&&state.drawn.some(m=>x+width/2>m.x-m.width*.65&&x-width/2<m.x+m.width*.65))return true;
-  state.profile=p;return stamp(api,'architecture',index,x,foot.y,h,api.sg>0);
+  state.profile=p;return stamp(api,style.asset,style.index,x,foot.y,h,api.sg>0);
  }
  function backdrop(api){
   if(!on()||!A.architecture.ready)return false;
-  const p=profile(api.scene);for(let i=0;i<23;i++){
-   const x=i*46-28;if(x>380&&x<530)continue;
-   stamp(api,'architecture',assetIndex(p,i,api.scene),x,api.HZ+7,38+(i%4)*9,i>11,.58);
+  const p=profile(api.scene);for(let i=0;i<29;i++){
+   const x=i*36-28;if(x>380&&x<530)continue;
+   const style=frontageStyle(p,i);
+   stamp(api,style.asset,style.index,x,api.HZ+7,38+(i%4)*9,i>14,.58);
   }
   return true;
  }
@@ -116,13 +135,13 @@
   return {x:1-.32-16/960,y:Math.min(.63,y),w:.32,h:.12};
  }
  window.RoadLayout768={town};
- Decor766.building(building);Decor766.frontage(frontage);Decor766.backdrop(backdrop);Decor766.tree(tree);Decor766.horizon(horizon);
- for(const name of ['architecture','monuments','trees']){
+ Decor766.building(building);Decor766.frontage(frontage,spacing);Decor766.backdrop(backdrop);Decor766.tree(tree);Decor766.horizon(horizon);
+ for(const name of ['architecture','monuments','trees','apartments']){
   const im=new Image();A[name].image=im;im.onload=()=>{A[name].ready=true;if(window.RoadLoop725)RoadLoop725.invalidate();};
-  im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+name+'768.webp';
+  im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+name+(name==='apartments'?'769':'768')+'.webp';
  }
  const category=SETCATS.find(c=>c[0]==='Widgets'),row=category&&category[1].find(s=>s[0]==='Vue voiture et route');
- if(row){const before=row[1];row[1]=p=>before(p)+setRow(p,'Bâtiments détaillés','Façades illustrées selon la région et modèles reconnaissables pour la tour Eiffel et la cathédrale de Strasbourg. Un monument apparaît à proximité, dans sa direction réelle.',chipBtn(p,'city768:on','Activés',on())+chipBtn(p,'city768:off','Désactivés',!on()));}
+ if(row){const before=row[1];row[1]=p=>before(p)+setRow(p,'Bâtiments détaillés','Maisons et immeubles illustrés selon la région, rues plus denses et modèles reconnaissables pour la tour Eiffel et la cathédrale de Strasbourg. Un monument apparaît à proximité, dans sa direction réelle.',chipBtn(p,'city768:on','Activés',on())+chipBtn(p,'city768:off','Désactivés',!on()));}
  const act0=window.act;window.act=function(a){if(a==='city768:on'||a==='city768:off'){store.set('detail768',a==='city768:on');render();RoadLoop725.invalidate();return;}return act0.apply(this,arguments);};
- window.City768={A,RECT,LANDMARKS,state,on,valid,context,profile,assetIndex,stamp,building,tree,frontage,backdrop,bearing,heading,project,horizon,represents};
+ window.City768={A,RECT,LANDMARKS,state,on,valid,context,profile,assetIndex,frontageStyle,spacing,stamp,building,tree,frontage,backdrop,bearing,heading,project,horizon,represents};
 })();

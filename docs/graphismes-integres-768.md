@@ -26,3 +26,13 @@ Coordonnées documentées :
 ## Vérifications
 
 `node tests/city768.cjs` vérifie les ressources, les régions, le cap et l'éloignement des monuments, le gabarit et le contact de la voiture, la position du panneau, les ressources de nuit et les arbres saisonniers. Les captures Chromium montrent le code exécuté avec des positions et une météo de test. Elles ne sont pas des captures d'une nouvelle APK installée sur autoradio.
+
+## Rues plus denses et immeubles
+
+Les rangées illustrées de ville utilisent désormais un pas de 28 unités au lieu de 43. Les façades sont alignées sur le bord extérieur du trottoir, à 1,53 largeur de demi-chaussée, sans avancer sur les voies. Le croisement et la trouée autour des monuments lointains restent ouverts. L'espacement précédent est restauré si le style détaillé est désactivé ou si ses ressources ne sont pas chargées. Les villages gardent leur disposition plus espacée.
+
+Quatre modèles supplémentaires d'immeubles (`decor/apartments769.webp`) sont intercalés parmi les bâtiments régionaux : pierre claire, résidence contemporaine à balcons, brique et enduit méditerranéen. Le choix et la hauteur restent stables pour chaque bâtiment pendant le défilement. Un atlas manquant laisse les façades existantes fonctionner.
+
+La position et le contexte d'adresse récents sélectionnent un style parmi les familles disponibles. Le nord français couvert par les codes postaux des départements 59, 62 et 80 rejoint le profil de brique ; les autres règles régionales restent documentées dans `City768.profile`. Le profil urbain par défaut mélange les immeubles en pierre claire et les résidences contemporaines. Cette bibliothèque ne constitue ni une classification exhaustive de toute l'Europe ni une reconnaissance des vraies façades par TomTom. Les régions sans modèle propre utilisent le style générique. Ajouter une région ou un monument reconnaissable nécessite des ressources et une règle de sélection supplémentaires.
+
+`decor/atlas769.json` contient les dimensions, les rectangles sources, la provenance et le prompt de génération des nouvelles illustrations. Le générateur d'images intégré a été utilisé ; les pixels RGBA ont ensuite été transcodés sans perte en WebP. Aucun abonnement ni nouvelle API n'est nécessaire pour afficher ces dessins locaux.

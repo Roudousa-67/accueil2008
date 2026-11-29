@@ -865,8 +865,9 @@ function neighbourhoodDetails(){if(scene==='campagne'||scene==='foret')return;
 }
 function cityWorld(){if(scene!=='ville')return;
  const d=distance(),D=roadTravel,o=shift(),items=[];
- for(let n=Math.floor((D-65)/43);n<Math.floor((D-65)/43)+17;n++)for(const sg of [-1,1]){
-  const z=54+n*43+(sg<0?18:0)-o;if(z-d< -36||z-d>620)continue;
+ const spacing=ext766.frontageSpacing?Math.max(24,Number(ext766.frontageSpacing())||43):43;
+ for(let n=Math.floor((D-65)/spacing);n<Math.floor((D-65)/spacing)+Math.ceil(700/spacing);n++)for(const sg of [-1,1]){
+  const z=54+n*spacing+(sg<0?Math.round(spacing*.42):0)-o;if(z-d< -36||z-d>620)continue;
   // Leave an actual gap for the crossing street.
   if(z>100&&z<142)continue;
   items.push({z,id:n+20+(sg<0?5:0),sg});
@@ -2367,7 +2368,7 @@ function gantryMode738(z){
 // fait apparaître un portique 600 m devant : on le passe quand la sortie est vraiment à cette distance.
 const ev739={signs:[],done:new Set(),log:[]};
 // 7.66 : panneaux et silhouettes ajoutés par d'autres modules (limitation, département, monuments, trafic).
-const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,backdrop:null,tree:null};
+const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null};
 const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,P,worldQ,depthQ,blockPoint,fieldPoint,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
 // Hors autoroute : les panneaux ajoutés sont dessinés à leur distance, au bord de la route.
 function drawExt766(){const d=distance();for(const g of ev739.signs){if(!g.ext)continue;const zr=g.S-roadTravel;if(zr<-28||zr>480)continue;const f=ext766.draw[g.kind];if(f){try{f(d+zr,g.data,api766());}catch(e){}}}}
@@ -2376,7 +2377,7 @@ window.Decor766={
  draw(kind,fn){ext766.draw[kind]=fn;},
  horizon(fn){ext766.horizon.push(fn);},
  density(fn){ext766.density=fn;},
- building(fn){ext766.building=fn;},frontage(fn){ext766.frontage=fn;},backdrop(fn){ext766.backdrop=fn;},
+ building(fn){ext766.building=fn;},frontage(fn,spacing){ext766.frontage=fn;ext766.frontageSpacing=spacing;},backdrop(fn){ext766.backdrop=fn;},
  tree(fn){ext766.tree=fn;},
  get scene(){return scene;},get night(){return night;},
  signs:()=>ev739.signs.filter(g=>g.ext)

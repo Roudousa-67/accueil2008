@@ -1,0 +1,41 @@
+{
+  "apartments769": {
+    "width": 1254,
+    "height": 1254,
+    "rects": [
+      [
+        97,
+        8,
+        439,
+        607
+      ],
+      [
+        724,
+        18,
+        443,
+        600
+      ],
+      [
+        89,
+        635,
+        452,
+        599
+      ],
+      [
+        696,
+        633,
+        496,
+        603
+      ]
+    ],
+    "bytes": 1424700,
+    "models": [
+      "Immeuble français en pierre claire",
+      "Résidence contemporaine à balcons",
+      "Immeuble de brique du nord",
+      "Immeuble méditerranéen"
+    ],
+    "source": "Illustration générée pour le projet avec le générateur d’images intégré, RGBA transcodé sans perte en WebP.",
+    "prompt": "Use case: stylized-concept. Asset type: ONE square transparent sprite atlas for the animated driving dashboard of a European car app. Primary request: four distinct mid-rise apartment buildings, arranged in an exact 2 by 2 grid, separated by large EMPTY TRANSPARENT gutters so that each building can be cropped cleanly. The complete building including roof and feet must fit within its own quadrant. Top left: a typical French urban cream limestone residential apartment block, 6 floors, slate mansard roof and wrought-iron balconies, different from a grand Parisian corner building. Top right: contemporary white-and-gray European apartment residence, 8 floors, glass balconies, flat roof. Bottom left: northern European red-brick apartment building, 5 floors, slate roof. Bottom right: Mediterranean urban apartment building, 5 floors, warm pale ochre stucco, shutters and balconies, terracotta roof. Style/medium: refined realistic hand-painted game background illustration with crisp detailed facades, believable materials, soft neutral daytime sunlight, professionally rendered architectural sprites. Composition: all buildings viewed from street height, shallow three-quarter view showing main front facade and a small right side face, vertical walls remain vertical, modest perspective, grounded feet; all buildings similar visual scale in their cells. Transparent background, no scenery, no road or sidewalk, no trees, no people, no cars, no labels, no signs, no text, no watermark, no grid lines. No cast shadow outside each building. Separate four buildings with transparent space. No complete scene or app interface. Deliver the transparent square atlas."
+  }
+}
