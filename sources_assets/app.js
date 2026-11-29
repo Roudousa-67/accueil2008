@@ -48,7 +48,13 @@ function http(url) {
     else fetch(url).then((r) => r.text().then((t) => res({ ok: r.ok, b: t }))).catch((e) => res({ ok: false, b: String(e) }));
   });
 }
-async function getJSON(url) { const r = await http(url); if (!r.ok) throw new Error(String(r.b).slice(0, 200)); return JSON.parse(r.b); }
+// Les erreurs réseau ne doivent pas recopier une clé dans le diagnostic.
+function redactNetwork767(text, url='') {
+  let s=String(text || 'Erreur réseau');
+  try { for(const [k,v] of new URL(url).searchParams) if(/^(key|apikey|api_key|access_token|token)$/i.test(k)&&v) s=s.split(v).join('[masquée]').split(encodeURIComponent(v)).join('[masquée]'); } catch(e) {}
+  return s.replace(/([?&](?:key|apikey|api_key|access_token|token)=)[^\s&"'<>]+/gi,'$1[masquée]');
+}
+async function getJSON(url) { const r = await http(url); if (!r.ok) throw new Error(redactNetwork767(r.b,url).slice(0, 200)); try { return JSON.parse(r.b); } catch(e) { throw new Error(redactNetwork767(e.message,url).slice(0,200)); } }
 
 // ================= utilitaires =================
 const fr1 = (n) => n.toFixed(1).replace('.', ',');
