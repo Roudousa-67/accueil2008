@@ -25,7 +25,7 @@
  function syncCar(cv){RoadCar731.resize(cv);}
  const draw=RoadDecor721.draw;RoadDecor721.draw=function(cv){const r=draw.apply(this,arguments);
   if(roadScene()==='ville'&&window.CityCar730&&(!Driver728.enabled()||cv.dataset.driverFallback==='1')){
-   const ctx=cv.getContext('2d');if(ctx){ctx.save();ctx.setTransform(1,0,0,1,0,0);(window.TrafficReview||[]).forEach((v,i)=>{if(v.q>.1&&v.q<1.7)CityCar730(ctx,v.x*cv.width,v.y*cv.height,cv.width*.24*v.q,i);});ctx.restore();}
+   const ctx=cv.getContext('2d');if(ctx){ctx.save();ctx.setTransform(1,0,0,1,0,0);(window.TrafficReview||[]).forEach((v,i)=>{if(v.q>.1&&v.q<1.7)CityCar730(ctx,v.x*cv.width,v.y*cv.height,cv.width*(260*.54/960)*v.q,i);});ctx.restore();}
   }return r;};
  function applyHud(){
   document.querySelectorAll('.roadHud728').forEach(h=>{h.classList.toggle('contrast730',!!get('hudContrast730'));h.dataset.weather730=get('weather730');const lim=h.querySelector('.limit728');if(lim)lim.hidden=!get('limit730');});

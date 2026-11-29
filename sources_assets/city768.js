@@ -1,0 +1,128 @@
+/* Bâtiments illustrés en couches : scènes animées, pas une image de maquette figée.
+   Les façades sont représentatives d'une région. Les monuments ont des positions réelles. */
+(() => {
+ 'use strict';
+ const RECT={architecture:[[65,3,388,509],[572,10,396,502],[1067,8,417,504],[5,585,513,422],[561,527,416,481],[1087,524,417,485]],monuments:[[104,25,577,962],[828,10,640,978]],trees:[[25,7,565,599],[654,8,568,598],[24,636,578,596],[736,630,415,603]]};
+ const LANDMARKS=[
+  {id:'Q243',name:'Tour Eiffel',lat:48.858296,lon:2.294479,height:330,index:0},
+  {id:'Q745460',name:'Cathédrale de Strasbourg',lat:48.581889,lon:7.751111,height:142,index:1},
+ ];
+ const A={architecture:{image:null,ready:false,night:null},monuments:{image:null,ready:false,night:null},trees:{image:null,ready:false,night:null}};
+ const state={errors:[],drawn:[],profile:'central'};
+ const on=()=>store.get('detail768',true)!==false;
+ const coords=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180;
+ const distance=(a,b)=>coords(a)&&coords(b)?hav(a.lat,a.lon,b.lat,b.lon)*1000:Infinity;
+ const valid=(p=loc)=>coords(p)&&Number.isFinite(p.ts)&&Date.now()-p.ts>=0&&Date.now()-p.ts<15000&&Number.isFinite(p.acc)&&p.acc>=0&&p.acc<=60;
+ const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function context(){
+  const tt=window.TomTom767&&TomTom767.address();if(tt)return tt;
+  if(!valid()||typeof geo47==='undefined'||!geo47||!coords(geo47.pos)||Date.now()-geo47.at<0||Date.now()-geo47.at>300000||distance(loc,geo47.pos)>2000)return {};
+  return {...(typeof geoA==='undefined'?{}:geoA),cc:geo47.cc};
+ }
+ function profile(scene='ville'){
+  if(!valid())return 'central';
+  const a=context(),name=fold([a.city,a.dep,a.reg].join(' ')),cp=String(a.cp||''),cc=String(a.cc||'').toLowerCase();
+  if((!cc||cc==='fr')&&(distance(loc,LANDMARKS[0])<9000||(/^75\d{3}$/.test(cp)&&/paris/.test(name))))return 'paris';
+  if((!cc||cc==='fr')&&((/^(67|68)\d{3}$/.test(cp)&&loc.lon>6.8&&loc.lon<8.3)||distance(loc,LANDMARKS[1])<35000))return 'alsace';
+  if(scene!=='ville'&&(/chamonix|haute.savoie|savoie|tirol|valais|graubunden/.test(name)||(['ch','at'].includes(cc)&&Number(loc.alt)>600)||Number(loc.alt)>900))return 'alpin';
+  if(['es','it','gr','pt','mt','cy'].includes(cc)||((!cc||cc==='fr')&&/^(06|13|30|34|66|83|84)\d{3}$/.test(cp)))return 'med';
+  if(['gb','ie','be','nl','dk'].includes(cc))return 'nord';
+  return 'central';
+ }
+ function assetIndex(p,id,scene){
+  const n=((id%10)+10)%10;
+  if(p==='paris')return n===2||n===7?2:0;
+  if(p==='alsace')return scene==='ville'&&n%4===2?2:1;
+  if(p==='alpin')return n%5===2?2:3;
+  if(p==='med')return n%5===2?2:4;
+  if(p==='nord')return n%5===2?2:5;
+  return scene==='ville'?2:n%3===0?1:n%3===1?4:5;
+ }
+ function source(name,night){
+  const a=A[name];if(!a.ready)return null;if(!night)return a.image;
+  if(!a.night){
+   const cv=document.createElement('canvas');cv.width=a.image.naturalWidth||a.image.width;cv.height=a.image.naturalHeight||a.image.height;
+   const c=cv.getContext('2d');if(!c)return a.image;c.drawImage(a.image,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='#10243bd0';c.fillRect(0,0,cv.width,cv.height);c.globalCompositeOperation='source-over';a.night=cv;
+  }
+  return a.night;
+ }
+ function stamp(api,name,index,x,base,height,flip=false,alpha=1,rotation=0){
+  const im=source(name,api.night),r=RECT[name][index];if(!im||!r||height<2)return false;
+  const width=height*r[2]/r[3];if(x+width/2< -10||x-width/2>api.W+10)return true;
+  const c=api.c;c.save();c.globalAlpha*=alpha;c.translate(x,base);if(rotation)c.rotate(rotation);if(flip)c.scale(-1,1);
+  c.drawImage(im,...r,-width/2,-height,width,height);c.restore();return true;
+ }
+ function building(api){
+  if(!on()||!A.architecture.ready||!['ville','village','campagne','autoroute'].includes(api.scene)||!['house','farm','tower','mall'].includes(api.type))return false;
+  const p=profile(api.scene),index=api.type==='mall'?2:assetIndex(p,api.id,api.scene),h=api.s*(api.type==='tower'?1.45:api.type==='mall'?.72:1.08);
+  state.profile=p;return stamp(api,'architecture',index,api.x,api.y,h,api.x>api.W/2);
+ }
+ function tree(api){
+  if(!on()||!A.trees.ready||api.bush||api.s<10)return false;
+  const conifer=api.scene==='foret'&&Math.abs(api.id%2)===1,index=conifer?3:api.season==='hiver'?2:api.season==='automne'?1:0;
+  const wind=typeof weather!=='undefined'&&weather&&Number(weather.wind)||0,amplitude=.004+Math.min(70,Math.max(0,wind))*.00032;
+  return stamp(api,'trees',index,api.x,api.y,api.s*1.16,api.id%3===0,1,Math.sin(api.t*.8+api.id)*amplitude);
+ }
+ function frontage(api){
+  if(!on()||!A.architecture.ready)return false;
+  const q=api.worldQ(api.z);if(q<.085||q>2)return true;
+  const p=profile('ville'),index=assetIndex(p,api.id,'ville'),h=(p==='paris'?420:p==='alsace'?350:335)*q;
+  const width=h*RECT.architecture[index][2]/RECT.architecture[index][3],foot=api.P(q,api.sg*1.76);
+  const x=foot.x+api.sg*width*.40;
+  // Les façades sont illustratives : laisser une trouée dans les tout derniers
+  // pâtés de maisons pour ne pas cacher systématiquement le monument de l'horizon.
+  if(q<.34&&state.drawn.some(m=>x+width/2>m.x-m.width*.65&&x-width/2<m.x+m.width*.65))return true;
+  state.profile=p;return stamp(api,'architecture',index,x,foot.y,h,api.sg>0);
+ }
+ function backdrop(api){
+  if(!on()||!A.architecture.ready)return false;
+  const p=profile(api.scene);for(let i=0;i<23;i++){
+   const x=i*46-28;if(x>380&&x<530)continue;
+   stamp(api,'architecture',assetIndex(p,i,api.scene),x,api.HZ+7,38+(i%4)*9,i>11,.58);
+  }
+  return true;
+ }
+ function bearing(a,b){const rad=Math.PI/180,x=Math.sin((b.lon-a.lon)*rad)*Math.cos(b.lat*rad),y=Math.cos(a.lat*rad)*Math.sin(b.lat*rad)-Math.sin(a.lat*rad)*Math.cos(b.lat*rad)*Math.cos((b.lon-a.lon)*rad);return (Math.atan2(x,y)/rad+360)%360;}
+ let lastHeading=null;
+ function heading(){
+  if(!valid())return null;
+  if(Number.isFinite(loc.brg)&&loc.brg>=0&&loc.brg<360&&(loc.spd||0)>=1){lastHeading={value:loc.brg,pos:{...loc},at:Date.now()};return loc.brg;}
+  return lastHeading&&Date.now()-lastHeading.at>=0&&Date.now()-lastHeading.at<120000&&distance(loc,lastHeading.pos)<60?lastHeading.value:null;
+ }
+ function project(m,api){
+  if(!valid())return null;const h=heading();if(h===null)return null;
+  const d=distance(loc,m);if(d<60||d>6000)return null;
+  const rel=((bearing(loc,m)-h+540)%360)-180;if(Math.abs(rel)>50)return null;
+  // Le point de fuite du moteur est à 46 % de la largeur, comme la chaussée.
+  const x=api.W*.46+Math.tan(rel*Math.PI/180)*api.W*.48,base=api.HZ+18,height=Math.min(base-api.TOP-8,Math.max(30,m.height*900/(d+500)));
+  const width=height*RECT.monuments[m.index][2]/RECT.monuments[m.index][3];
+  return {x,base,height,width,d,rel};
+ }
+ function horizon(api){
+  state.drawn=[];if(!on()||store.get('on_monu766',true)===false||!A.monuments.ready||!['ville','village'].includes(api.scene))return;
+  for(const m of LANDMARKS){const p=project(m,api);if(!p)continue;
+   const fog=window.Weather738&&Weather738.info().fog||0,alpha=Math.max(.16,.94-fog*.6-p.d/14000);
+   if(stamp(api,'monuments',m.index,p.x,p.base,p.height,false,alpha))state.drawn.push({id:m.id,...p});
+  }
+ }
+ function represents(m){return on()&&A.monuments.ready&&LANDMARKS.some(x=>distance(x,m)<250);}
+ // Le panneau reste un élément du canevas, mais prend la place réellement occupée
+ // par la météo en compte. Une marge de huit pixels le sépare des informations.
+ function town(cv){
+  let y=.46;
+  if(cv&&cv.clientHeight){const box=cv.getBoundingClientRect(),wx=cv.parentNode&&cv.parentNode.querySelector('.roadWeather728');
+   if(wx&&wx.getBoundingClientRect().height){const r=wx.getBoundingClientRect();y=Math.max(y,(r.bottom-box.top+8)/cv.clientHeight);}
+  }
+  return {x:1-.32-16/960,y:Math.min(.63,y),w:.32,h:.12};
+ }
+ window.RoadLayout768={town};
+ Decor766.building(building);Decor766.frontage(frontage);Decor766.backdrop(backdrop);Decor766.tree(tree);Decor766.horizon(horizon);
+ for(const name of ['architecture','monuments','trees']){
+  const im=new Image();A[name].image=im;im.onload=()=>{A[name].ready=true;if(window.RoadLoop725)RoadLoop725.invalidate();};
+  im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+name+'768.webp';
+ }
+ const category=SETCATS.find(c=>c[0]==='Widgets'),row=category&&category[1].find(s=>s[0]==='Vue voiture et route');
+ if(row){const before=row[1];row[1]=p=>before(p)+setRow(p,'Bâtiments détaillés','Façades illustrées selon la région et modèles reconnaissables pour la tour Eiffel et la cathédrale de Strasbourg. Un monument apparaît à proximité, dans sa direction réelle.',chipBtn(p,'city768:on','Activés',on())+chipBtn(p,'city768:off','Désactivés',!on()));}
+ const act0=window.act;window.act=function(a){if(a==='city768:on'||a==='city768:off'){store.set('detail768',a==='city768:on');render();RoadLoop725.invalidate();return;}return act0.apply(this,arguments);};
+ window.City768={A,RECT,LANDMARKS,state,on,valid,context,profile,assetIndex,stamp,building,tree,frontage,backdrop,bearing,heading,project,horizon,represents};
+})();

@@ -11,7 +11,7 @@ check('version stable 7.66',r('APP_VERSION')==='7.66');
 check('aucun script bêta dans la version normale',!fs.readFileSync(path.join(__dirname,'../sources_assets/index.html'),'utf8').includes('beta727.js'));
 check('vue conducteur activée et désactivable',D.enabled());D.setEnabled(false);check('interrupteur désactive la vue GPS',D.sample(0).fallback);D.setEnabled(true);
 seed();const initial=r('JSON.stringify(loc)');dims();w.RoadDecor721.draw(cv(),0,0,47);check('courbe réelle disponible dans la vue',D.sample(1).path&&!D.sample(1).band);check('la vue ne modifie ni GPS ni vitesse',r('JSON.stringify(loc)')===initial);
-for(const h of [250,400,650]){dims(h);w.RoadDecor721.draw(cv(),1,0,47);const width=parseFloat(cv().parentNode.querySelector('[data-car360]').style.width);check('grande voiture contenue, hauteur '+h,width>=480*.28&&width<=480*.62+.01&&width*300/503<=h*.6+.01);}
+for(const h of [250,400,650]){dims(h);w.RoadDecor721.draw(cv(),1,0,47);const width=parseFloat(cv().parentNode.querySelector('[data-car360]').style.width),lane=480*cv().roadCar731.laneWidth;check('voiture proportionnée à sa voie, hauteur '+h,width>0&&width<=480*.62+.01&&width*300/503<=h*.6+.01&&Math.abs(width*.51/lane-.56)<.001);}
 let box=cv().parentNode;const limit=box.querySelector('.limit728 [data-show="limit"]');
 check('limitation dans la même ligne que la vitesse',limit.closest('.roadSpeedRow728').contains(box.querySelector('[data-k="speed"]')));
 check('météo en haut à droite avec ville et min/max',!!box.querySelector('.roadWeather728 [data-k="wCity"]')&&!!box.querySelector('.roadWeather728 [data-k="wTemp"]')&&!!box.querySelector('.roadWeather728 [data-k="wMinMax"]'));

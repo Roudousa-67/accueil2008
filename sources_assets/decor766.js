@@ -53,6 +53,7 @@
   if (!on('monu766') || !(api.scene === 'ville' || api.scene === 'village')) return;
   monuFetch();
   for (const m of S.monu.list) {
+   if (window.City768 && City768.represents(m)) continue;
    const a = ahead(m.lat, m.lon); if (!a || Math.abs(a.rel) > 55 || a.d > 6) continue;
    const x = api.W * (.5 + a.rel / 120), s = Math.max(18, Math.min(64, 84 / (1 + a.d))) * (m.kind === 'church' ? .75 : 1);
    silhouette(api, m.kind, x, api.HZ + 2, s, api.night ? '#0c1220e6' : '#4f6078e0');

@@ -329,7 +329,10 @@ window.RoadCar731 = {
     const scale = Math.max(28, Math.min(62, Number(store.get('carScale730', 44)) || 44))/100;
     // The original 503 × 300 sprite has side margins. Its rear body takes ~51% of the frame.
     const turning = (carDrag || Math.abs(carYaw) >= 7.5) && !cv.closest('.liveRoad730,[data-driver728-preview]');
-    const width = Math.min(w*scale, h*.60*503/300, w*laneWidth*.96/(turning ? .99 : .51));
+    // À 44, la carrosserie occupe 56 % de la voie (~1,9 m pour une voie de 3,5 m).
+    // Le curseur ajuste ce gabarit ; les marges transparentes ne comptent pas comme voiture.
+    const bodyFraction = Math.min(.79, .56*scale/.44);
+    const width = Math.min(w*scale, h*.60*503/300, w*laneWidth*bodyFraction/(turning ? .99 : .51));
     const groundOffset = width*300/503*(1-259/300);
     car.style.left = (x*100)+'%';
     car.style.bottom = Math.max(0, (1-y)*h-groundOffset)+'px';
