@@ -15,6 +15,7 @@
  const norm = r => String(r || '').split(';')[0].replace(/\s+/g, '').toUpperCase();
  const split = v => String(v || '').split(';').map(x => x.trim()).filter(Boolean);
  function road() { return window.Road723 && Road723.fresh() && Road723.match ? Road723.match.tags || {} : {}; }
+ function eligibleExitRoad(){const hw=String(road().highway||'');return /^(motorway|trunk|primary|secondary)(?:_link)?$/.test(hw)||onMotorway();}
  function onMotorway() {
   const hw = String(road().highway || '');
   return /^motorway/.test(hw) || (typeof roadScene === 'function' && roadScene() === 'autoroute');
@@ -22,16 +23,19 @@
 
  // ---------- Sorties ----------
  function exitQuery(lat, lon) {
-  return `[out:json][timeout:25];node(around:12000,${lat.toFixed(5)},${lon.toFixed(5)})[highway=motorway_junction]->.j;.j out body;way(bn.j)[highway~"^(motorway|trunk)_link$"];out body geom;way(bn.j)[highway~"^(motorway|trunk)$"];out body;`;
+  return `[out:json][timeout:25];node(around:12000,${lat.toFixed(5)},${lon.toFixed(5)})[highway=motorway_junction]->.j;.j out body;way(around:6000,${lat.toFixed(5)},${lon.toFixed(5)})[highway~"^(motorway|trunk|primary|secondary)_link$"][destination];out body geom;way(bn.j)[highway~"^(motorway|trunk|primary|secondary)_link$"];out body geom;way(around:12000,${lat.toFixed(5)},${lon.toFixed(5)})[highway~"^(motorway|trunk|primary|secondary)$"];out body geom;`;
  }
  function parseExits(json) {
   const els = (json && json.elements) || [], junctions = new Map(), refs = new Map(), out = [];
   for (const e of els) if (e.type === 'node' && e.tags && e.tags.highway === 'motorway_junction') junctions.set(e.id, e);
-  for (const e of els) if (e.type === 'way' && e.tags && /^(motorway|trunk)$/.test(e.tags.highway) && Array.isArray(e.nodes))
+  // Bretelle portant des destinations, même si le nœud n'a pas encore motorway_junction.
+  const mainNodes=new Set(els.filter(e=>e.type==='way'&&/^(motorway|trunk|primary|secondary)$/.test(e.tags?.highway||'')).flatMap(e=>e.nodes||[]));
+  for(const e of els){const id=e.nodes?.[0],p=e.geometry?.[0];if(e.type==='way'&&/^(motorway|trunk|primary|secondary)_link$/.test(e.tags?.highway||'')&&e.tags.destination&&mainNodes.has(id)&&!junctions.has(id)&&p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon))junctions.set(id,{id,lat:p.lat,lon:p.lon,tags:{}});}
+  for (const e of els) if (e.type === 'way' && e.tags && /^(motorway|trunk|primary|secondary)$/.test(e.tags.highway) && Array.isArray(e.nodes))
    for (const id of e.nodes) if (junctions.has(id) && e.tags.ref) (refs.get(id) || refs.set(id, new Set()).get(id)).add(norm(e.tags.ref));
   const byJunction = new Map();
   for (const e of els) {
-   if (e.type !== 'way' || !e.tags || !/^(motorway|trunk)_link$/.test(e.tags.highway) || !Array.isArray(e.nodes) || !junctions.has(e.nodes[0])) continue;
+   if (e.type !== 'way' || !e.tags || !/^(motorway|trunk|primary|secondary)_link$/.test(e.tags.highway) || !Array.isArray(e.nodes) || !junctions.has(e.nodes[0])) continue;
    const j = junctions.get(e.nodes[0]), g = Array.isArray(e.geometry) ? e.geometry.filter(p => p && Number.isFinite(p.lat)) : [];
    if (g.length < 2) continue;
    // Sens de la bretelle au départ : il donne le sens de circulation de la chaussée concernée.
@@ -42,28 +46,52 @@
    byJunction.set(j.id, x);
   }
   for (const x of byJunction.values()) { if (!x.dest.length && x.name) x.dest.push(x.name); out.push(x); }
+  H.roadWays=els.filter(e=>e.type==='way'&&/^(motorway|trunk|primary|secondary)$/.test(e.tags?.highway||'')&&Array.isArray(e.nodes)&&Array.isArray(e.geometry)&&e.nodes.length===e.geometry.length);
+  H.graphCache=null;
   return out;
  }
  function fetchExits(force) {
-  if (H.exitBusy || !loc) return;
+  if (H.exitBusy || !loc || window.City768&&!City768.valid()) return;
   const moved = H.exitsPos ? hav(H.exitsPos.lat, H.exitsPos.lon, loc.lat, loc.lon) : 99;
   if (!force && Date.now() - H.exitsAt < 5 * 60000 && moved < 5) return;
   if (!force && H.exitError && Date.now() - H.exitsAt < 90000) return;
   H.exitBusy = true; H.exitsAt = Date.now(); H.exitsPos = { lat: loc.lat, lon: loc.lon };
   getJSON(OVERPASS + encodeURIComponent(exitQuery(loc.lat, loc.lon)))
-   .then(j => { if (j && j.remark && !(j.elements || []).length) throw Error(j.remark); H.exits = parseExits(j); H.exitError = ''; })
+   .then(j => { if(!j||!Array.isArray(j.elements)||j.remark)throw Error('Données de sorties incomplètes');if(!loc||hav(H.exitsPos.lat,H.exitsPos.lon,loc.lat,loc.lon)>5)return;H.exits = parseExits(j); H.exitError = ''; })
    .catch(e => { H.exitError = String(e && e.message || e).replace(/<[^>]*>/g, ' ').trim().slice(0, 80); })
    .finally(() => { H.exitBusy = false; compute(); });
  }
+ // Distance le long des chaussées connectées, orientées dans le sens de circulation.
+ function roadDistances(p,hd){
+  const ref=norm(road().ref),ways=(H.roadWays||[]).filter(w=>!ref||!w.tags.ref||split(w.tags.ref).map(norm).includes(ref));
+  if(!ways.length)return null;
+  let graph=H.graphCache;if(!graph||graph.ref!==ref){
+   graph={ref,edges:new Map(),segments:[]};const add=(a,b,d)=>{if(!graph.edges.has(a))graph.edges.set(a,[]);graph.edges.get(a).push([b,d]);};
+   for(const w of ways){const one=w.tags.oneway==='-1'?-1:w.tags.oneway==='yes'||w.tags.oneway==='1'||w.tags.highway==='motorway'&&w.tags.oneway!=='no'?1:0;
+    for(let i=1;i<w.nodes.length;i++){const a=w.geometry[i-1],b=w.geometry[i];if(!a||!b||![a.lat,a.lon,b.lat,b.lon].every(Number.isFinite))continue;const d=hav(a.lat,a.lon,b.lat,b.lon);if(d<=0||d>5)continue;const na=w.nodes[i-1],nb=w.nodes[i];if(one!==-1)add(na,nb,d);if(one!==1)add(nb,na,d);graph.segments.push({a,b,na,nb,d,one});}
+   }H.graphCache=graph;
+  }
+  let snap=null;const cos=Math.cos(rad(p.lat));
+  for(const seg of graph.segments){const {a,b,one}=seg,dir=bearing(a,b),fwd=one!==-1&&Math.abs(diff(dir,hd))<60,back=one!==1&&Math.abs(diff(dir+180,hd))<60;if(!fwd&&!back)continue;
+   const ax=(a.lon-p.lon)*111.32*cos,ay=(a.lat-p.lat)*111.32,dx=(b.lon-a.lon)*111.32*cos,dy=(b.lat-a.lat)*111.32,length=dx*dx+dy*dy,u=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(length||1))),off=Math.hypot(ax+u*dx,ay+u*dy);
+   if(off<=.08&&(!snap||off<snap.off))snap={...seg,u,off,fwd,back};
+  }
+  if(!snap)return null;
+  const dist=new Map(),queue=[];if(snap.fwd){dist.set(snap.nb,(1-snap.u)*snap.d);queue.push([snap.nb,(1-snap.u)*snap.d]);}if(snap.back){dist.set(snap.na,snap.u*snap.d);queue.push([snap.na,snap.u*snap.d]);}
+  // Tas binaire pour éviter un balayage de toutes les routes à chaque position GPS.
+  const heap=[];const push=x=>{heap.push(x);let i=heap.length-1;while(i){const parent=(i-1)>>1;if(heap[parent][1]<=x[1])break;heap[i]=heap[parent];i=parent;}heap[i]=x;};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let child=i*2+1;if(child+1<heap.length&&heap[child+1][1]<heap[child][1])child++;if(last[1]<=heap[child][1])break;heap[i]=heap[child];i=child;}heap[i]=last;}return top;};queue.forEach(push);
+  while(heap.length){const [id,d]=pop();if(d!==dist.get(id)||d>15)continue;for(const [next,len] of graph.edges.get(id)||[]){const n=d+len;if(n<=15&&n<(dist.get(next)??Infinity)){dist.set(next,n);push([next,n]);}}}return dist;
+ }
  function pickExit(p, hd) {
-  const ref = norm(road().ref);
+  const ref = norm(road().ref),network=roadDistances(p,hd);
   let best = null;
   for (const e of H.exits) {
-   const d = hav(p.lat, p.lon, e.lat, e.lon); if (d < .08 || d > 15) continue;
+   const straight=hav(p.lat,p.lon,e.lat,e.lon),d=network?network.get(e.id):straight;if(!Number.isFinite(d)||d<.03||d>15)continue;
    const off = Math.abs(diff(bearing(p, e), hd)), cone = d > 5 ? 22 : d > 1.5 ? 35 : 55;
-   if (off > cone || Math.abs(diff(e.dir, hd)) > 65) continue;
+   if (!network&&(off > cone || Math.abs(diff(e.dir, hd)) > 65)) continue;
    if (ref && e.refs.length && !e.refs.includes(ref)) continue;
-   if (!best || d < best.d) best = Object.assign({}, e, { d });
+   if (!best || d < best.d) best = Object.assign({}, e, { d,approx:!network });
   }
   return best;
  }
@@ -202,13 +230,13 @@
  function compute() {
   if (!loc || !Number.isFinite(loc.lat)) { H.next = H.station = null; return; }
   if (Number.isFinite(loc.brg) && loc.brg >= 0 && (loc.spd || 0) > 15) H.heading = loc.brg;
-  if (!onMotorway() || H.heading == null) { H.next = H.station = null; H.onSince = 0; H.townsOnce = false; return; }
+  if (!eligibleExitRoad() || H.heading == null || window.City768&&!City768.valid()) { H.next = H.station = null; H.onSince = 0; H.townsOnce = false; return; }
   if (!H.onSince) H.onSince = Date.now();
   const prev = H.next;
-  H.next = pickExit(loc, H.heading); H.station = withBrand(pickStation(loc, H.heading)); H.at = Date.now();
+  H.next = pickExit(loc, H.heading); H.station = onMotorway()?withBrand(pickStation(loc, H.heading)):null; H.at = Date.now();
   // Sortie dépassée (la suivante prend sa place alors qu'elle était tout près) : on vient de passer un échangeur.
   if (prev && prev.d < .4 && (!H.next || H.next.id !== prev.id)) H.passedAt = Date.now();
-  maybeTowns(H.heading);
+  if(onMotorway())maybeTowns(H.heading);else H.towns=null;
  }
  const onLoc0 = window.onLoc;
  let lastCompute = 0;
@@ -217,23 +245,25 @@
   try {
    if (Date.now() - lastCompute < 900) return; lastCompute = Date.now();
    compute();
-   if (onMotorway() && (loc.spd || 0) > 40) { fetchExits(false); fetchStations(false); }
+   if (eligibleExitRoad() && (loc.spd || 0) > 8) fetchExits(false);
+   if (onMotorway() && (loc.spd || 0) > 40) fetchStations(false);
   } catch (e) { window.Errors738 && Errors738.add('autoroute', e); }
  };
  // Données pour les portiques du décor : rien de plus vieux que 2 minutes.
  function signs() {
-  if (!H.at || Date.now() - H.at > 120000) return null;
+  if (window.City768&&!City768.valid() || !H.at || Date.now() - H.at > 120000) return null;
   return { exit: H.next, station: H.station, towns: H.towns && Date.now() - H.towns.at < 60000 && (H.towns.road || Date.now() - H.towns.at > 4000) ? H.towns : null };
  }
 
  // ---------- 7.39 : réglages des panneaux ----------
- const PREF_DEF = { exits: true, stations: true, every: 'km', small: true, post: true, towns: true };
- const prefs = () => Object.assign({}, PREF_DEF, store.get('hw739', {}) || {});
+ const PREF_DEF = { exits: true, stations: true, every: 'one', small: true, post: true, towns: true };
+ const prefs = () => Object.assign({}, PREF_DEF, store.get('hw739', {}) || {},{every:store.get('exit772Migration',false)?(store.get('hw739',{})?.every||'one'):'one'});
+ if(!store.get('exit772Migration',false)){store.set('hw739',Object.assign({},store.get('hw739',{}),{every:'one'}));store.set('exit772Migration',true);}
  function setPref(k, v) { const o = Object.assign({}, store.get('hw739', {}) || {}); o[k] = v; store.set('hw739', o); }
  function settings(p) {
   const f = prefs(), onoff = k => chipBtn(p, 'hw739:' + k + ':1', 'Activé', f[k] === true) + chipBtn(p, 'hw739:' + k + ':0', 'Désactivé', f[k] === false);
-  return setRow(p, 'Panneaux de sortie', 'Portique bleu avec le numéro de la sortie, les villes et la distance, placé à la vraie distance de la sortie.', onoff('exits'))
-   + setRow(p, 'Fréquence des panneaux', 'Tous les kilomètres : 5 km, 4 km, 3 km, 2 km et 1 km avant la sortie. Comme sur l’autoroute : 2 km et 1 km.', chipBtn(p, 'hw739:every:km', 'Tous les kilomètres', f.every === 'km') + chipBtn(p, 'hw739:every:classic', '2 km et 1 km', f.every === 'classic'))
+  return setRow(p, 'Panneaux de sortie', 'Annonce de chaque sortie renseignée sur ta chaussée : autoroute, voie rapide ou nationale. Numéro et destinations des panneaux OpenStreetMap. Distance ≈ si le tracé connecté manque.', onoff('exits'))
+   + setRow(p, 'Fréquence des panneaux', 'Une annonce à 1 km, puis la distance diminue jusqu’à la sortie. Aucune liste de plusieurs sorties.', chipBtn(p, 'hw739:every:one', 'À 1 km', f.every === 'one') + chipBtn(p, 'hw739:every:km', 'Tous les kilomètres', f.every === 'km') + chipBtn(p, 'hw739:every:classic', '2 km et 1 km', f.every === 'classic'))
    + setRow(p, 'Panneaux de station avec le prix', 'Prochaine station d’autoroute devant toi avec le prix de ton carburant : 10 km, 5 km puis tous les kilomètres (ou 10, 5, 2 et 1 km).', onoff('stations'))
    + setRow(p, 'Panneau « SORTIE » au début de la bretelle', 'Panneau planté au bord de la route à l’endroit exact où commence la sortie, avec son numéro et les villes.', onoff('post'))
    + setRow(p, 'Panneau des grandes villes et distances', 'En arrivant sur l’autoroute puis après chaque sortie passée (au plus un tous les 10 km) : les grandes villes devant toi et leur distance par la route (« ≈ » si elle est estimée).', onoff('towns'))
@@ -245,10 +275,10 @@
   if (typeof a === 'string' && a.startsWith('hw739:')) {
    const [, k, v] = a.split(':');
    if (['exits', 'stations', 'small', 'post', 'towns'].includes(k)) setPref(k, v === '1');
-   else if (k === 'every' && ['km', 'classic'].includes(v)) setPref('every', v);
+   else if (k === 'every' && ['one', 'km', 'classic'].includes(v)) setPref('every', v);
    render(); return;
   }
   return act0.apply(this, arguments);
  };
- window.Highway738 = { state: H, brands, withBrand, pickTowns, maybeTowns, fetchCities, refineTowns, signs, compute, parseExits, pickExit, pickStation, exitQuery, fetchExits, fetchStations, bearing, prefs, settings };
+ window.Highway738 = { state: H, brands, withBrand, pickTowns, maybeTowns, fetchCities, refineTowns, signs, compute, parseExits, pickExit, pickStation, exitQuery, fetchExits, fetchStations, bearing, prefs, settings, eligibleExitRoad, roadDistances };
 })();

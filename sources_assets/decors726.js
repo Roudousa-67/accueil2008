@@ -1718,7 +1718,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  panelName=locality?locality.name.toLocaleUpperCase('fr'):'';
  roadRef=fresh?String(tags.ref||'').slice(0,12):'';euroRef=fresh?String(tags['int_ref']||'').slice(0,12):'';
  const g=skyFill738('#78b2d3','#c7dce4',night?'#091526':dusk?'#747493':'#78b2d3',night?'#283e57':dusk?'#e4b38f':'#c7dce4');rect(0,TOP,W,HZ-TOP,g);sky738();rect(0,HZ,W,BOT-HZ,night?'#253d32':'#72965d');
- if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
+ if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();trafficLines772();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
  const objects=[],gap=scene==='ville'?57:scene==='village'?58:90,d=distance();
  for(let n=Math.floor((d-40)/gap);n<Math.floor((d-40)/gap)+12;n++)for(const sg of [-1,1]){const z=60+n*gap+(sg<0?gap*.48:0)-d;if(z< -30||z>480)continue;objects.push({q:depthQ(z),id:n+18+(sg<0?3:0),sg})}
  water766();c.save();clipBank766();objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();c.restore();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
@@ -2383,7 +2383,7 @@ function gantryMode738(z){
 // fait apparaître un portique 600 m devant : on le passe quand la sortie est vraiment à cette distance.
 const ev739={signs:[],done:new Set(),log:[]};
 // 7.66 : panneaux et silhouettes ajoutés par d'autres modules (limitation, département, monuments, trafic).
-const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null};
+const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null,trafficLines:null};
 const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,mq,P,worldQ,depthQ,blockPoint,fieldPoint,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
 function water766(){if(ext766.water)try{ext766.water(api766());}catch(e){}}
 function clipBank766(){if(ext766.clipBank)try{ext766.clipBank(api766());}catch(e){}}
@@ -2396,10 +2396,12 @@ window.Decor766={
  density(fn){ext766.density=fn;},
  building(fn){ext766.building=fn;},frontage(fn,spacing){ext766.frontage=fn;ext766.frontageSpacing=spacing;},backdrop(fn){ext766.backdrop=fn;},
  tree(fn){ext766.tree=fn;},
+ trafficLines(fn){ext766.trafficLines=fn;},
  water(draw,clip){ext766.water=draw;ext766.clipBank=clip;},
  get scene(){return scene;},get night(){return night;},
  signs:()=>ev739.signs.filter(g=>g.ext)
 };
+function trafficLines772(){if(ext766.trafficLines){try{ext766.trafficLines(api766());}catch(e){}}}
 function horizon766(){for(const f of ext766.horizon){try{f(api766());}catch(e){}}}
 function prefs739(){return window.Highway738&&Highway738.prefs?Highway738.prefs():null;}
 function sync739(){const pr=prefs739();return !!(pr&&(pr.exits||pr.stations)&&Highway738.signs&&Highway738.signs());}
@@ -2420,7 +2422,7 @@ function syncSigns739(main){
   // Seulement si aucune distance ronde ne reste à venir (sinon deux portiques côte à côte).
   if(first&&!made&&rem0>.15&&!list.some(T=>T<rem0))put(kind,obj,Math.max(.2,Math.round(rem0*10)/10));};
   const small=pr.small;
-  if(pr.exits&&data.exit)spawn('exit',data.exit,(pr.every==='km'?[5,4,3,2,1]:[2,1]).concat(small?[]:[.5]),data.exit.id);
+  if(pr.exits&&data.exit)spawn('exit',data.exit,(pr.every==='one'?[1]:pr.every==='km'?[5,4,3,2,1]:[2,1]).concat(small||pr.every==='one'?[]:[.5]),data.exit.id);
   // 7.44 : panneau « SORTIE » planté à l'endroit exact du début de la bretelle.
   if(pr.exits&&pr.post!==false&&data.exit&&data.exit.d<=.62){const key='post|'+data.exit.id;if(!ev739.done.has(key)){ev739.done.add(key);ev739.signs.push({S:roadTravel+Math.max(0,data.exit.d)*1000,kind:'post',T:0,data:Object.assign({},data.exit)});}}
   // 7.44 : panneau des grandes villes et de leurs distances, au bord de la route.
@@ -2443,7 +2445,7 @@ function hudBox741(x,y,w,h,fn){const m=c.getTransform(),k=m.d?m.a/m.d:1;c.save()
 const hud741={station:null,stationUntil:0,town:null,entered:''};
 function hudSlot741(fn){hud744.busyAt=Date.now();hudBox741(W*.335,TOP+10,W*.3,(BOT-TOP)*.13,(w,h)=>{c.fillStyle='#00000040';c.fillRect(4,5,w,h);c.fillStyle='#1f5fa8';c.fillRect(0,0,w,h);c.strokeStyle='#ffffff';c.lineWidth=h*.04;c.strokeRect(h*.06,h*.06,w-h*.12,h-h*.12);fn(w,h);});}
 function smallSign739(){
- const pr=prefs739();if(!pr||!pr.small)return false;
+ const pr=prefs739();if(!pr||!pr.small||pr.every==='one'&&window.Road772)return false;
  const data=Highway738.signs&&Highway738.signs();if(!data)return false;
  const ex=pr.exits&&data.exit&&data.exit.d<=.5&&data.exit.d>.03?data.exit:null;if(!ex)return false;
  hudSlot741((w,h)=>{const pad=h*.12,box=h*.62,x0=pad*2+box*1.05,mw=w-x0-pad;
@@ -2698,7 +2700,7 @@ function motorwayDraw(cv,T,metres,speed,main=true){
  c.setTransform(cv.width/W,0,0,cv.height/(BOT-TOP),0,-TOP*cv.height/(BOT-TOP));
  t=T;travelled=metres;scene='autoroute';season740=ruralSeason=productionSeason730();night=!!roadKind().night;snowNow738=roadKind().wx==='neige'||season740==='hiver';dusk=!night&&duskNow738(window.RoadSky719&&RoadSky719.current());
  const sky=skyFill738('#8ab8c9','#d2dfcf',night?'#102132':dusk?'#9096a2':'#8ab8c9',night?'#2c423e':dusk?'#d1baa0':'#d2dfcf');rect(0,TOP,W,HZ-TOP,sky);sky738();rect(0,HZ,W,BOT-HZ,night?'#314b36':'#849d68');
- mbackdrop();horizon766();mfields();snowGround738();seasonGround();mroad();seasonRoadside();mrestArea();mexit();munderpass();
+ mbackdrop();horizon766();mfields();snowGround738();seasonGround();mroad();trafficLines772();seasonRoadside();mrestArea();mexit();munderpass();
  const items=[...msceneryItems(),...mtrafficItems()];for(const o of items.sort((a,b)=>b.z-a.z)){c.save();c.globalAlpha=Math.min(1,Math.max(0,(750-(o.z-distance()))/160));o.draw();c.restore();}
  water766();syncSigns739(main);mbarriers();mbridge();mgantry();mgantry(930);drawSyncSigns739();
  // Illustrative speed limit, separate from the destinations.
@@ -2769,22 +2771,23 @@ function summerCoast(metres=roadTravel){
 }
 function seasonGround(){
  if(season740!=='ete'||scene!=='autoroute')return;
+ const coast=window.Places770&&Places770.coastState&&Places770.coastState();if(!coast)return;
  const {alpha}=summerCoast();if(alpha<=0)return;
  // Tout le paysage marin reste au loin (q <= .18), derrière les objets de la route.
- c.save();c.globalAlpha=alpha;
+ c.save();c.globalAlpha=alpha;if(coast.side<0){c.translate(W,0);c.scale(-1,1);}
  const ribbon=(a,b,col)=>{
   const pts=[];for(let j=0;j<=28;j++){const q=.018+j*.162/28,k=a+Math.sin(q*19)*.2,p=mq(q,k);pts.push([p.x,p.y]);}
   for(let j=28;j>=0;j--){const q=.018+j*.162/28,k=b+Math.sin(q*19)*.2,p=mq(q,k);pts.push([p.x,p.y]);}poly(pts,col);
  };
  ribbon(2.6,80,night?'#243c54':'#43aabd');
- ribbon(2.6,4.3,night?'#777064':'#ecd6a2');
+ ribbon(2.6,4.3,night?'#777064':coast.beach?'#ecd6a2':'#98a589');
  ribbon(4.3,4.5,night?'#8299a9':'#e5f7ed');
  for(let j=0;j<12;j++){
   const q=.03+j*.011,p=mq(q,6+rnd(j+30)*18),s=q*(20+rnd(j)*40),sway=Math.sin(t*.7+j)*2*q;
   line([[p.x-s+sway,p.y],[p.x+s+sway,p.y]],night?'#829cae55':'#d8f4ee99',Math.max(.5,q*2));
  }
  // Petits parasols sur la plage lointaine.
- for(let j=0;j<4;j++){
+ for(let j=0;j<(coast.beach?4:0);j++){
   const q=.08+j*.023,p=mq(q,3.2+(j%2)*.35+Math.sin(q*19)*.2),s=37*q;
   line([[p.x,p.y],[p.x,p.y-s]],night?'#a99c88':'#b7986c',Math.max(.5,s*.045));
   poly([[p.x-s*.65,p.y-s*.72],[p.x-s*.3,p.y-s*1.1],[p.x,p.y-s*1.25],[p.x+s*.4,p.y-s*1.1],[p.x+s*.65,p.y-s*.72]],night?'#6f6978':['#ed806a','#f4e9bc','#729fcd'][j%3]);

@@ -17,6 +17,7 @@ async function main(){
  assert(summer.coast(651).alpha<.001&&summer.coast(1449).alpha<.001,'fondus à l’entrée et à la sortie');
  for(const scene of ['campagne','ville','village','foret']){draw(scene,'ete',35,1000);assert(!styles.includes('#43aabd'),'pas de mer en '+scene);}
  draw('autoroute','ete',35,200);assert(!styles.includes('#43aabd'),'autoroute ordinaire sans mer');
+ draw('autoroute','ete',35,1000);assert(!styles.includes('#43aabd'),'aucune mer inventée sans côte détectée');t.w.Places770={coastState:()=>({side:1,beach:true})};
  const coast=draw('autoroute','ete',35,1000);let water=0;for(let i=0;i<coast.length;i+=4){const [r,g,b]=coast.slice(i,i+3);if(r<120&&g>140&&g<205&&b>150&&b<215&&g-r>35)water++;}
  assert(water>50,'mer au loin sur autoroute : '+water);
  assert(styles.includes('#fff6df'),'voile claire dessinée au loin');

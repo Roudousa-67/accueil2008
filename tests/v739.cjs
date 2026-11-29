@@ -30,7 +30,7 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  run("openSet('GPS et navigation','Panneaux d’autoroute');render();");
  const txt=run("document.querySelector('#screen').textContent");
  for(const s of ['Panneaux de sortie','Tous les kilomètres','2 km et 1 km','Panneaux de station avec le prix','Petit panneau à 500 m'])assert(txt.includes(s),'réglage affiché : '+s);
- assert.deepEqual(JSON.parse(run('JSON.stringify(Highway738.prefs())')),{exits:true,stations:true,every:'km',small:true,post:true,towns:true},'réglages par défaut');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(Highway738.prefs())')),{exits:true,stations:true,every:'one',small:true,post:true,towns:true},'réglages par défaut');
  run("act('hw739:every:classic');act('hw739:small:0');act('hw739:stations:0')");
  assert.deepEqual(JSON.parse(run('JSON.stringify(Highway738.prefs())')),{exits:true,stations:false,every:'classic',small:false,post:true,towns:true});
  run("store.set('hw739',{})");
@@ -44,7 +44,7 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  // On roule 7 km vers la sortie 4 ; la station est 4 km plus loin.
  const drive=(from,to,setup)=>{run(setup||'');const out=[];for(let m=0;m<=(from-to)*1000;m+=50){run(`window.__d=${from}-${m}/1000;Highway738.signs=()=>({exit:{id:1,ref:'4',dest:['Strasbourg-Centre','Kehl'],destRef:['A 350'],d:__d},station:{id:9,name:'Total',d:__d+4,price:1.789,fuel:'E10',c:'FR'}});`);w.RoadDecor721.draw(cv,10+m/30,1000+m,110);}};
  const reset=()=>run("Decors726.signs739.signs.length=0;Decors726.signs739.done.clear();Decors726.signs739.log.length=0;");reset();
- drive(7,.2);
+ run("store.set('hw739',{every:'km'})");drive(7,.2);
  const spawned=JSON.parse(run('JSON.stringify(Decors726.signs739.log)'));
  assert.deepEqual(spawned.filter(s=>s[0]==='exit').map(s=>s[1]),[5,4,3,2,1],'sortie : un portique tous les kilomètres');
  assert.deepEqual(spawned.filter(s=>s[0]==='station').map(s=>s[1]),[10,5,4],'station : 10 km, 5 km puis tous les kilomètres (jusqu’à 4,2 km ici)');

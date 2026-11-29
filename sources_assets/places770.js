@@ -2,7 +2,7 @@
    déduit du seul nom de ville. Les bâtiments restent des illustrations. */
 (() => {
  'use strict';
- const S={at:0,pos:null,pois:[],waters:[],busy:false,attempt:0,retry:0,failures:0,error:'',revision:0};
+ const S={at:0,pos:null,pois:[],waters:[],coasts:[],beaches:[],busy:false,attempt:0,retry:0,failures:0,error:'',revision:0};
  const enabled=k=>store.get(k,true)!==false;
  const valid=p=>City768.valid(p);
  const distance=(a,b)=>hav(a.lat,a.lon,b.lat,b.lon)*1000;
@@ -14,24 +14,25 @@
  function kind(t){return t.building==='cathedral'?'cathedral':t.historic==='castle'?'castle':t.man_made==='tower'?'tower':t.tourism==='museum'||t.tourism==='gallery'?'museum':t.amenity==='place_of_worship'?'church':t.historic==='monument'||t.historic==='memorial'?'monument':t.tourism==='viewpoint'?'viewpoint':'attraction';}
  function parse(j){
   if(!j||!Array.isArray(j.elements)||j.remark)throw Error('Réponse géographique incomplète');
-  const pois=[],waters=[];
-  for(const e of j.elements.slice(0,250)){
+  const pois=[],waters=[],coasts=[],beaches=[];
+  for(const e of j.elements.slice(0,12000)){
    const t=e.tags||{};
-   if(['river','canal'].includes(t.waterway)&&Array.isArray(e.geometry)){
+   if(t.natural==='beach'){const p=coord(e)?e:e.center;if(coord(p))beaches.push({lat:p.lat,lon:p.lon});continue;}
+   if((['river','canal'].includes(t.waterway)||t.natural==='coastline')&&Array.isArray(e.geometry)){
     const g=e.geometry,step=Math.max(1,Math.ceil(g.length/320)),geometry=g.filter((p,i)=>i%step===0||i===g.length-1).filter(coord).map(p=>({lat:p.lat,lon:p.lon}));
-    if(geometry.length>=2)waters.push({id:e.id,name:clean(t.name)||'Cours d’eau',width:Math.max(8,Math.min(500,parseFloat(t.width)|| (t.waterway==='canal'?18:65))),geometry});
+    if(geometry.length>=2)(t.natural==='coastline'?coasts:waters).push({id:e.id,name:clean(t.name)||'Cours d’eau',width:Math.max(8,Math.min(500,parseFloat(t.width)|| (t.waterway==='canal'?18:65))),geometry});
     continue;
    }
    const p=coord(e)?e:e.center,name=clean(t['name:fr']||t.name);
    if(!coord(p)||!name||!accessible(t)||!['node','way','relation'].includes(e.type)||!Number.isSafeInteger(e.id)||e.id<=0)continue;
    const wikidata=/^Q\d+$/.test(t.wikidata||'')?t.wikidata:'';
-   pois.push({id:e.type+'/'+e.id,lat:p.lat,lon:p.lon,name,kind:kind(t),wikidata,source:'https://www.openstreetmap.org/'+e.type+'/'+e.id,visualHeight:kind(t)==='cathedral'?90:50});
+   pois.push({id:e.type+'/'+e.id,lat:p.lat,lon:p.lon,name,kind:kind(t),wikidata,source:'https://www.openstreetmap.org/'+e.type+'/'+e.id,wikipedia:clean(t.wikipedia),image:clean(t.image),visualHeight:kind(t)==='cathedral'?90:50});
   }
-  return {pois:pois.slice(0,80),waters:waters.slice(0,30)};
+  return {pois,waters:waters.slice(0,30),coasts:coasts.slice(0,30),beaches:beaches.slice(0,30)};
  }
  function query(p){
   const a=p.lat.toFixed(4),b=p.lon.toFixed(4),near=`(around:3500,${a},${b})`;
-  return `[out:json][timeout:12][maxsize:8388608];(nwr["tourism"~"^(museum|attraction|viewpoint|gallery)$"]["name"]${near};nwr["historic"~"^(castle|monument|memorial)$"]["name"]${near};nwr["building"="cathedral"]${near};nwr["amenity"="place_of_worship"]["wikidata"]["name"]${near};nwr["man_made"="tower"]["name"]${near};);out center tags 80;way["waterway"~"^(river|canal)$"](around:1200,${a},${b});out geom 30;`;
+  return `[out:json][timeout:12][maxsize:134217728];(nwr["tourism"~"^(museum|attraction|viewpoint|gallery)$"]["name"]${near};nwr["historic"~"^(castle|monument|memorial)$"]["name"]${near};nwr["building"="cathedral"]${near};nwr["amenity"="place_of_worship"]["wikidata"]["name"]${near};nwr["man_made"="tower"]["name"]${near};);out center tags 80;way["waterway"~"^(river|canal)$"](around:1200,${a},${b});out geom 30;way["natural"="coastline"](around:1500,${a},${b});out geom 20;nwr["natural"="beach"](around:1500,${a},${b});out center tags 20;`;
  }
  async function refresh(){
   if(!valid(loc)||S.busy||(!enabled('water770')&&!enabled('visits770')&&!enabled('on_monu766')))return;
@@ -47,11 +48,13 @@
   }catch(e){S.failures++;S.retry=Date.now()+Math.min(1800000,300000*2**Math.min(3,S.failures-1));S.error='Informations locales temporairement indisponibles.';}
   finally{S.busy=false;}
  }
+ let nearbyCache={key:'',items:[]};
  function nearby(){
   if(!valid(loc))return [];
-  const all=[...City768.LANDMARKS,...(recent()?S.pois:[])],out=[];
-  for(const m of all){const d=distance(loc,m);if(d>6000||out.some(x=>m.id===x.id||m.wikidata===x.id||distance(m,x)<70&&m.kind===x.kind))continue;out.push({...m,d});}
-  return out.sort((a,b)=>a.d-b.d).slice(0,30);
+  const key=[loc.lat.toFixed(4),loc.lon.toFixed(4),S.revision,window.Visits772&&Visits772.S.at].join(':');if(nearbyCache.key===key)return nearbyCache.items;
+  const all=[...City768.LANDMARKS,...(recent()?S.pois:[]),...(window.Visits772?Visits772.list():[])],out=[];
+  for(const m of all.map(m=>({...m,d:distance(loc,m)})).filter(m=>m.d<=6000).sort((a,b)=>a.d-b.d).slice(0,240)){const d=m.d;if(d>6000||out.some(x=>m.id===x.id||m.wikidata===x.id||distance(m,x)<70&&m.kind===x.kind))continue;out.push({...m,d});}
+  const items=out.sort((a,b)=>a.d-b.d).slice(0,120);nearbyCache={key,items};return items;
  }
  // Point le plus proche d'un segment dans un repère local en mètres.
  function nearest(p,geometry){
@@ -69,6 +72,7 @@
   if(!enabled('water770')||!valid(loc)||loc.acc>40||!recent()||distance(loc,S.pos)>1600||!['ville','village','autoroute'].includes(scene))return null;
   const heading=City768.heading();if(heading===null)return null;
   const road=window.Road723&&Road723.fresh()&&Road723.match&&Date.now()-Road723.at<60000?Road723.match.tags||{}:{};
+  if(!window.Road723||!Road723.match||!Road723.fresh()||Date.now()-Road723.at>=60000)return null;
   const bridge=road.bridge&&road.bridge!=='no';
   const key=[loc.lat,loc.lon,loc.ts,heading,scene,bridge,S.revision,S.at].join(':');
   if(bankCache.key===key&&Date.now()-bankCache.at<250)return bankCache.value;
@@ -77,10 +81,16 @@
    const p=nearest(loc,water.geometry);if(!p)continue;
    const angle=Math.abs(delta(p.bearing-heading)),parallel=Math.min(angle,180-angle),r=heading*Math.PI/180,lateral=p.x*Math.cos(r)-p.y*Math.sin(r);
    const crossing=bridge&&parallel>=55&&p.d<Math.min(150,water.width/2+55);
-   if(!crossing&&(parallel>32||p.d>Math.min(180,water.width/2+75)||Math.abs(lateral)<10))continue;
+   if(!crossing&&(parallel>24||p.d>Math.min(125,water.width/2+45)||Math.abs(lateral)<10))continue;
    if(!result||p.d<result.d)result={name:water.name,d:p.d,sides:crossing?[-1,1]:[Math.sign(lateral)],crossing:!!crossing};
   }
   bankCache={key,at:Date.now(),value:result};return result;
+ }
+ function coastState(){
+  if(!enabled('water770')||!valid(loc)||loc.acc>40||!recent()||!window.Road723||!Road723.match||!Road723.fresh()||Date.now()-Road723.at>=60000)return null;
+  const heading=City768.heading();if(heading===null)return null;let best=null;
+  for(const water of S.coasts||[]){const p=nearest(loc,water.geometry);if(!p||p.d>1200)continue;const angle=Math.abs(delta(p.bearing-heading)),parallel=Math.min(angle,180-angle),r=heading*Math.PI/180,lateral=p.x*Math.cos(r)-p.y*Math.sin(r);if(parallel>35||Math.abs(lateral)<20)continue;if(!best||p.d<best.d)best={d:p.d,side:Math.sign(lateral),beach:(S.beaches||[]).some(b=>distance(loc,b)<1200)};}
+  return best;
  }
  const bankSide=sg=>{const s=riverState();return !!(s&&s.sides.includes(sg));};
  const point=(api,q,k)=>api.scene==='autoroute'?api.mq(q,k):api.P(q,k);
@@ -155,6 +165,7 @@
  const km=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
  function close(){if(dialog)dialog.remove();dialog=null;items=[];if(returnFocus&&returnFocus.isConnected)returnFocus.focus();returnFocus=null;}
  function open(){
+  if(window.Visits772)return Visits772.open();
   close();returnFocus=document.activeElement;items=nearby();dialog=document.createElement('div');dialog.className='places770-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','À visiter autour de toi');
   dialog.innerHTML=`<section class="places770-card"><header><h2>À visiter autour de toi</h2><button data-act="places770:close">Fermer</button></header><p>Monuments, musées et lieux à découvrir à proximité. Consulte les informations du lieu pour les accès, les visites et les horaires.</p>${!valid(loc)?'<p>Une position GPS récente et précise est nécessaire.</p>':!items.length?'<p>Aucun lieu trouvé à proximité pour le moment.</p>':''}${items.map((m,i)=>`<article><div><b>${esc(m.name)}</b><small>${esc(label(m.kind))}${m.city?' · '+esc(m.city):''} · ${km(m.d)}</small></div><button data-act="places770:info:${i}">Infos et visites</button></article>`).join('')}<footer>Repères intégrés : Wikidata (CC0). Autres lieux et cours d’eau : © contributeurs OpenStreetMap (ODbL).${S.error?' '+esc(S.error):''}</footer></section>`;
   dialog.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&dialog&&dialog.contains(b))window.act(b.dataset.act);else if(e.target===dialog)close();});
@@ -168,6 +179,7 @@
   window.open(url,'_blank','noopener,noreferrer');
  }
  function sync(){
+  if(window.Visits772)return Visits772.sync();
   if(typeof tab!=='undefined'&&tab!=='home'){close();return;}
   document.querySelectorAll('#screen [data-roadbox][data-road728]').forEach(box=>{
    let b=box.querySelector('.places770-button');if(!enabled('visits770')){if(b)b.remove();return;}
@@ -185,5 +197,5 @@
  const category=SETCATS.find(c=>c[0]==='Widgets'),row=category&&category[1].find(s=>s[0]==='Vue voiture et route');
  if(row){const f=row[1];row[1]=p=>f(p)+[['joined770','Façades mitoyennes','Aligne les bâtiments en rangées jointes dans la profondeur de la rue.'],['water770','Quais et cours d’eau','Affiche un cours d’eau proche et parallèle à la route, ou sous un pont confirmé. La forme du quai reste illustrative.'],['visits770','Lieux à visiter','Ajoute une liste de monuments et lieux culturels proches, en France et ailleurs selon les données disponibles.']].map(([k,title,desc])=>setRow(p,title,desc,chipBtn(p,'places770:'+k+':on','Activés',enabled(k))+chipBtn(p,'places770:'+k+':off','Désactivés',!enabled(k)))).join('');}
  Decor766.water(waterDraw,clipBank);Decor766.horizon(horizon);setInterval(sync,2500);
- window.Places770={S,parse,query,refresh,nearby,nearest,riverState,bankSide,waterDraw,farBuilding,strip,clipBank,horizon,sync,open,close,info,invalidate:()=>{bankCache={key:'',at:0,value:null};}};sync();
+ window.Places770={S,parse,query,refresh,nearby,nearest,riverState,coastState,bankSide,waterDraw,farBuilding,strip,clipBank,horizon,sync,open,close,info,invalidate:()=>{bankCache={key:'',at:0,value:null};}};sync();
 })();

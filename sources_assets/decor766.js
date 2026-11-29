@@ -64,7 +64,7 @@
 
  // ---------- 103. Trafic réel dans le décor ----------
  function density() {
-  if (!on('traf766')) return 1;
+  if (!on('traf766') || window.Road772 && Road772.style()==='lines') return 1;
   const T = safe(() => V740.T, null), last = T && T.last, fresh = T && Date.now() - (T.at || 0) < 300000;
   let k = 1;
   if (fresh && Array.isArray(last) && last.length) { const r = Math.min(...last.map(x => x.free > 0 ? x.cur / x.free : 1)); k = r < .5 ? 3 : r < .75 ? 2 : 1; }

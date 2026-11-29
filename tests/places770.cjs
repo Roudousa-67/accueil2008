@@ -46,6 +46,7 @@ async function main(){
  move();const parsed=P.parse({elements:[{type:'node',id:12,lat:48.8502,lon:2.29,tags:{tourism:'museum',name:'Musée <img src=x onerror=evil()>'}},{type:'node',id:13,lat:48.85,lon:2.29,tags:{tourism:'museum',name:'Privé',access:'private'}},{type:'way',id:40,tags:{waterway:'river',name:'Seine',width:'70'},geometry:[{lat:48.8495,lon:2.28},{lat:48.8495,lon:2.30}]}]});
  assert.equal(parsed.pois.length,1);assert.equal(parsed.waters.length,1);assert.throws(()=>P.parse({elements:[],remark:'runtime error'}));
  assert.equal(P.parse({elements:[{type:'node',id:99,lat:48.85,lon:2.29,tags:{tourism:'viewpoint',name:'Point de vue'}}]}).pois[0].kind,'viewpoint','point de vue non transformé en bâtiment');
+ w.Road723.fresh=()=>true;w.Road723.at=now();w.Road723.match={tags:{highway:'residential'}};
  Object.assign(P.S,parsed,{at:now(),pos:{lat:48.85,lon:2.29},revision:1});
  assert.equal(P.riverState('ville').sides[0],1,'rivière au sud = droite en roulant vers l’est');
  move(48.85,2.29,270);assert.equal(P.riverState('ville').sides[0],-1,'côté inversé avec le cap');
