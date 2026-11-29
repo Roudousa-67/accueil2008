@@ -30,6 +30,8 @@ La Seine, l'Ill, le Rhône, le Rhin ou la Spree peuvent donc être représentés
 
 Le périphérique de Paris franchit la Seine aux ponts Amont et Aval ; il ne la longe pas sur toute sa longueur. Source : Ville de Paris, https://www.paris.fr/pages/paris-et-ses-ponts-toute-une-histoire-7466. Une capture de test du pont utilise le point de départ du périphérique indiqué par Wikidata Q849777 ; la géométrie du cours d'eau et le tag du pont sont simulés pour exercer le rendu.
 
+Correction de la rive opposée : l'eau, ses reflets et le bateau sont découpés dans un ruban borné par les deux berges. La rive opposée possède un mur maçonné, un niveau de sol surélevé et une promenade en pierre. L'emplacement de chaque bâtiment tient compte de sa largeur : son bord intérieur reste derrière la promenade et son pied se pose sur le sol, au-dessus de l'eau. Les tests vérifient ces contraintes à gauche et à droite, pour les modèles régionaux et pour les scènes de ville et d'autoroute.
+
 ## Réseau et disponibilité
 
 La recherche de lieux et d'eau est mutualisée avec l'ancien module de monuments : pas de double requête. Cache de dix minutes, actualisation après déplacement significatif, au moins 90 secondes entre les tentatives et plafond local de 100 appels par jour. Les échecs provoquent un délai de 5 à 30 minutes, sans boucle de relance. Une réponse incomplète n'est pas marquée fraîche. Les données périmées ou éloignées ne servent pas à placer l'eau.

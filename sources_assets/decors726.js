@@ -797,11 +797,19 @@ function parkedPocket(z,k,color){
 }
 function cityTraffic(){
  window.TrafficReview=[];
+ window.CityTraffic771=[];
  for(const start of [140,270]){
   const z=distance()+mod(start-19*(t-2)+28,420)-28,rel=z-distance();
   if(rel< -28||rel>450)continue;
   const q=worldQ(z),p=blockPoint(z,-.5);
   window.TrafficReview.push({x:p[0]/W,y:(p[1]-TOP)/(BOT-TOP),q});
+ }
+ if(scene==='ville'){
+  let density=1;try{density=Math.max(1,Math.min(3,Number(ext766.density())||1));}catch(e){}
+  if(density>=1.4)for(let n=0;n<Math.round(3*density);n++){
+   const z=distance()+55+n*150/density,q=worldQ(z),p=blockPoint(z,.5);
+   window.CityTraffic771.push({ahead:z-distance(),braking:true});mtrafficCar(p[0],p[1],q*.7,20+n,false,false,false,true);
+  }
  }
 }
 function frontageDetails(){if(scene==='campagne'||scene==='foret')return;
@@ -2307,7 +2315,7 @@ function mbarriers(){
  for(const [a,b]of [[distance()-8,145],[365,405],[625,810],[985,distance()+750]]){const near=Math.max(distance()-8,a),far=Math.min(b,distance()+750);if(far>near)mrail(1.22,near,far);}
  for(const [a,b]of [[600,750],[1040,1130]])if(b>distance()-8)mrail(-.105,Math.max(a,distance()-8),b,true);
 }
-function mtrafficCar(x,y,q,id,front=false,truck=false,indicator=false){
+function mtrafficCar(x,y,q,id,front=false,truck=false,indicator=false,braking=false){
  const van=!truck&&id%4===1,suv=!truck&&id%4===2,w=(truck?239:van?212:suv?210:198)*q,h=w*(truck?.63:van?.47:suv?.39:.34),col=['#a6b2ae','#b4a38b','#6f8d94','#a57970','#929c81'][mod(id,5)];
  ellipse(x+w*(dusk?.30:.12),y+w*.013,w*(dusk?.76:.54),w*.044,'#20362d44');
  for(const sg of [-1,1])rect(x+sg*w*.38-w*.04,y-h*.29,w*.08,h*.28,'#293b34');
@@ -2323,7 +2331,7 @@ function mtrafficCar(x,y,q,id,front=false,truck=false,indicator=false){
   line([[x-w*.42,y-h*.36],[x+w*.42,y-h*.36]],'#d1d5c56b',Math.max(.5,q));
  }
  for(const sg of [-1,1]){
-  rect(x+sg*w*.34-w*.062,y-h*.30,w*.124,h*.10,front?(night?'#f0e4b9':'#d3d9c7'):(night||dusk?'#e78b6a':'#ae6457'));
+  rect(x+sg*w*.34-w*.062,y-h*.30,w*.124,h*.10,front?(night?'#f0e4b9':'#d3d9c7'):braking?'#ff3535':(night||dusk?'#e78b6a':'#ae6457'));
   if(indicator&&Math.sin(t*7)>0)rect(x+w*.33,y-h*.30,w*.10,h*.12,'#e7b45b');
  }
  rect(x-w*.09,y-h*.13,w*.18,h*.055,'#d5d7c4');
@@ -2334,20 +2342,27 @@ function mtrafficCar(x,y,q,id,front=false,truck=false,indicator=false){
  }
 
  if(front&&night)for(const sg of [-1,1])light(x+sg*w*.34,y-h*.28,w*.12,'#f5e5b32b');
+ if(braking&&!front&&night)for(const sg of [-1,1])light(x+sg*w*.34,y-h*.28,w*.12,'#ff383849');
  if(/^(pluie|orage)$/.test(roadKind().wx))for(let j=0;j<3;j++)ellipse(x+(j-1)*w*.22,y+q*(j+1),w*.16,q*2,'#c6d3c525');
 }
 function mtrafficItems(){
  const a=[];
+ let density=1;try{density=Math.max(1,Math.min(3,Number(ext766.density())||1));}catch(e){}
  // Relative positions keep a safe visible gap ahead of the user's car.
  const rt=mod(t,26),u=Math.max(0,Math.min(1,(rt-7)/5)),merge=u*u*(3-2*u);
- a.push({z:distance()+55+rt*4,k:.32+merge*.50,id:2,indicator:rt>4&&rt<12});
- a.push({z:distance()+165+12*Math.sin(t*.05),k:.815,id:0},{z:distance()+310+16*Math.sin(t*.04),k:.32,id:3},{z:distance()+250+13*Math.sin(t*.03),k:.815,id:5,truck:true});
+ if(density<1.4){
+  a.push({z:distance()+55+rt*4,k:.32+merge*.50,id:2,indicator:rt>4&&rt<12});
+  a.push({z:distance()+165+12*Math.sin(t*.05),k:.815,id:0},{z:distance()+310+16*Math.sin(t*.04),k:.32,id:3},{z:distance()+250+13*Math.sin(t*.03),k:.815,id:5,truck:true});
+ }else{
+  const gap=160/density,count=Math.round(3*density);
+  for(let lane=0;lane<2;lane++)for(let n=0;n<count;n++)a.push({z:distance()+55+n*gap+lane*20,k:lane?.815:.32,id:20+n+lane*12,truck:lane===1&&n%5===3,braking:true});
+ }
  for(let n=0;n<11;n++){
   const z=mod(95+n*102-roadTravel*.8-t*5,1122);
   if(z>0&&z<800)a.push({z:distance()+z,k:n%2?-.35:-.81,id:n+7,front:true,truck:n%5===4});
  }
- MotorwayStudy.traffic=a.map(({z,k,front,truck})=>({z,k,front:!!front,truck:!!truck}));
- return a.map(v=>({z:v.z,k:v.k,front:!!v.front,truck:!!v.truck,draw:()=>{const q=worldQ(v.z),p=mp(v.z,v.k);c.save();c.globalAlpha=Math.min(1,Math.max(0,(850-(v.z-distance()))/180));mtrafficCar(p.x,p.y,q,v.id,v.front,v.truck,v.indicator);c.restore();}}));
+ MotorwayStudy.traffic=a.map(({z,k,front,truck,braking})=>({z,ahead:z-distance(),k,front:!!front,truck:!!truck,braking:!!braking}));
+ return a.map(v=>({z:v.z,k:v.k,front:!!v.front,truck:!!v.truck,draw:()=>{const q=worldQ(v.z),p=mp(v.z,v.k);c.save();c.globalAlpha=Math.min(1,Math.max(0,(850-(v.z-distance()))/180));mtrafficCar(p.x,p.y,q,v.id,v.front,v.truck,v.indicator,v.braking);c.restore();}}));
 }
 function mpanel(z,k,lines,color='#286b99',width=132){
  if(!mvisible(z,650))return;const p=mp(z,k),q=worldQ(z),w=width*q,h=(lines.length*18+15)*q,top=p.y-h-32*q;

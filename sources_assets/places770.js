@@ -84,26 +84,43 @@
  }
  const bankSide=sg=>{const s=riverState();return !!(s&&s.sides.includes(sg));};
  const point=(api,q,k)=>api.scene==='autoroute'?api.mq(q,k):api.P(q,k);
- function wedge(api,sg,k){
+ const FAR_WATER=4,FAR_PAVING=4.85,BANK_LIFT=20;
+ function wedge(api,sg,k,lift=0){
   k=k||(api.scene==='autoroute'?1.43:1.55);const points=[];
-  for(let i=0;i<=20;i++)points.push(point(api,i*2.4/20,sg*k));
+  for(let i=0;i<=20;i++){const q=i*2.4/20,p=point(api,q,sg*k);points.push({x:p.x,y:p.y-lift*q});}
   const edge=sg>0?api.W+1200:-1200;return [...points,{x:edge,y:api.BOT+1200},{x:edge,y:api.HZ}];
+ }
+ function strip(api,sg,near,far,lift=0){
+  const edge=k=>Array.from({length:25},(_,i)=>{const q=i*.1,p=point(api,q,sg*k);return {x:p.x,y:p.y-lift*q};});
+  return edge(near).concat(edge(far).reverse());
+ }
+ function farBuilding(api,sg,id,q){
+  const index=City768.assetIndex(City768.profile(api.scene),id,'ville'),r=City768.RECT.architecture[index],height=195*q,width=height*r[2]/r[3],foot=point(api,q,sg*(FAR_PAVING+.1));
+  return {index,height,width,x:foot.x+sg*(width/2+8*q),base:foot.y-BANK_LIFT*q};
  }
  function path(c,pts){pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();}
  function waterDraw(api){
   const s=riverState(api.scene);if(!s)return;
   const {c,line,poly,rect}=api;
   for(const sg of s.sides){
-   c.save();c.beginPath();path(c,wedge(api,sg));c.clip();
+   // L'eau est strictement limitée entre ses deux berges : ses reflets et
+   // le bateau ne peuvent plus recouvrir la promenade ou les bâtiments.
+   c.save();c.beginPath();path(c,strip(api,sg,api.scene==='autoroute'?1.43:1.55,FAR_WATER));c.clip();
    const g=c.createLinearGradient(0,api.HZ,0,api.BOT);g.addColorStop(0,api.night?'#263e52':'#8bb4c5');g.addColorStop(1,api.night?'#10273b':'#527f9a');c.fillStyle=g;c.fillRect(-1200,api.HZ,api.W+2400,api.BOT+1200);
-   // La rive opposée borne le canal visuel ; ses façades sont du décor local,
-   // pas les véritables bâtiments recensés sur l'autre berge.
-   poly(wedge(api,sg,4.3).map(p=>[p.x,p.y]),api.night?'#293e3c':'#8faaa0');
-   for(let i=0;i<21;i++){const q=.065*1.11**i,p=point(api,q,sg*4.65);City768.stamp(api,'architecture',City768.assetIndex(City768.profile(api.scene),i,'ville'),p.x,p.y,195*q,sg>0,.92);}
    for(let i=0;i<25;i++){const q=.12+i*.045,p=point(api,q,sg*(2.2+(i%4)*.65)),span=28*q;line([[p.x-span,p.y],[p.x+span,p.y]],api.night?'#8cbac728':'#e1f4f45b',Math.max(.4,q*1.6));}
    const q=.43+.012*Math.sin(api.t*.35),p=point(api,q,sg*3.2),w=95*q,h=18*q;
    poly([[p.x-w/2,p.y],[p.x+w/2,p.y],[p.x+w*.32,p.y+h],[p.x-w*.34,p.y+h]],api.night?'#b9b7af':'#f4edda');rect(p.x-w*.25,p.y-h*.85,w*.55,h*.85,api.night?'#526d80':'#e1e9e9');rect(p.x-w*.17,p.y-h*.7,w*.36,h*.4,api.night?'#bcb58b':'#48748a');
    c.restore();
+   // Une rive maçonnée surélevée et une promenade séparent physiquement les
+   // façades de l'eau. Leur emplacement tient compte de leur largeur réelle.
+   poly(wedge(api,sg,FAR_WATER,BANK_LIFT).map(p=>[p.x,p.y]),api.night?'#39423f':'#9aa68f');
+   poly(strip(api,sg,FAR_WATER,FAR_PAVING,BANK_LIFT).map(p=>[p.x,p.y]),api.night?'#414854':'#c6bca8');
+   for(let i=1;i<24;i++){
+    const q0=i*.1,q1=(i+1)*.1,a=point(api,q0,sg*FAR_WATER),b=point(api,q1,sg*FAR_WATER);
+    poly([[a.x,a.y],[b.x,b.y],[b.x,b.y-BANK_LIFT*q1],[a.x,a.y-BANK_LIFT*q0]],api.night?'#56606a':'#aaa494');
+    line([[a.x,a.y-BANK_LIFT*q0],[b.x,b.y-BANK_LIFT*q1]],api.night?'#909da5':'#e3d9c5',Math.max(.5,q0*2));
+   }
+   for(let i=0;i<21;i++){const q=.065*1.11**i,b=farBuilding(api,sg,i,q);City768.stamp(api,'architecture',b.index,b.x,b.base,b.height,sg>0,.96);}
    const k=api.scene==='autoroute'?1.43:1.55;
    for(let i=2;i<19;i++){
     const q0=i*.07,q1=(i+1)*.07,a=point(api,q0,sg*k),b=point(api,q1,sg*k);
@@ -168,5 +185,5 @@
  const category=SETCATS.find(c=>c[0]==='Widgets'),row=category&&category[1].find(s=>s[0]==='Vue voiture et route');
  if(row){const f=row[1];row[1]=p=>f(p)+[['joined770','Façades mitoyennes','Aligne les bâtiments en rangées jointes dans la profondeur de la rue.'],['water770','Quais et cours d’eau','Affiche un cours d’eau proche et parallèle à la route, ou sous un pont confirmé. La forme du quai reste illustrative.'],['visits770','Lieux à visiter','Ajoute une liste de monuments et lieux culturels proches, en France et ailleurs selon les données disponibles.']].map(([k,title,desc])=>setRow(p,title,desc,chipBtn(p,'places770:'+k+':on','Activés',enabled(k))+chipBtn(p,'places770:'+k+':off','Désactivés',!enabled(k)))).join('');}
  Decor766.water(waterDraw,clipBank);Decor766.horizon(horizon);setInterval(sync,2500);
- window.Places770={S,parse,query,refresh,nearby,nearest,riverState,bankSide,waterDraw,clipBank,horizon,sync,open,close,info,invalidate:()=>{bankCache={key:'',at:0,value:null};}};sync();
+ window.Places770={S,parse,query,refresh,nearby,nearest,riverState,bankSide,waterDraw,farBuilding,strip,clipBank,horizon,sync,open,close,info,invalidate:()=>{bankCache={key:'',at:0,value:null};}};sync();
 })();

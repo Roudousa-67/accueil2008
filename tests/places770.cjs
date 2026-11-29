@@ -33,6 +33,16 @@ async function main(){
   assert.deepEqual(JSON.parse(JSON.stringify(sg>0?a[3]:a[2])),JSON.parse(JSON.stringify(sg>0?b[2]:b[3])),'extrémités jointes des bâtiments voisins');
   for(const p of a)assert(sg>0?p.x>=960*.46:p.x<=960*.46,'façades hors chaussée');
  }
+ // Quelle que soit la silhouette utilisée, toute la largeur du bâtiment
+ // reste derrière la promenade, avec son pied au-dessus du niveau d'eau.
+ const profile=C.profile;
+ for(const scene of ['ville','autoroute'])for(const style of ['paris','alsace','alpin','med','nord','german','germanSouth'])for(const sg of [-1,1])for(let id=0;id<6;id++){
+  C.profile=()=>style;const q=.32,p={...proj,scene,mq:proj.P},b=P.farBuilding(p,sg,id,q),edge=proj.P(q,sg*4);
+  const inner=b.x-sg*b.width/2;
+  assert(sg*(inner-edge.x)>60*q,'toute la façade repose sur la rive, derrière le quai');
+  assert(b.base<edge.y-5*q,'socle de la façade surélevé au-dessus de l’eau');
+ }
+ C.profile=profile;
  move();const parsed=P.parse({elements:[{type:'node',id:12,lat:48.8502,lon:2.29,tags:{tourism:'museum',name:'Musée <img src=x onerror=evil()>'}},{type:'node',id:13,lat:48.85,lon:2.29,tags:{tourism:'museum',name:'Privé',access:'private'}},{type:'way',id:40,tags:{waterway:'river',name:'Seine',width:'70'},geometry:[{lat:48.8495,lon:2.28},{lat:48.8495,lon:2.30}]}]});
  assert.equal(parsed.pois.length,1);assert.equal(parsed.waters.length,1);assert.throws(()=>P.parse({elements:[],remark:'runtime error'}));
  assert.equal(P.parse({elements:[{type:'node',id:99,lat:48.85,lon:2.29,tags:{tourism:'viewpoint',name:'Point de vue'}}]}).pois[0].kind,'viewpoint','point de vue non transformé en bâtiment');
@@ -50,10 +60,24 @@ async function main(){
  P.open();assert(w.document.querySelector('.places770-dialog').textContent.includes('Museo locale'));
  let link='';w.open=u=>{link=u;return null;};w.document.querySelector('.places770-dialog article button').click();assert.equal(link,'https://www.openstreetmap.org/node/123');w.document.querySelector('.places770-dialog header button').click();assert.equal(w.document.querySelector('.places770-dialog'),null);
  move();Object.assign(P.S,parsed,{at:now(),pos:{lat:48.85,lon:2.29},revision:3});P.open();assert.equal(w.document.querySelector('.places770-dialog img'),null,'nom externe échappé');P.close();
+ const land=w.document.createElement('canvas');land.width=960;land.height=480;const lc=land.getContext('2d');
+ const painter={...proj,c:lc,roadTravel:800,depthQ:z=>50/(z+50),season:'ete',poly(points,col){lc.fillStyle=col;lc.beginPath();points.forEach((v,i)=>i?lc.lineTo(...v):lc.moveTo(...v));lc.closePath();lc.fill();},rect(x,y,ww,hh,col){lc.fillStyle=col;lc.fillRect(x,y,ww,hh);},line(points,col,width){lc.strokeStyle=col;lc.lineWidth=width;lc.beginPath();points.forEach((v,i)=>i?lc.lineTo(...v):lc.moveTo(...v));lc.stroke();}};
+ P.waterDraw(painter);const paving=lc.getImageData(899,278,1,1).data;
+ assert(paving[0]>paving[2]+10&&paving[1]>paving[2]+5,'promenade visible en pierre, sans eau ni reflets bleus');
  run("store.set('roadScene','ville');store.set('driver728On',false);store.set('season730','ete');store.set('lumAuto',false);weather={c:0,day:1,t:22,hours:[]};RoadSky719.now=()=>new Date('2026-06-21T12:00:00+02:00');Road723.match={tags:{highway:'residential'}};");
  const pic=()=>{w.RoadDecor721.draw(cv,35,800,28);return Buffer.from(cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data);};
  run("store.set('water770',false)");const dry=pic();run("store.set('water770',true)");const wet=pic();assert(!dry.equals(wet),'quai dessiné par le vrai moteur');
  run("store.set('joined770',false)");const isolated=pic();run("store.set('joined770',true)");assert(!isolated.equals(pic()),'façades jointes effectivement dessinées');
+ run("store.set('roadScene','autoroute');curSpeed=()=>({v:70});V740.T.at=Date.now();V740.T.last=[{cur:90,free:90}];");pic();
+ const free=w.MotorwayStudy.traffic.map(v=>({...v}));assert.equal(free.filter(v=>!v.front).length,4,'trafic fluide du moteur autoroute');
+ run("V740.T.last=[{cur:45,free:90}]");pic();const moderate=w.MotorwayStudy.traffic.filter(v=>!v.front).length;
+ run("V740.T.last=[{cur:8,free:90}]");pic();const jam=w.MotorwayStudy.traffic;
+ assert(moderate>4&&jam.filter(v=>!v.front).length>moderate,'le vrai moteur ajoute des véhicules selon le ralentissement');
+ assert.equal(jam.filter(v=>v.front).length,free.filter(v=>v.front).length,'ne pas inventer un bouchon dans le sens opposé');
+ assert(jam.filter(v=>!v.front).every(v=>v.braking&&v.ahead>=55),'files devant la voiture, feux de freinage illustratifs');
+ run("V740.T.last=[];curSpeed=()=>({v:70});");pic();assert.equal(w.MotorwayStudy.traffic.filter(v=>!v.front).length,4,'sans données : décor ordinaire à vitesse normale');
+ run("store.set('roadScene','ville');V740.T.last=[{cur:90,free:90}];");pic();assert.equal(w.CityTraffic771.length,0,'ville fluide');
+ run("V740.T.last=[{cur:20,free:50}]");pic();assert(w.CityTraffic771.length>=6&&w.CityTraffic771.every(v=>v.ahead>=55&&v.braking),'file de voitures en ville selon le ralentissement');
  // Une seule requête partagée avec l’ancien module ; quota et échec bornés.
  Object.assign(P.S,{at:0,pos:null,attempt:0,retry:0,busy:false});run("store.set('places770Quota',{});window.__requests=[];window.__reply={elements:[]};getJSON=async u=>{__requests.push(u);if(window.__fail)throw Error('service indisponible');return __reply;};");
  await P.refresh();await w.Decor766Live.monuFetch();assert.equal(w.__requests.length,1,'cache et requête mutualisés');

@@ -142,22 +142,25 @@
  function readFlow(j) { const f = j && j.flowSegmentData; return f ? { cur: Number(f.currentSpeed), free: Number(f.freeFlowSpeed), tt: Number(f.currentTravelTime), ftt: Number(f.freeFlowTravelTime), closed: !!f.roadClosure } : null; }
  async function trafficCheck(force) {
   const key = tomtomKey();
-  if (!key || store.get('traffic740', true) === false) return setAlert('trafic', null);
+  if (!key || store.get('traffic740', true) === false) { T.last=[];return setAlert('trafic', null); }
   const hd = heading();
-  if (!loc || hd == null || (loc.spd || 0) < 30) return;
+  if (!loc || !Number.isFinite(loc.lat) || Math.abs(loc.lat)>85 || !Number.isFinite(loc.lon) || Math.abs(loc.lon)>180 || !Number.isFinite(loc.ts) || Date.now()-loc.ts<0 || Date.now()-loc.ts>=15000 || !Number.isFinite(loc.acc) || loc.acc<0 || loc.acc>60) {T.last=[];return setAlert('trafic',null);}
   if (T.busy || (!force && Date.now() - T.at < 120000)) return;
   T.busy = true; T.at = Date.now();
   try {
    const res = [];
-   for (const km of [2, 5]) { const f = readFlow(await getJSON(flowURL(project(loc.lat, loc.lon, hd, km), key))); if (f) res.push(Object.assign({ km }, f)); }
+   // À faible vitesse ou sans cap fiable, lire le tronçon courant. On ne
+   // projette pas de point « devant » à partir d'un cap arrêté incertain.
+   const samples=hd==null||(loc.spd||0)<30?[0]:[2,5];
+   for (const km of samples) { const f = readFlow(await getJSON(flowURL(km?project(loc.lat, loc.lon, hd, km):loc, key))); if (f) res.push(Object.assign({ km }, f)); }
    T.last = res; T.error = '';
-   const bad = res.find(r => r.closed || (r.free >= 40 && r.cur > 0 && r.cur < r.free * .5));
+   const bad = res.find(r => r.closed || (r.free >= 15 && r.cur >= 0 && r.cur < r.free * .5));
    if (!bad) return setAlert('trafic', null);
    const extra = Math.max(0, Math.round((bad.tt - bad.ftt) / 60));
    setAlert('trafic', { key: 'trafic:' + Math.floor(Date.now() / 1800000) + ':' + bad.km, priority: 4, color: '#c0392b', icon: '🚗', hours: .5, title: 'Circulation devant toi',
-    text: bad.closed ? `Route fermée à ${bad.km} km` : `Bouchon à ${bad.km} km : ${Math.round(bad.cur)} km/h`,
-    detail: () => `<p style="font-size:18px">${bad.closed ? 'La route est signalée fermée' : `Vitesse actuelle <b>${Math.round(bad.cur)} km/h</b> au lieu de ${Math.round(bad.free)} km/h`} à environ ${bad.km} km devant toi.${extra ? ` Temps perdu sur ce tronçon : environ ${extra} min.` : ''}</p><p class="alert740-src">Circulation TomTom · point mesuré à ${bad.km} km dans ton axe : sur une route sinueuse, il peut tomber sur une route voisine.</p>` });
-  } catch (e) { T.error = String(e && e.message || e).slice(0, 80); addError('bouchons', e); }
+    text: bad.closed ? (bad.km?`Route fermée à ${bad.km} km`:'Tronçon signalé fermé') : (bad.km?`Bouchon à ${bad.km} km : ${Math.round(bad.cur)} km/h`:`Bouchon sur ce tronçon : ${Math.round(bad.cur)} km/h`),
+    detail: () => `<p style="font-size:18px">${bad.closed ? 'La route est signalée fermée' : `Vitesse actuelle <b>${Math.round(bad.cur)} km/h</b> au lieu de ${Math.round(bad.free)} km/h`}${bad.km?` à environ ${bad.km} km devant toi`:' sur le tronçon le plus proche de ta position'}.${extra ? ` Temps perdu sur ce tronçon : environ ${extra} min.` : ''}</p><p class="alert740-src">Circulation TomTom · ${bad.km?`point mesuré à ${bad.km} km dans ton axe : sur une route sinueuse, il peut tomber sur une route voisine`:'tronçon courant : la correspondance dépend de la précision GPS et des routes voisines'}.</p>` });
+  } catch (e) { T.last=[];setAlert('trafic',null);T.error = String(e && e.message || e).slice(0, 80); addError('bouchons', e); }
   finally { T.busy = false; }
  }
  // Couche « circulation » sur les cartes Leaflet (accueil, trajets, stations).
