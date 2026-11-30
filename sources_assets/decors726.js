@@ -1723,7 +1723,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  roadRef=fresh?String(tags.ref||'').slice(0,12):'';euroRef=fresh?String(tags['int_ref']||'').slice(0,12):'';
  const g=skyFill738('#78b2d3','#c7dce4',night?'#091526':dusk?'#747493':'#78b2d3',night?'#283e57':dusk?'#e4b38f':'#c7dce4');rect(0,TOP,W,HZ-TOP,g);sky738();rect(0,HZ,W,BOT-HZ,night?'#253d32':'#72965d');
  if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();trafficLines772();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
- const objects=[],gap=scene==='ville'?57:scene==='village'?(ext766.village?32:58):90,d=distance();
+ const objects=[],gap=scene==='ville'?57:scene==='village'?(ext766.village&&window.Village774&&Village774.active()?32:58):90,d=distance();
  for(let n=Math.floor((d-40)/gap);n<Math.floor((d-40)/gap)+12;n++)for(const sg of [-1,1]){const z=60+n*gap+(sg<0?gap*.48:0)-d;if(z< -30||z>480)continue;objects.push({q:depthQ(z),id:n+18+(sg<0?3:0),sg})}
  water766();c.save();clipBank766();objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();c.restore();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
  const west=P(.92,0),east=P(.92,1);

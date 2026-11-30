@@ -58,8 +58,9 @@
   }
   if(role==='bus'){const b=api.blockPoint(z+18,sg*1.47);api.busStop(b[0],b[1],72*api.worldQ(z+18),id);}
  }
+ function active(){return enabled()&&C.on()&&C.A.architecture.ready&&C.A.public774?.ready&&C.A[houseRef(family()).asset]?.ready;}
  function plot(api){
-  if(!enabled()||!C.on()||!C.A.architecture.ready||!C.A.public774?.ready||!C.A[houseRef(family()).asset]?.ready)return false;if(api.z-api.d>520||api.z-api.d< -28)return true;
+  if(!active())return false;if(api.z-api.d>520||api.z-api.d< -28)return true;
   if(window.Places770&&Places770.bankSide(api.sg))return true;
   if(S.drawn.length>160)S.drawn=[];
   const kind=((api.id%12)+12)%12,role=kind===2?'bakery':kind===5?'school':kind===8?'town':kind===10?'bus':'house';
@@ -90,5 +91,5 @@
  Decor766.village(plot);Decor766.horizon(horizon);
  const row=SETCATS.find(c=>c[0]==='Widgets')?.[1].find(c=>c[0]==='Vue voiture et route');if(row){const old=row[1];row[1]=p=>old(p)+setRow(p,'Centre de village illustré','Maisons rapprochées, services et vie sur les trottoirs. Architecture régionale représentative.',chipBtn(p,'village774:toggle',enabled()?'Activé':'Désactivé',enabled()))+setRow(p,'Repère de visite au loin','Le monument le plus proche apparaît comme suggestion décorative. Sa position dans le ciel ne donne pas une direction de conduite.',chipBtn(p,'village774:horizon',store.get('visitHorizon774',true)!==false?'Activé':'Désactivé',store.get('visitHorizon774',true)!==false));}
  const a0=window.act;window.act=function(a){if(a==='village774:toggle'||a==='village774:horizon'){const k=a.endsWith('horizon')?'visitHorizon774':'village774';store.set(k,store.get(k,true)===false);render();RoadLoop725.invalidate();return;}return a0.apply(this,arguments);};
- window.Village774={S,enabled,family,houseRef,HOUSE,COL,label,publicBuilding,joinedQuad,house,fence,pedestrian,streetLife,plot,nearest,horizon};
+ window.Village774={S,enabled,active,family,houseRef,HOUSE,COL,label,publicBuilding,joinedQuad,house,fence,pedestrian,streetLife,plot,nearest,horizon};
 })();
