@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.84';
+const APP_VERSION = '7.85';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.85','Novembre 2026',['Ponts raccordés aux remblais de chaque côté, routes et rails continus, ballast et traverses','Memory des transports : 4, 6 ou 8 paires avec record local','Morpion à deux joueurs : scores, égalités et nouvelles manches ; jeux à l’arrêt']],
  ['7.84','Novembre 2026',['Ponts en volumes : tablier, piles, appuis, corniche et garde-corps','Structure métallique triangulée et sous-face ombrée ; ouverture sans pile sur les voies']],
  ['7.83','Novembre 2026',['Écran noir : module Android exact de la 7.66 et appel même quand Waze a le focus','Couleurs des reliefs harmonisées avec le sol et la saison, suppression de la bande verte décalée']],
  ['7.82','Novembre 2026',['Monuments : petites silhouettes au loin sans étiquette, fiche seulement à proximité','Masque Waze rétabli pour les réglages et menus, retour différé sur l’accueil','Proposition de mise à jour reprise à l’arrêt après un contrôle en roulant']],

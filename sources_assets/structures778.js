@@ -20,11 +20,11 @@
   const p0=deckPoint(a,e,z,left,h+7),p1=deckPoint(a,e,z,right,h+7),height=64*q,width=height*r[2]/r[3],flip=hash(e.id)%2===0,u=flip?phase:1-phase,x=p0[0]-width/2+(p1[0]-p0[0]+width)*u;
   const c=a.c;c.save();c.beginPath();c.rect(Math.min(p0[0],p1[0]),a.TOP,Math.abs(p1[0]-p0[0]),Math.max(0,p0[1]-a.TOP));c.clip();C.stamp(a,'trains779',index,x,p0[1]+(p1[1]-p0[1])*u,height,flip,1,Math.atan2(p1[1]-p0[1],p1[0]-p0[0]));c.restore();S.train={id:e.id,name:type.name,phase,view,frontLights:view==='front',tailLights:view==='rear',illustrative:true};
  }
- function deckPoint(a,e,z,k,h=0,back=0){const offset=Math.max(-35,Math.min(35,(Number(e.slope)||0)*k*4));return point(a,z+offset+back,k,h);}
+ function deckPoint(a,e,z,k,h=0,back=0){const offset=Math.max(-35,Math.min(35,(Number(e.slope)||0)*k*4));return point(a,Math.max(a.d-27,z+offset+back),k,h);}
  // Volumes projetés dans le même espace que la route : aucune pile sur les voies.
  function bridgeGeometry784(scene,tags={}){
   const motorway=scene==='autoroute',stone=tags['bridge:structure']==='arch',steel=/steel|metal|girder|truss/.test([tags.material,tags['bridge:structure']].join(' '));
-  return {left:motorway?-1.95:-3.6,right:motorway?2.75:3.6,supports:motorway?[-1.35,1.95]:[-1.95,1.95],halfPier:stone?.25:.17,height:310,thickness:34,depth:25,style:stone?'stone':steel?'steel':'concrete'};
+  return {left:motorway?-1.95:-3.6,right:motorway?2.75:3.6,supports:motorway?[-1.35,1.95]:[-1.95,1.95],halfPier:stone?.25:.17,height:310,thickness:34,depth:25,approach:14,style:stone?'stone':steel?'steel':'concrete'};
  }
  function overpass(a,e){
   const z=a.d+e.distance;if(e.distance< -18)return;const q=a.worldQ(z);if(q<.055||q>1.9)return;
@@ -39,6 +39,20 @@
    face([[k0,y1,b0],[k1,y1,b0],[k1,y1,b1],[k0,y1,b1]],palette.top);
    face([[k0,y0,b0],[k1,y0,b0],[k1,y0,b1],[k0,y0,b1]],palette.under);
    face([[k0,y0,b0],[k1,y0,b0],[k1,y1,b0],[k0,y1,b0]],col);
+  }
+  // Raccords portés par un remblai : la voie continue aux deux extrémités.
+  const trackLeft=left-g.approach,trackRight=right+g.approach;
+  for(const [end,sg] of [[left,-1],[right,1]]){
+   const far=end+sg*g.approach,foot=end+sg*.85,earth=night?'#354b3c':'#849466';
+   face([[end,h,-depth*.55],[far,h,-depth*.55],[far,0,-depth*.8],[foot,0,-depth*.8]],earth);
+   face([[end,h,depth*.7],[far,h,depth*.7],[far,h,-depth*.55],[end,h,-depth*.55]],night?'#455b44':'#9da574');
+   // Culée et mur en aile, bien hors de la route qui passe dessous.
+   const k0=Math.min(end,end+sg*.23),k1=Math.max(end,end+sg*.23);
+   box(k0,k1,0,h,-depth*.55,depth*.55,palette.side);
+   face([[end,h,-depth*.55],[foot,0,-depth*.8],[foot+sg*.28,0,-depth*.8],[end+sg*.28,h,-depth*.55]],palette.front);
+   for(let j=1;j<=6;j++){const y=h*j/7;line(a,[p(end,y,-depth*.56),p(end+sg*.23,y,-depth*.56)],palette.side,Math.max(.5,q));}
+   face([[end,h+.5,-8],[far,h+.5,-8],[far,h+.5,8],[end,h+.5,8]],night?'#46545d':'#89958c');
+   for(const b of [-10,10])line(a,[p(end,h+7,b),p(far,h+7,b)],palette.edge,Math.max(1,3*q));
   }
   // Ombre limitée à la chaussée, à l'aplomb du tablier.
   quad(a,z-depth*.55,z+depth*.55,a.scene==='autoroute'?-.05:-1.15,a.scene==='autoroute'?1.32:1.15,night?'#12232a50':'#233c3c38');
@@ -57,7 +71,13 @@
   box(left-.025,right+.025,h-4,h+5,-depth*.54,-depth*.43,palette.edge);
   // Voie portée au-dessus, avec deux rails distincts pour le ferroviaire.
   face([[left,h+.5,-8],[right,h+.5,-8],[right,h+.5,8],[left,h+.5,8]],night?'#46545d':'#89958c');
-  if(e.kind==='rail')for(const b of [-5,5])line(a,[p(left,h+3,b),p(right,h+3,b)],palette.edge,Math.max(1,2.4*q));
+  if(e.kind==='rail'){
+   face([[trackLeft,h+1,-7],[trackRight,h+1,-7],[trackRight,h+1,7],[trackLeft,h+1,7]],night?'#555c60':'#a8a195');
+   for(let k=trackLeft;k<trackRight;k+=.2)line(a,[p(k,h+2,-6.5),p(k,h+2,6.5)],night?'#3e4649':'#746f63',Math.max(.6,2.8*q));
+   for(const b of [-4.5,4.5])line(a,[p(trackLeft,h+4,b),p(trackRight,h+4,b)],palette.edge,Math.max(1,2.5*q));
+  }else{
+   for(let k=trackLeft;k<trackRight;k+=.5)line(a,[p(k,h+2,0),p(k+.22,h+2,0)],night?'#b4bdb3':'#ece9cd',Math.max(.7,1.8*q));
+  }
   function railing(b){
    if(g.style==='steel'){
     const col=night?'#78969e':'#647f7a';
@@ -69,7 +89,7 @@
    }
   }
   railing(depth*.5);
-  if(e.kind==='rail'&&e.distance<300)train(a,e,z,h,left,right);
+  if(e.kind==='rail'&&e.distance<300)train(a,e,z,h,trackLeft,trackRight);
   railing(-depth*.5);
  }
  function arch(a,z,k0=0,width=1.65){const shape=[[-width,0],[-width,205],[-width*.82,310],[-width*.42,380],[0,400],[width*.42,380],[width*.82,310],[width,205],[width,0]];return shape.map(([k,h])=>point(a,z,k+k0,h));}

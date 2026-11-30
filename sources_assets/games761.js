@@ -91,13 +91,36 @@
   <div style="${box(p, 'padding:12px 14px')}"><b>Scores des passagers</b>${rows.length ? rows.map(([n, o]) => `<div style="display:flex;gap:10px;padding:6px 0;font-size:16px"><b style="flex:1">${esc(n)}</b><span>${o.plates || 0} plaques</span><span>${o.city || 0} villes</span></div>`).join('') : `<div style="color:${p.mut};margin-top:6px">En attente des passagers…</div>`}${rows.length ? `<div style="margin-top:8px">${chipBtn(p, 'gq:clear', 'Effacer les scores')}</div>` : ''}</div></div></div>`;
  }
 
+ // ---------- Premiers jeux de plateau : hors ligne, à l'arrêt ----------
+ const SYMBOLS785=['🚗','🚂','🚦','🚲','🚒','🚁','🚢','🚌'];
+ const shuffle785=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+ function newMemory785(pairs=6){G.memory={pairs,cards:shuffle785([...Array(pairs).keys(),...Array(pairs).keys()]),open:[],matched:[],moves:0};}
+ function memory785(p){
+  if(!G.memory)newMemory785();const m=G.memory,done=m.matched.length===m.pairs*2,best=store.get('memoryBest785:'+m.pairs,0);
+  return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><b style="font-size:24px">Memory des transports</b><span>${m.matched.length/2} / ${m.pairs} paires · ${m.moves} essais${best?' · Record : '+best:''}</span></div>
+  <div style="margin:10px 0;color:${p.mut}">${done?'Bravo, toutes les paires sont trouvées !':'Retourne deux cartes et retrouve les véhicules identiques.'}</div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(60px,1fr));gap:10px;max-width:680px;margin:auto">${m.cards.map((v,i)=>{const shown=m.open.includes(i)||m.matched.includes(i);return `<button data-act="gm785:card:${i}" aria-label="Carte ${i+1}${shown?', '+SYMBOLS785[v]:', cachée'}" style="min-height:74px;border-radius:14px;background:${m.matched.includes(i)?'#276d59':shown?p.card2:p.acc};color:${shown?p.txt:p.onAcc||'#fff'};font-size:36px;border:1px solid ${p.line||'#ffffff22'}">${shown?SYMBOLS785[v]:'?'}</button>`;}).join('')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">${[4,6,8].map(n=>chipBtn(p,'gm785:new:'+n,n+' paires',m.pairs===n)).join('')}${chipBtn(p,'gm785:new:'+m.pairs,'Recommencer')}</div>`;
+ }
+ const wins785=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ function newMorpion785(){G.morpion={cells:Array(9).fill(''),turn:'X',winner:'',line:[],done:false};}
+ function morpion785(p){
+  if(!G.morpion)newMorpion785();const m=G.morpion,s=store.get('morpionScores785',{X:0,O:0,draw:0});
+  return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><b style="font-size:24px">Morpion à deux joueurs</b><span>X : ${s.X} · O : ${s.O} · Égalités : ${s.draw}</span></div>
+  <div style="text-align:center;font-size:21px;margin:12px">${m.winner?'Victoire de '+m.winner+' !':m.done?'Match nul !':'Au tour de '+m.turn}</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(100%,360px);margin:auto">${m.cells.map((v,i)=>`<button data-act="gx785:cell:${i}" aria-label="Case ${i+1}${v?', '+v:''}" style="min-height:78px;border-radius:14px;background:${m.line.includes(i)?'#276d59':p.card2};color:${v==='X'?p.acc:p.txt};font-size:44px;font-weight:800;border:1px solid ${p.line||'#ffffff22'}">${v||'·'}</button>`).join('')}</div>
+  <div style="text-align:center;margin-top:12px">${chipBtn(p,'gx785:new','Nouvelle manche',true)}</div>`;
+ }
+
  // ---------- Page « Jeux » ----------
- const TILES = [['plates', '🚗', 'Jeu des plaques', () => `${DEPS.filter(d => found()[d[0]]).length} départements trouvés`], ['city', '🏙', 'Devine la ville', () => 'Une ville d’Europe, 3 indices'], ['blind', '🎵', 'Blind test', () => 'Qui chante ça ?'], ['phone', '📱', 'Sur les téléphones', () => 'Les passagers jouent sur leur téléphone'], ['eco', '🌱', 'Éco-conduite', () => 'Ta note à chaque trajet']];
- const touchGames = ['plates', 'city', 'blind'];
+ const TILES = [['memory', '🃏', 'Memory des transports', () => '4, 6 ou 8 paires · hors ligne'], ['morpion', '✕', 'Morpion à deux joueurs', () => 'Chacun son tour · hors ligne'], ['plates', '🚗', 'Jeu des plaques', () => `${DEPS.filter(d => found()[d[0]]).length} départements trouvés`], ['city', '🏙', 'Devine la ville', () => 'Une ville d’Europe, 3 indices'], ['blind', '🎵', 'Blind test', () => 'Qui chante ça ?'], ['phone', '📱', 'Sur les téléphones', () => 'Les passagers jouent sur leur téléphone'], ['eco', '🌱', 'Éco-conduite', () => 'Ta note à chaque trajet']];
+ const touchGames = ['plates', 'city', 'blind', 'memory', 'morpion'];
  window.pageGames = function (p) {
   if (!on('games751')) return pageFrame(p, '<div style="padding:20px">L’onglet Jeux est désactivé dans Nouveautés à tester.</div>');
   let body;
   if (G.sub !== 'home' && touchGames.includes(G.sub) && driving()) body = `<div style="text-align:center;padding:30px 20px"><div style="font-size:54px">⏸</div><div style="font-size:24px;font-weight:800;margin:8px 0">En pause pendant la conduite</div><div style="font-size:16px;color:${p.mut};margin-bottom:16px">Les passagers peuvent continuer sur leur téléphone.</div>${chipBtn(p, 'gsub:phone', 'Afficher le QR des passagers', true)}</div>`;
+  else if (G.sub === 'memory') body = memory785(p);
+  else if (G.sub === 'morpion') body = morpion785(p);
   else if (G.sub === 'plates') body = plates(p);
   else if (G.sub === 'city') body = city(p);
   else if (G.sub === 'blind') body = blind(p);
@@ -106,16 +129,39 @@
   const subs = window.Games751.subs().map(([act, l, on]) => chipBtn(p, act, l, on)).join('');
   return pageFrame(p, `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${subs}</div><div class="scroll" style="overflow:auto;padding:4px 2px;min-height:0">${body}</div>`);
  };
- window.Games751 = { subs: () => [['gsub:home', 'Tous les jeux', G.sub === 'home'], ['gsub:plates', 'Plaques', G.sub === 'plates'], ['gsub:city', 'Devine la ville', G.sub === 'city'], ...(on('blind751') ? [['gsub:blind', 'Blind test', G.sub === 'blind']] : []), ...(on('phone751') ? [['gsub:phone', 'Téléphones', G.sub === 'phone']] : [])] };
+ window.Games751 = { subs: () => [['gsub:home', 'Tous les jeux', G.sub === 'home'], ['gsub:memory', 'Memory', G.sub === 'memory'], ['gsub:morpion', 'Morpion', G.sub === 'morpion'], ['gsub:plates', 'Plaques', G.sub === 'plates'], ['gsub:city', 'Devine la ville', G.sub === 'city'], ...(on('blind751') ? [['gsub:blind', 'Blind test', G.sub === 'blind']] : []), ...(on('phone751') ? [['gsub:phone', 'Téléphones', G.sub === 'phone']] : [])] };
 
  // ---------- Actions ----------
  const act0 = window.act;
  window.act = function (a) {
   if (typeof a !== 'string') return act0.apply(this, arguments);
+  if(a.startsWith('gm785:')||a.startsWith('gx785:')){
+   if(driving()){toast('À l’arrêt seulement.');return;}
+   const parts=a.split(':'),n=Number(parts[2]);
+   if(parts[0]==='gm785'){
+    if(parts[1]==='new'&&[4,6,8].includes(n))newMemory785(n);
+    else if(parts[1]==='card'&&G.memory){
+     const m=G.memory;if(Number.isInteger(n)&&n>=0&&n<m.cards.length&&!m.open.includes(n)&&!m.matched.includes(n)){
+      if(m.open.length===2)m.open=[];m.open.push(n);
+      if(m.open.length===2){m.moves++;const [a,b]=m.open;if(m.cards[a]===m.cards[b]){m.matched.push(a,b);m.open=[];
+       if(m.matched.length===m.cards.length){const key='memoryBest785:'+m.pairs,best=store.get(key,0);if(!best||m.moves<best)store.set(key,m.moves);}
+      }}
+     }
+    }
+   }else if(parts[1]==='new')newMorpion785();
+   else if(parts[1]==='cell'&&G.morpion){
+    const m=G.morpion;if(!m.done&&Number.isInteger(n)&&n>=0&&n<9&&!m.cells[n]){
+     m.cells[n]=m.turn;const line=wins785.find(row=>row.every(i=>m.cells[i]===m.turn));
+     if(line){m.winner=m.turn;m.line=line;m.done=true;}else if(m.cells.every(Boolean))m.done=true;
+     if(m.done){const scores=store.get('morpionScores785',{X:0,O:0,draw:0}),key=m.winner||'draw';scores[key]++;store.set('morpionScores785',scores);}else m.turn=m.turn==='X'?'O':'X';
+    }
+   }
+   render();return;
+  }
   if (a.startsWith('gsub:')) { const k = a.slice(5); if (k === 'eco') { tab = 'trips'; tripSub = 'eco'; render(); return; } G.sub = k; tab = 'games'; render(); return; }
   if (a.startsWith('gp:')) { if (driving()) { toast('À l’arrêt, ou sur le téléphone des passagers.'); return; } const k = a.slice(3); if (k === 'reset') { if (G.plateArm) { store.set('plates751', {}); G.plateArm = false; } else { G.plateArm = true; setTimeout(() => { G.plateArm = false; }, 4000); } render(); return; } togglePlate(k); render(); return; }
   if (a.startsWith('gc:')) { if (driving()) { toast('À l’arrêt seulement.'); return; } const c = G.city || (newCity(), G.city); if (a === 'gc:clue' && c.clue < 3 && c.picked == null) c.clue++; else if (a.startsWith('gc:pick:') && c.picked == null) { c.picked = +a.slice(8); c.played++; if (c.picked === c.i) c.score += 4 - c.clue; } else if (a === 'gc:next') newCity(); render(); return; }
-  if (a.startsWith('gb:')) { const B = G.blind, k = a.slice(3); if (k === 'start') { B.on = true; B.shown = false; } else if (k === 'stop') { B.on = false; } else if (k === 'show') B.shown = !B.shown; else if (k === 'd') { B.d++; B.shown = true; } else if (k === 'p') { B.p++; B.shown = true; } else if (k === 'next') { B.shown = false; safe(() => A && A.media('next')); } render(); safe(() => paint()); return; }
+  if (a.startsWith('gb:')) { if(driving()){toast('À l’arrêt seulement.');return;} const B = G.blind, k = a.slice(3); if (k === 'start') { B.on = true; B.shown = false; } else if (k === 'stop') { B.on = false; } else if (k === 'show') B.shown = !B.shown; else if (k === 'd') { B.d++; B.shown = true; } else if (k === 'p') { B.p++; B.shown = true; } else if (k === 'next') { B.shown = false; safe(() => A && A.media('next')); } render(); safe(() => paint()); return; }
   if (a === 'gq:clear') { store.set('phoneScores751', {}); render(); return; }
   return act0.apply(this, arguments);
  };
