@@ -609,7 +609,7 @@ function church(x,y,s,id){
  for(let j=0;j<3;j++)rect(tower-s*(.11+j*.03),y+j*s*.018,s*(.22+j*.06),s*.016,night?'#696c62':'#b1ad96');
  if(night||dusk)light(tower,y-s*.16,s*.22,'#f4d79b18');planter(x+s*.62,y,s*.42,id)
 }
-function shop(x,y,s,id,kind){building(x,y,s,id,'house');const label=kind==='bakery'?'BOULANGERIE':'ÉPICERIE',col=kind==='bakery'?'#9c654e':'#5d8064';rect(x-s*.39,y-s*.35,s*.78,s*.12,col);txt(label,x,y-s*.265,Math.max(4,s*.075),'#fff4df','center');rect(x-s*.35,y-s*.23,s*.7,s*.22,night?'#253f4a':'#658f9c');
+function shop(x,y,s,id,kind){if(window.Village774&&Village774.publicBuilding({x,y,s,id,role:kind==='bakery'?'bakery':'grocer',...api766()}))return;building(x,y,s,id,'house');const label=kind==='bakery'?'BOULANGERIE':'ÉPICERIE',col=kind==='bakery'?'#9c654e':'#5d8064';rect(x-s*.39,y-s*.35,s*.78,s*.12,col);txt(label,x,y-s*.265,Math.max(4,s*.075),'#fff4df','center');rect(x-s*.35,y-s*.23,s*.7,s*.22,night?'#253f4a':'#658f9c');
  for(let j=0;j<8;j++){poly([[x-s*.4+j*s*.1,y-s*.24],[x-s*.3+j*s*.1,y-s*.24],[x-s*.29+j*s*.1,y-s*.18],[x-s*.39+j*s*.1,y-s*.18]],j%2?'#e6d9bd':col)}
  line([[x,y-s*.23],[x,y]],'#d3cab5',s*.018);planter(x-s*.5,y,s*.45,id);bicycle(x+s*.55,y,s*.44);if(kind==='bakery'){rect(x+s*.4,y-s*.18,s*.13,s*.18,night?'#766852':'#b5a07c');txt('PAIN',x+s*.465,y-s*.1,Math.max(3,s*.033),'#f5ebd4','center')}
  if(night||dusk){rect(x-s*.31,y-s*.205,s*.22,s*.16,'#e6c77c50');rect(x+s*.08,y-s*.205,s*.22,s*.16,'#e6c77c50')}
@@ -1070,6 +1070,7 @@ function villageSmallLife(){
  line([[dp[0]+ds*.12,dp[1]-ds*.37],[dog[0]+6*dq,dog[1]-10*dq]],'#7a8e82',Math.max(.5,dq));
 }
 function villageHomePlot(q,id,sg){
+ if(ext766.village){try{if(ext766.village({q,id,sg,z:distance()+50/q-50,...api766()}))return;}catch(e){}}
  const z=distance()+50/q-50,kind=id===21?11:id===22?8:mod(id,12);
  if(z>275){villageOutskirts(q,id,sg);return;}
  if(id===20&&sg<0){villageCentre();return;}
@@ -1722,7 +1723,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  roadRef=fresh?String(tags.ref||'').slice(0,12):'';euroRef=fresh?String(tags['int_ref']||'').slice(0,12):'';
  const g=skyFill738('#78b2d3','#c7dce4',night?'#091526':dusk?'#747493':'#78b2d3',night?'#283e57':dusk?'#e4b38f':'#c7dce4');rect(0,TOP,W,HZ-TOP,g);sky738();rect(0,HZ,W,BOT-HZ,night?'#253d32':'#72965d');
  if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();trafficLines772();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
- const objects=[],gap=scene==='ville'?57:scene==='village'?58:90,d=distance();
+ const objects=[],gap=scene==='ville'?57:scene==='village'?(ext766.village?32:58):90,d=distance();
  for(let n=Math.floor((d-40)/gap);n<Math.floor((d-40)/gap)+12;n++)for(const sg of [-1,1]){const z=60+n*gap+(sg<0?gap*.48:0)-d;if(z< -30||z>480)continue;objects.push({q:depthQ(z),id:n+18+(sg<0?3:0),sg})}
  water766();c.save();clipBank766();objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();c.restore();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
  const west=P(.92,0),east=P(.92,1);
@@ -2387,8 +2388,8 @@ function gantryMode738(z){
 // fait apparaître un portique 600 m devant : on le passe quand la sortie est vraiment à cette distance.
 const ev739={signs:[],done:new Set(),log:[]};
 // 7.66 : panneaux et silhouettes ajoutés par d'autres modules (limitation, département, monuments, trafic).
-const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null,trafficLines:null};
-const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,mq,P,worldQ,depthQ,blockPoint,fieldPoint,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
+const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null,trafficLines:null,village:null};
+const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,mq,P,worldQ,depthQ,blockPoint,fieldPoint,person,busStop,lamp,bench,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
 function water766(){if(ext766.water)try{ext766.water(api766());}catch(e){}}
 function clipBank766(){if(ext766.clipBank)try{ext766.clipBank(api766());}catch(e){}}
 // Hors autoroute : les panneaux ajoutés sont dessinés à leur distance, au bord de la route.
@@ -2400,6 +2401,7 @@ window.Decor766={
  density(fn){ext766.density=fn;},
  building(fn){ext766.building=fn;},frontage(fn,spacing){ext766.frontage=fn;ext766.frontageSpacing=spacing;},backdrop(fn){ext766.backdrop=fn;},
  tree(fn){ext766.tree=fn;},
+ village(fn){ext766.village=fn;},
  trafficLines(fn){ext766.trafficLines=fn;},
  water(draw,clip){ext766.water=draw;ext766.clipBank=clip;},
  get scene(){return scene;},get night(){return night;},
