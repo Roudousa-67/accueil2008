@@ -1,6 +1,6 @@
 {
-  "version": "7.80",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.80/Accueil2008GT_v7.80.apk",
-  "sha256": "5e8ed03aae3666a617eaf027ba9c5a0235f0202cfbf6aeb6d5fbebcd174a33ad",
-  "notes": "Villes : bâtiments de hauteurs variées, tours, commerces avec parkings, cinéma, mairie et accès de métro. Tramway ou métro animé au loin, désactivable. Inclut les décors régionaux, ponts, trains avant/arrière, tunnels et visites de proximité. Équipements et transports illustratifs ; trafic TomTom avec clé personnelle."
+  "version": "7.81",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.81/Accueil2008GT_v7.81.apk",
+  "sha256": "9901fca83546e99b5449f393aa119bbe92f713210e01c0c70a57fd044eaef7ec",
+  "notes": "Clé TomTom préconfigurée automatiquement au démarrage, sans ressaisie après mise à jour. Une clé personnelle déjà enregistrée reste prioritaire ; effacement volontaire respecté et bouton pour rétablir la clé fournie. Décors et fonctionnalités de la 7.80 conservés."
 }
