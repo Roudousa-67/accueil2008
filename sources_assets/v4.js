@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.86';
+const APP_VERSION = '7.87';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.87','Novembre 2026',['Nouvelles rames complètes vues de profil, droites et sans raccord de photos en perspective','Toits et roues alignés, avant à gauche et arrière à droite ; passage horizontal de droite à gauche']],
  ['7.86','Novembre 2026',['Rame complète avec cabine avant, voitures et cabine arrière ; passage de droite à gauche','Plaques : recherche par numéro, nom ou région','Devine la ville : résultats sauvegardés et pas de répétition immédiate','Blind test : scores sauvegardés et bouton Nouvelle partie']],
  ['7.85','Novembre 2026',['Ponts raccordés aux remblais de chaque côté, routes et rails continus, ballast et traverses','Memory des transports : 4, 6 ou 8 paires avec record local','Morpion à deux joueurs : scores, égalités et nouvelles manches ; jeux à l’arrêt']],
  ['7.84','Novembre 2026',['Ponts en volumes : tablier, piles, appuis, corniche et garde-corps','Structure métallique triangulée et sous-face ombrée ; ouverture sans pile sur les voies']],
