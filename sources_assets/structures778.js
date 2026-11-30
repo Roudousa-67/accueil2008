@@ -21,14 +21,56 @@
   const c=a.c;c.save();c.beginPath();c.rect(Math.min(p0[0],p1[0]),a.TOP,Math.abs(p1[0]-p0[0]),Math.max(0,p0[1]-a.TOP));c.clip();C.stamp(a,'trains779',index,x,p0[1]+(p1[1]-p0[1])*u,height,flip,1,Math.atan2(p1[1]-p0[1],p1[0]-p0[0]));c.restore();S.train={id:e.id,name:type.name,phase,view,frontLights:view==='front',tailLights:view==='rear',illustrative:true};
  }
  function deckPoint(a,e,z,k,h=0,back=0){const offset=Math.max(-35,Math.min(35,(Number(e.slope)||0)*k*4));return point(a,z+offset+back,k,h);}
+ // Volumes projetés dans le même espace que la route : aucune pile sur les voies.
+ function bridgeGeometry784(scene,tags={}){
+  const motorway=scene==='autoroute',stone=tags['bridge:structure']==='arch',steel=/steel|metal|girder|truss/.test([tags.material,tags['bridge:structure']].join(' '));
+  return {left:motorway?-1.95:-3.6,right:motorway?2.75:3.6,supports:motorway?[-1.35,1.95]:[-1.95,1.95],halfPier:stone?.25:.17,height:310,thickness:34,depth:25,style:stone?'stone':steel?'steel':'concrete'};
+ }
  function overpass(a,e){
-  const z=a.d+e.distance;if(e.distance< -18)return;const q=a.worldQ(z);if(q<.055||q>1.9)return;const h=310,left=a.scene==='autoroute'?-1.9:-3.8,right=a.scene==='autoroute'?2.6:3.8,steel=/steel|metal|girder|truss/.test([e.tags.material,e.tags['bridge:structure']].join(' ')),stone=e.tags['bridge:structure']==='arch',col=a.night?'#56626b':steel?'#778c8b':stone?'#b0a28d':'#b5bbb3';
-  for(const k of a.scene==='autoroute'?[-.18,1.45]:[-1.7,1.7]){const p=deckPoint(a,e,z,k),top=deckPoint(a,e,z,k,h-17),w=13*q;poly(a,[[p[0]-w,p[1]],[p[0]+w,p[1]],[top[0]+w,top[1]],[top[0]-w,top[1]]],col);line(a,[[top[0]+w,top[1]],[p[0]+w,p[1]]],a.night?'#35434c':'#8f9993',Math.max(.7,3*q));}
-  const p0=deckPoint(a,e,z,left,h),p1=deckPoint(a,e,z,right,h),back0=deckPoint(a,e,z,left,h,7),back1=deckPoint(a,e,z,right,h,7);poly(a,[p0,p1,back1,back0],a.night?'#6a747a':'#c4c9bd');poly(a,[p0,p1,[p1[0],p1[1]+20*q],[p0[0],p0[1]+20*q]],col);
-  if(steel)for(let j=0;j<16;j++){const x=p0[0]+(p1[0]-p0[0])*j/16,x1=p0[0]+(p1[0]-p0[0])*(j+1)/16;line(a,[[x,p0[1]+3*q],[x1,p0[1]+18*q],[x1,p0[1]+3*q]],a.night?'#9caaa7':'#d3d9c7',Math.max(.6,2*q));}
-  for(const hh of e.kind==='rail'?[5,10]:[10])line(a,[deckPoint(a,e,z,left,h+hh),deckPoint(a,e,z,right,h+hh)],a.night?'#9ba8ac':'#727e7f',Math.max(.6,q));
-  for(let j=0;j<22;j++){const k=left+(right-left)*j/21;line(a,[deckPoint(a,e,z,k,h),deckPoint(a,e,z,k,h+28)],a.night?'#8a9d9e':'#84938b',Math.max(.6,2*q));}line(a,[deckPoint(a,e,z,left,h+28),deckPoint(a,e,z,right,h+28)],'#8b9b94',Math.max(.7,2*q));
-  quad(a,z-5,z+10,a.scene==='autoroute'?.11:-1.08,a.scene==='autoroute'?1.2:1.08,'#14232a38');if(e.kind==='rail'&&e.distance<300)train(a,e,z,h,left,right);
+  const z=a.d+e.distance;if(e.distance< -18)return;const q=a.worldQ(z);if(q<.055||q>1.9)return;
+  const g=bridgeGeometry784(a.scene,e.tags),{left,right,height:h,depth}=g;
+  const night=a.night,palette=night?{top:'#77838a',front:'#53636e',side:'#344650',under:'#253841',pier:'#687780',edge:'#93a0a5'}:g.style==='stone'?{top:'#cfc5ac',front:'#ab9a7e',side:'#8b806d',under:'#6b6b60',pier:'#bbae92',edge:'#e0d4b8'}:{top:'#d0d1c5',front:'#a9b0a7',side:'#7c8b87',under:'#546865',pier:'#bcc1b3',edge:'#e1e3d4'};
+  const p=(k,y,b=0)=>deckPoint(a,e,z,k,y,b);
+  function face(coords,col){poly(a,coords.map(v=>p(...v)),col);}
+  function box(k0,k1,y0,y1,b0,b1,col=palette.front){
+   face([[k0,y0,b1],[k1,y0,b1],[k1,y1,b1],[k0,y1,b1]],palette.side);
+   face([[k0,y0,b0],[k0,y0,b1],[k0,y1,b1],[k0,y1,b0]],palette.side);
+   face([[k1,y0,b0],[k1,y0,b1],[k1,y1,b1],[k1,y1,b0]],palette.side);
+   face([[k0,y1,b0],[k1,y1,b0],[k1,y1,b1],[k0,y1,b1]],palette.top);
+   face([[k0,y0,b0],[k1,y0,b0],[k1,y0,b1],[k0,y0,b1]],palette.under);
+   face([[k0,y0,b0],[k1,y0,b0],[k1,y1,b0],[k0,y1,b0]],col);
+  }
+  // Ombre limitée à la chaussée, à l'aplomb du tablier.
+  quad(a,z-depth*.55,z+depth*.55,a.scene==='autoroute'?-.05:-1.15,a.scene==='autoroute'?1.32:1.15,night?'#12232a50':'#233c3c38');
+  for(const k of g.supports){
+   const w=g.halfPier;
+   box(k-w*1.65,k+w*1.65,0,14,-depth*.38,depth*.38,palette.side);
+   // Pile trapézoïdale, face et retour latéral, puis chevêtre portant le tablier.
+   face([[k-w,14,-8],[k+w,14,-8],[k+w*1.25,h-g.thickness-15,-8],[k-w*1.25,h-g.thickness-15,-8]],palette.pier);
+   face([[k+w,14,-8],[k+w,14,9],[k+w*1.25,h-g.thickness-15,9],[k+w*1.25,h-g.thickness-15,-8]],palette.side);
+   box(k-w*1.9,k+w*1.9,h-g.thickness-24,h-g.thickness,-depth*.5,depth*.5);
+   if(g.style==='stone')for(let y=30;y<h-g.thickness-20;y+=32)line(a,[p(k-w,y,-8.1),p(k+w,y,-8.1)],palette.side,Math.max(.5,q));
+  }
+  box(left,right,h-g.thickness,h,-depth*.5,depth*.5);
+  // Nervures visibles de la sous-face et corniche continue.
+  for(const b of [-8,0,8])line(a,[p(left,h-g.thickness,b),p(right,h-g.thickness,b)],palette.side,Math.max(.6,3*q));
+  box(left-.025,right+.025,h-4,h+5,-depth*.54,-depth*.43,palette.edge);
+  // Voie portée au-dessus, avec deux rails distincts pour le ferroviaire.
+  face([[left,h+.5,-8],[right,h+.5,-8],[right,h+.5,8],[left,h+.5,8]],night?'#46545d':'#89958c');
+  if(e.kind==='rail')for(const b of [-5,5])line(a,[p(left,h+3,b),p(right,h+3,b)],palette.edge,Math.max(1,2.4*q));
+  function railing(b){
+   if(g.style==='steel'){
+    const col=night?'#78969e':'#647f7a';
+    for(let j=0;j<12;j++){const k=left+(right-left)*j/12,k1=left+(right-left)*(j+1)/12;line(a,[p(k,h+7,b),p(k,h+70,b),p(k1,h+7,b),p(k1,h+70,b)],col,Math.max(1,5*q));}
+    for(const y of [h+7,h+70])line(a,[p(left,y,b),p(right,y,b)],col,Math.max(1,7*q));
+   }else{
+    for(let j=0;j<=22;j++){const k=left+(right-left)*j/22;line(a,[p(k,h+6,b),p(k,h+32,b)],palette.side,Math.max(.7,2.3*q));}
+    for(const y of [h+15,h+32])line(a,[p(left,y,b),p(right,y,b)],palette.edge,Math.max(.8,2.5*q));
+   }
+  }
+  railing(depth*.5);
+  if(e.kind==='rail'&&e.distance<300)train(a,e,z,h,left,right);
+  railing(-depth*.5);
  }
  function arch(a,z,k0=0,width=1.65){const shape=[[-width,0],[-width,205],[-width*.82,310],[-width*.42,380],[0,400],[width*.42,380],[width*.82,310],[width,205],[width,0]];return shape.map(([k,h])=>point(a,z,k+k0,h));}
  function portal(a,tun){
@@ -80,7 +122,7 @@
  }
  function overlay(a){if(!on())return;roadwayBridge(a,I.current());if(S.train&&S.frame===a.t)caption(a,'Train animé · '+S.train.name);}
  Decor766.worldObjects(objects);Decor766.overlay(overlay);
- window.Structures778={S,objects,tunnelBase,tunnelFixtures,overpass,portal,rock,trainType};
+ window.Structures778={S,bridgeGeometry:bridgeGeometry784,objects,tunnelBase,tunnelFixtures,overpass,portal,rock,trainType};
  const row=SETCATS.find(c=>c[0]==='Widgets')?.[1].find(c=>c[0]==='Vue voiture et route');if(row){const old=row[1];row[1]=p=>old(p)+setRow(p,'Ponts et tunnels cartographiés','Ouvrages de la route reconnue. L’intérieur, les issues dessinées et les véhicules de service sont illustratifs ; aucun secours réel n’est annoncé.',chipBtn(p,'structures778:infrastructure778',on()?'Activés':'Désactivés',on()))+setRow(p,'Trains sur les ponts ferroviaires','Animations sur les ouvrages détectés. Aucun suivi de position réelle des trains.',chipBtn(p,'structures778:trains778',store.get('trains778',true)!==false?'Activés':'Désactivés',store.get('trains778',true)!==false))+setRow(p,'Balises bleues du tunnel','Repères lumineux illustrés. Les issues vertes et leurs distances dessinées ne sont pas des indications de secours réelles.',chipBtn(p,'structures778:blueTunnel779',store.get('blueTunnel779',true)!==false?'Activées':'Désactivées',store.get('blueTunnel779',true)!==false))+setRow(p,'Véhicule de service illustré','Décor occasionnel dans une niche de tunnel ; aucune intervention réelle signalée.',chipBtn(p,'structures778:service778',store.get('service778',true)!==false?'Activé':'Désactivé',store.get('service778',true)!==false))+setRow(p,'Roches et falaises en forêt','Affleurements illustrés occasionnels ; repères OSM lorsqu’ils sont disponibles.',chipBtn(p,'structures778:rocks778',store.get('rocks778',true)!==false?'Activés':'Désactivés',store.get('rocks778',true)!==false));}
  const a0=window.act;window.act=function(a){if(a.startsWith('structures778:')){const k=a.split(':')[1];if(!['infrastructure778','trains778','rocks778','service778','blueTunnel779'].includes(k))return;store.set(k,store.get(k,true)===false);I.invalidate();render();RoadLoop725.invalidate();return;}return a0.apply(this,arguments);};
 })();
