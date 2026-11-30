@@ -10,15 +10,27 @@
  function line(a,pts,col,w=1){const c=a.c;c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke();}
  function quad(a,z0,z1,k0,k1,col,h0=0,h1=h0){poly(a,[point(a,z0,k0,h0),point(a,z1,k0,h1),point(a,z1,k1,h1),point(a,z0,k1,h0)],col);}
  function ellipse(a,x,y,rx,ry,col){const c=a.c;c.fillStyle=col;c.beginPath();c.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);c.fill();}
- const hash=id=>String(id).split('').reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,7);
  function text(a,s,x,y,size=18,col='#e6eeef',align='center'){const c=a.c;c.fillStyle=col;c.font='600 '+size+'px Inter,Arial,sans-serif';c.textAlign=align;c.fillText(s,x,y);}
  function caption(a,s,colour='#dce8e6'){const x=a.W*.48,y=a.TOP+8,w=Math.min(410,s.length*11+20);a.c.fillStyle='#152832dd';a.c.fillRect(x-w/2,y,w,29);text(a,s,x,y+21,20,colour);}
  function trainType(e){const cc=C.context().cc,fast=e.tags.highspeed==='yes'||Number(e.tags.maxspeed)>=200;if(!fast)return {index:2,name:'train régional'};return cc==='fr'?{index:0,name:'rame type TGV'}:cc==='de'?{index:1,name:'rame type ICE'}:{index:1,name:'rame rapide'};}
  function train(a,e,z,h,left,right){
   if(store.get('trains778',true)===false)return;const key=String(e.id);let run=S.trains.get(key);if(!run||Date.now()-run.last>90000||a.t<run.at){run={at:a.t,last:Date.now()};S.trains.set(key,run);}run.last=Date.now();while(S.trains.size>30)S.trains.delete(S.trains.keys().next().value);
-  const phase=(a.t-run.at-.35)/7;if(phase<0||phase>1)return;const type=trainType(e),q=a.worldQ(z),view=Number(e.slope)>0?'rear':'front',index=type.index*2+(view==='rear'?1:0),atlas=C.A.trains779,r=C.RECT.trains779?.[index];if(!atlas?.ready||!r)return;
-  const p0=deckPoint(a,e,z,left,h+7),p1=deckPoint(a,e,z,right,h+7),height=64*q,width=height*r[2]/r[3],flip=hash(e.id)%2===0,u=flip?phase:1-phase,x=p0[0]-width/2+(p1[0]-p0[0]+width)*u;
-  const c=a.c;c.save();c.beginPath();c.rect(Math.min(p0[0],p1[0]),a.TOP,Math.abs(p1[0]-p0[0]),Math.max(0,p0[1]-a.TOP));c.clip();C.stamp(a,'trains779',index,x,p0[1]+(p1[1]-p0[1])*u,height,flip,1,Math.atan2(p1[1]-p0[1],p1[0]-p0[0]));c.restore();S.train={id:e.id,name:type.name,phase,view,frontLights:view==='front',tailLights:view==='rear',illustrative:true};
+  const phase=(a.t-run.at-.35)/7;if(phase<0||phase>1)return;
+  const type=trainType(e),q=a.worldQ(z),frontIndex=type.index*2,rearIndex=frontIndex+1;
+  const atlas=C.A.trains779,front=C.RECT.trains779?.[frontIndex],rear=C.RECT.trains779?.[rearIndex];if(!atlas?.ready||!front||!rear)return;
+  // Deux demi-rames solidaires : cabine avant à gauche, cabine arrière à droite.
+  const p0=deckPoint(a,e,z,left,h+7),p1=deckPoint(a,e,z,right,h+7),height=64*q;
+  const fw=height*front[2]/front[3],rw=height*rear[2]/rear[3],gap=2*q,width=fw+rw+gap;
+  const min=Math.max(Math.min(p0[0],p1[0]),-width/2-12*q),max=Math.min(Math.max(p0[0],p1[0]),a.W+width/2+12*q);
+  const x=max+(min-max)*phase,u=(x-p0[0])/(p1[0]-p0[0]),y=p0[1]+(p1[1]-p0[1])*u,angle=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);
+  const c=a.c;c.save();c.beginPath();c.rect(Math.min(p0[0],p1[0]),a.TOP,Math.abs(p1[0]-p0[0]),Math.max(0,Math.max(p0[1],p1[1])-a.TOP));c.clip();
+  const axis=(dx,dy=0)=>[x+dx*Math.cos(angle)-dy*Math.sin(angle),y+dx*Math.sin(angle)+dy*Math.cos(angle)];
+  // Attelage central derrière les voitures ; aucun retournement miroir des feux.
+  line(a,[axis(-width/2+fw-2*q,-height*.2),axis(-width/2+fw+gap+2*q,-height*.2)],a.night?'#39454d':'#566264',Math.max(1,4*q));
+  const head=axis(-width/2+fw/2),tail=axis(width/2-rw/2);
+  C.stamp(a,'trains779',frontIndex,head[0],head[1],height,false,1,angle);
+  C.stamp(a,'trains779',rearIndex,tail[0],tail[1],height,false,1,angle);
+  c.restore();S.train={id:e.id,name:type.name,phase,view:'complete',direction:'right-to-left',x,y,width,frontIndex,rearIndex,frontLights:true,tailLights:true,illustrative:true};
  }
  function deckPoint(a,e,z,k,h=0,back=0){const offset=Math.max(-35,Math.min(35,(Number(e.slope)||0)*k*4));return point(a,Math.max(a.d-27,z+offset+back),k,h);}
  // Volumes projetés dans le même espace que la route : aucune pile sur les voies.

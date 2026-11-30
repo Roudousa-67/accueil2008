@@ -13,24 +13,36 @@
  if (window.Try750) LIST.forEach(([id, l, d]) => Try750.register(id, l, d, '7.61'));
  const on = id => !window.Try750 || Try750.on(id);
  const driving = () => safe(() => moving(), false);
- const G = { sub: 'home', city: null, blind: { on: false, shown: false, d: 0, p: 0 }, phone: { topic: '', since: 0, until: 0, busy: false, seen: new Set() }, plateArm: false };
+ const blindScores786=store.get('blindScores786',{d:0,p:0});
+ const G = { sub: 'home', city: null, blind: { on: false, shown: false, d: blindScores786.d, p: blindScores786.p }, phone: { topic: '', since: 0, until: 0, busy: false, seen: new Set() }, plateArm: false };
  if (on('games751') && typeof TABS !== 'undefined' && !TABS.some(t => t[0] === 'games')) TABS.push(['games', 'Jeux']);
 
  // ---------- Jeu des plaques ----------
  const found = () => store.get('plates751', {}) || {};
  function togglePlate(code, who) { const f = Object.assign({}, found()); if (f[code] && !who) delete f[code]; else if (!f[code]) f[code] = { t: Date.now(), who: who || 'autoradio' }; store.set('plates751', f); }
+ const fold786=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const plateMatch786=(d,q)=>fold786(d[0]+' '+d[1]+' '+(REGIONS[d[2]]||'')).includes(fold786(q));
+ function filterPlates786(q){
+  G.plateQuery=String(q).slice(0,70);
+  for(const group of document.querySelectorAll('[data-plate-group786]')){
+   let count=0;for(const b of group.querySelectorAll('[data-plate-code786]')){const d=DEPS.find(x=>x[0]===b.dataset.plateCode786),show=d&&plateMatch786(d,G.plateQuery);b.style.display=show?'':'none';if(show)count++;}group.style.display=count?'':'none';
+  }
+  const info=document.querySelector('[data-plate-count786]');if(info)info.textContent=DEPS.filter(d=>plateMatch786(d,G.plateQuery)).length+' départements affichés';
+ }
+ document.addEventListener('input',e=>{if(e.target.matches('[data-plate-query786]'))filterPlates786(e.target.value);});
  function plates(p) {
   const f = found(), n = DEPS.filter(d => f[d[0]]).length, groups = Object.keys(REGIONS);
-  const chip = d => `<button data-act="gp:${d[0]}" title="${esc(d[1])}" style="height:46px;min-width:58px;padding:0 6px;border-radius:10px;font-weight:800;font-size:16px;${f[d[0]] ? `background:${p.acc};color:${p.onAcc || '#fff'}` : `background:${p.card2};color:${p.txt}`}">${d[0]}</button>`;
+  const chip = d => `<button data-plate-code786="${d[0]}" data-act="gp:${d[0]}" title="${esc(d[1])}" style="display:${plateMatch786(d,G.plateQuery)?'':'none'};height:46px;min-width:58px;padding:0 6px;border-radius:10px;font-weight:800;font-size:16px;${f[d[0]] ? `background:${p.acc};color:${p.onAcc || '#fff'}` : `background:${p.card2};color:${p.txt}`}">${d[0]}</button>`;
   return `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="font-size:24px;font-weight:800">${n} / ${DEPS.length} départements trouvés</div><div style="flex:1;min-width:160px;height:12px;border-radius:6px;background:${p.card2};overflow:hidden"><div style="height:100%;width:${Math.round(n / DEPS.length * 100)}%;background:${p.acc}"></div></div>${chipBtn(p, 'gp:reset', G.plateArm ? 'Touche encore pour tout effacer' : 'Recommencer')}</div>
   <div style="font-size:13px;color:${p.mut};margin:6px 0 10px">Repère le numéro sur les plaques des autres voitures et touche-le. Les passagers peuvent jouer sur leur téléphone (onglet « Sur les téléphones »).</div>
-  ${groups.map(g => `<div style="margin-bottom:10px"><div style="font-size:13px;color:${p.mut};margin-bottom:4px">${REGIONS[g]} · ${DEPS.filter(d => d[2] === g && f[d[0]]).length}/${DEPS.filter(d => d[2] === g).length}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${DEPS.filter(d => d[2] === g).map(chip).join('')}</div></div>`).join('')}`;
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><input data-plate-query786 aria-label="Rechercher un département" value="${esc(G.plateQuery||'')}" placeholder="Numéro, département ou région…" style="min-width:0;flex:1;padding:12px;border-radius:12px;background:${p.card2};color:${p.txt};font-size:18px;border:1px solid ${p.line||'#ffffff22'}"><span data-plate-count786 style="color:${p.mut}">${DEPS.filter(d=>plateMatch786(d,G.plateQuery)).length} départements affichés</span></div>
+  ${groups.map(g => `<div data-plate-group786 style="display:${DEPS.some(d=>d[2]===g&&plateMatch786(d,G.plateQuery))?'':'none'};margin-bottom:10px"><div style="font-size:13px;color:${p.mut};margin-bottom:4px">${REGIONS[g]} · ${DEPS.filter(d => d[2] === g && f[d[0]]).length}/${DEPS.filter(d => d[2] === g).length}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${DEPS.filter(d => d[2] === g).map(chip).join('')}</div></div>`).join('')}`;
  }
 
  // ---------- Devine la ville ----------
  function newCity() {
-  const i = Math.floor(Math.random() * CITIES.length), others = CITIES.map((c, k) => k).filter(k => k !== i).sort(() => Math.random() - .5).slice(0, 3);
-  G.city = { i, clue: 1, choices: [i, ...others].sort(() => Math.random() - .5), picked: null, score: G.city ? G.city.score : 0, played: G.city ? G.city.played : 0 };
+  const previous=G.city?.i,pool=CITIES.map((_,i)=>i).filter(i=>i!==previous),i=pool[Math.floor(Math.random()*pool.length)],others=shuffle785(CITIES.map((_,k)=>k).filter(k=>k!==i)).slice(0,3),saved=store.get('cityStats786',{score:0,played:0});
+  G.city={i,clue:1,choices:shuffle785([i,...others]),picked:null,score:G.city?G.city.score:saved.score,played:G.city?G.city.played:saved.played};
  }
  function skyline(seed, w, h, col) {   // silhouette décorative (pas la vraie ville)
   let s = seed * 9301 + 49297, out = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><path fill="${col}" d="M0 ${h}`; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
@@ -41,7 +53,7 @@
   if (!G.city) newCity();
   const c = G.city, C = CITIES[c.i], done = c.picked != null;
   const clues = [C[2], C[3], C[4]].slice(0, c.clue).map((t, k) => `<div style="${box(p, 'padding:12px 14px;font-size:18px')}"><b>Indice ${k + 1} :</b> ${esc(t)}</div>`).join('');
-  return `<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:22px;font-weight:800">Quelle ville ?</div><div style="font-size:16px;color:${p.mut}">Score : <b style="color:${p.txt}">${c.score}</b> · ${c.played} partie${c.played > 1 ? 's' : ''}</div></div>
+  return `<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:22px;font-weight:800">Quelle ville ?</div><div style="font-size:16px;color:${p.mut}">Score sauvegardé : <b style="color:${p.txt}">${c.score}</b> · ${c.played} partie${c.played > 1 ? 's' : ''}</div></div>
   <div style="opacity:.9;margin:8px 0">${skyline(c.i + 7, 600, 70, p.acc + '88')}</div>
   <div style="display:flex;flex-direction:column;gap:8px">${clues}</div>
   ${!done && c.clue < 3 ? `<div style="margin-top:10px">${chipBtn(p, 'gc:clue', 'Un autre indice (−1 point)')}</div>` : ''}
@@ -56,7 +68,7 @@
   const big = (l, v) => `<div style="${box(p, 'padding:14px;text-align:center')}"><div style="font-size:14px;color:${p.mut}">${l}</div><div style="font-size:44px;font-weight:800">${v}</div></div>`;
   return `<div style="font-size:26px;font-weight:800;text-align:center;margin:6px 0 12px">${B.shown && m ? esc(m.title || '?') + '<div style="font-size:18px;font-weight:600;color:' + p.mut + '">' + esc(m.artist || '') + '</div>' : 'Qui chante ça ?'}</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${big('Conducteur', B.d)}${big('Passagers', B.p)}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px">${chipBtn(p, 'gb:show', B.shown ? 'Cacher' : 'Révéler la réponse', true)}${chipBtn(p, 'gb:d', '+1 conducteur')}${chipBtn(p, 'gb:p', '+1 passagers')}${chipBtn(p, 'gb:next', 'Morceau suivant')}${chipBtn(p, 'gb:stop', 'Arrêter')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px">${chipBtn(p, 'gb:show', B.shown ? 'Cacher' : 'Révéler la réponse', true)}${chipBtn(p, 'gb:d', '+1 conducteur')}${chipBtn(p, 'gb:p', '+1 passagers')}${chipBtn(p, 'gb:next', 'Morceau suivant')}${chipBtn(p, 'gb:stop', 'Arrêter')}${chipBtn(p,'gb:reset','Nouvelle partie (0–0)')}</div>
   ${m ? '' : `<div style="text-align:center;color:${p.mut};margin-top:10px">Aucune musique en cours.</div>`}`;
  }
 
@@ -160,11 +172,11 @@
   }
   if (a.startsWith('gsub:')) { const k = a.slice(5); if (k === 'eco') { tab = 'trips'; tripSub = 'eco'; render(); return; } G.sub = k; tab = 'games'; render(); return; }
   if (a.startsWith('gp:')) { if (driving()) { toast('À l’arrêt, ou sur le téléphone des passagers.'); return; } const k = a.slice(3); if (k === 'reset') { if (G.plateArm) { store.set('plates751', {}); G.plateArm = false; } else { G.plateArm = true; setTimeout(() => { G.plateArm = false; }, 4000); } render(); return; } togglePlate(k); render(); return; }
-  if (a.startsWith('gc:')) { if (driving()) { toast('À l’arrêt seulement.'); return; } const c = G.city || (newCity(), G.city); if (a === 'gc:clue' && c.clue < 3 && c.picked == null) c.clue++; else if (a.startsWith('gc:pick:') && c.picked == null) { c.picked = +a.slice(8); c.played++; if (c.picked === c.i) c.score += 4 - c.clue; } else if (a === 'gc:next') newCity(); render(); return; }
-  if (a.startsWith('gb:')) { if(driving()){toast('À l’arrêt seulement.');return;} const B = G.blind, k = a.slice(3); if (k === 'start') { B.on = true; B.shown = false; } else if (k === 'stop') { B.on = false; } else if (k === 'show') B.shown = !B.shown; else if (k === 'd') { B.d++; B.shown = true; } else if (k === 'p') { B.p++; B.shown = true; } else if (k === 'next') { B.shown = false; safe(() => A && A.media('next')); } render(); safe(() => paint()); return; }
+  if (a.startsWith('gc:')) { if (driving()) { toast('À l’arrêt seulement.'); return; } const c = G.city || (newCity(), G.city); if (a === 'gc:clue' && c.clue < 3 && c.picked == null) c.clue++; else if (a.startsWith('gc:pick:') && c.picked == null && c.choices.includes(+a.slice(8))) { c.picked = +a.slice(8); c.played++; if (c.picked === c.i) c.score += 4 - c.clue; store.set('cityStats786',{score:c.score,played:c.played}); } else if (a === 'gc:next') newCity(); render(); return; }
+  if (a.startsWith('gb:')) { if(driving()){toast('À l’arrêt seulement.');return;} const B = G.blind, k = a.slice(3); if (k === 'reset') { B.d=0;B.p=0;B.shown=false;B.on=true; } else if (k === 'start') { B.on = true; B.shown = false; } else if (k === 'stop') { B.on = false; } else if (k === 'show') B.shown = !B.shown; else if (k === 'd') { B.d++; B.shown = true; } else if (k === 'p') { B.p++; B.shown = true; } else if (k === 'next') { B.shown = false; safe(() => A && A.media('next')); } store.set('blindScores786',{d:B.d,p:B.p}); render(); safe(() => paint()); return; }
   if (a === 'gq:clear') { store.set('phoneScores751', {}); render(); return; }
   return act0.apply(this, arguments);
  };
  window.Games751Data = { DEPS, REGIONS, CITIES };
- Object.assign(window.Games751, { G, found, togglePlate, newCity, phonePoll, topic });
+ Object.assign(window.Games751, { G, found, togglePlate, newCity, phonePoll, topic, filterPlates:filterPlates786, plateMatch:plateMatch786 });
 })();

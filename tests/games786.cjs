@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{make}=require('./regression.cjs');
+const common=['perf725-core.js','car3d.js','app.js','v4.js','home5.js','v47.js','v710.js','v711.js','v712.js','v713.js','v718.js','lib/suncalc-1.9.0.js','v719.js','v720.js','v721.js','decor721.js','files721.js','v723.js','v725.js'];
+const extra=[...fs.readFileSync(__dirname+'/../sources_assets/index.html','utf8').matchAll(/<script src="([^"]+)"/g)].map(x=>x[1]).filter(x=>!common.includes(x));
+const t=make({canvas:true,extraScripts:extra}),{run,w}=t,G=w.Games751;
+run("store.set('onboard760',1);curSpeed=()=>({v:0,src:'test'});act('gsub:plates');act('gp:67')");
+const q=w.document.querySelector('[data-plate-query786]');q.value='bas rhin';q.dispatchEvent(new w.Event('input',{bubbles:true}));
+assert.equal(w.document.querySelector('[data-plate-code786="67"]').style.display,'');assert.equal(w.document.querySelector('[data-plate-code786="68"]').style.display,'none');
+G.filterPlates('ile de france');assert.equal(w.document.querySelector('[data-plate-code786="75"]').style.display,'');assert.equal(w.document.querySelector('[data-plate-code786="67"]').style.display,'none');assert(G.found()['67']);G.filterPlates('aucun-departement');assert(w.document.querySelector('[data-plate-count786]').textContent.startsWith('0 '));
+w.act('gsub:city');const first=G.G.city.i;w.act('gc:pick:'+first);assert.equal(run("store.get('cityStats786').score"),3);w.act('gc:pick:'+first);assert.equal(run("store.get('cityStats786').played"),1);w.act('gc:next');assert.notEqual(G.G.city.i,first);G.G.city=null;G.newCity();assert.equal(G.G.city.score,3);assert.equal(G.G.city.played,1);
+w.act('gsub:blind');w.act('gb:start');w.act('gb:d');w.act('gb:p');assert.equal(run("store.get('blindScores786').d"),1);w.act('gb:stop');assert.equal(G.G.blind.d,1);w.act('gb:reset');assert.equal(G.G.blind.d,0);assert.equal(G.G.blind.p,0);assert.equal(run("store.get('blindScores786').d"),0);
+run("curSpeed=()=>({v:50,src:'test'})");w.act('gb:d');assert.equal(G.G.blind.d,0);assert.equal(t.errors.length,0,t.errors.join('\n'));t.dom.window.close();console.log('OK jeux existants 7.86 : recherche des plaques sans perdre la collection, quiz sauvegardé et sans répétition immédiate, scores et remise à zéro du blind test');
