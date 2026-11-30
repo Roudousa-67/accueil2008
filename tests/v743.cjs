@@ -149,13 +149,14 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  run("tab='trips';render();");assert.equal(fronts,1,'Trajets : Waze passé derrière');assert(run('V746.hidden()'));
  run("tab='maint';render();");assert.equal(fronts,1,'pas deux fois');
  const before=t.timers.length;run("tab='home';render();");
+ const fireHome746=()=>{const timer=t.timers.slice(before).filter(x=>x.ms===1100).at(-1);assert(timer,'restauration après fermeture de l’écran noir');timer.fn();};fireHome746();
  assert(!run('V746.hidden()')&&t.timers.length>before,'retour à l’accueil : Waze relancé dans le cadre');
- run("store.set('hideNav746',false);tab='trips';render();");assert.equal(fronts,1,'désactivable');run("store.set('hideNav746',true);tab='home';render();");
- run("gbKey='';tab='trips';render();");assert.equal(fronts,2,'Waze ouvert avant le redémarrage de l’appli : caché quand même');run("tab='home';render();");
+ run("store.set('hideNav746',false);tab='trips';render();");assert.equal(fronts,1,'désactivable');run("store.set('hideNav746',true);tab='home';render();");fireHome746();
+ run("gbKey='';tab='trips';render();");assert.equal(fronts,2,'Waze ouvert avant le redémarrage de l’appli : caché quand même');run("tab='home';render();");fireHome746();
  assert.equal(nav0,0,'appli compagnon utilisée en premier');
  // Sans l'appli compagnon : ancienne méthode + conseil d'installation, une fois par jour.
  w.Display743Native.hideViaCompanion=()=>'{"ok":false,"erreur":"appli compagnon absente"}';
- run("store.set('companionHint749',0);tab='trips';render();");assert.equal(nav0,1,'repli sans compagnon');run("tab='home';render();");
+ run("store.set('companionHint749',0);tab='trips';render();");assert.equal(nav0,1,'repli sans compagnon');run("tab='home';render();");fireHome746();
  // Réglage : état et installation.
  w.Display743Native.hasCompanion=()=>false;const urls=[];w.Android.openUrl=u=>urls.push(u);
  run("openSet('GPS et navigation','Cacher Waze hors de l’accueil');render();");

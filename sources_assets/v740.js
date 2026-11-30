@@ -316,37 +316,53 @@
   window.dzPill = function (z) { if (z && z.kind === 'zone' && store.get('dz744Hud', true) !== false && document.querySelector('#screen canvas[data-road]')) return ''; return dzPill0.apply(this, arguments); };
  }
  window.V743 = { germany };
- // 7.46 : Waze reste par-dessus les autres pages de l'appli (Trajets, Entretien, Réglages…) parce que
- // c'est une fenêtre à part posée sur le cadre de l'accueil. En quittant l'accueil, l'appli se remet au
- // premier plan (Waze passe derrière, vu sur la vidéo du 25/11) ; au retour, Waze reprend son cadre.
- let lastTab746 = typeof tab !== 'undefined' ? tab : 'home', hidden746 = false;
- const render746 = window.render;
- window.render = function () {
-  const out = render746.apply(this, arguments);
-  try {
-   if (tab !== lastTab746) {
-    const was = lastTab746, n = window.Display743Native; lastTab746 = tab;
-    // 7.48 : Waze peut être resté ouvert dans le cadre d'une session précédente (appli redémarrée après une
-    // mise à jour) : on ne demande plus que l'appli l'ait ouvert elle-même, seulement le mode « cadre ».
-    const framed = typeof gbMode !== 'function' || gbMode() === 'cadre';
-    if (was === 'home' && tab !== 'home' && framed && n && (typeof n.hideNav === 'function' || typeof n.front === 'function') && store.get('hideNav746', true) !== false) {
-     // 7.49 : d'abord l'appli compagnon (seule méthode que le système du fabricant prend en compte).
-     let r = typeof n.hideViaCompanion === 'function' ? n.hideViaCompanion() : '{"ok":false}';
-     if (!/"ok":true/.test(r)) {
-      r += ' ; ' + (typeof n.hideNav === 'function' ? n.hideNav() : n.front());
-      if (!store.get('companionHint749', 0) || Date.now() - store.get('companionHint749', 0) > 86400000) { store.set('companionHint749', Date.now()); if (typeof toast === 'function') toast('Pour cacher Waze ici, installe l’appli compagnon : GPS et navigation → Cacher Waze hors de l’accueil.'); }
-     }
-     hidden746 = true; if (typeof dlogAdd === 'function') dlogAdd('cadre', 'page ' + tab + ' : Waze caché (' + r + ')');
-    } else if (tab === 'home' && hidden746) {
-     hidden746 = false;
-     if (typeof gbLaunch === 'function') setTimeout(() => { if (tab === 'home') gbLaunch(true, 'retour sur l’accueil'); }, 350);
-    }
-   }
-  } catch (e) { /* jamais bloquant */ }
-  return out;
- };
- window.V746 = { hidden: () => hidden746 };
- // 7.49 : réglage et installation de l'appli compagnon.
+ // Masquage de la fenêtre GPS lors des pages et menus qui recouvrent l'accueil.
+ let hidden746=false,maskAt782=0,maskRetry782=0,maskGeneration782=0,restoreTimer782=0,maskError782='';
+ function maskReason782(){
+  if(tab!=='home')return 'page '+tab;
+  if(typeof editing!=='undefined'&&editing)return 'personnalisation';
+  if(typeof gbMenu!=='undefined'&&gbMenu)return 'choix du GPS';
+  if(document.querySelector('#settings.on,#drawer.on'))return 'menu';
+  if(window.Visits772?.S.dialog)return 'fiche de visite';
+  if(document.querySelector('[data-transfer738],[data-display743]'))return 'fenêtre';
+  return '';
+ }
+ function maskWasFramed782(){
+  const mode=typeof gbMode==='function'?gbMode():'';if(mode==='plein')return false;
+  return mode==='cadre'||typeof gbLive!=='undefined'&&gbLive||typeof gbKey!=='undefined'&&!!gbKey||!!store.get('gbLastRect',null)?.pk;
+ }
+ function maskOK782(value){try{const j=typeof value==='string'?JSON.parse(value):value;return j?.ok===true;}catch(e){return false;}}
+ function syncMask782(){
+  if(typeof document==='undefined'||!document||document.hidden)return;
+  const reason=maskReason782();
+  if(reason){
+   if(restoreTimer782){clearTimeout(restoreTimer782);restoreTimer782=0;maskGeneration782++;}
+   if(hidden746||store.get('hideNav746',true)===false||!maskWasFramed782()||Date.now()<maskRetry782)return;
+   const n=window.Display743Native;if(!n)return;maskRetry782=Date.now()+1500;
+   let result='';try{if(typeof n.hideViaCompanion==='function')result=n.hideViaCompanion();}catch(e){result='';}
+   if(!maskOK782(result))try{result=typeof n.hideNav==='function'?n.hideNav():typeof n.front==='function'?n.front():'';}catch(e){result='';}
+   if(!maskOK782(result)){maskError782='Masquage GPS non confirmé';return;}
+   hidden746=true;maskAt782=Date.now();maskRetry782=0;maskError782='';maskGeneration782++;
+   try{window.GpsDock?.gpsVisible(false);}catch(e){}
+   if(typeof dlogAdd==='function')dlogAdd('cadre','GPS masqué : '+reason);
+   return;
+  }
+  if(!hidden746||restoreTimer782)return;
+  const generation=maskGeneration782,delay=Math.max(350,1100-(Date.now()-maskAt782));
+  restoreTimer782=setTimeout(()=>{
+   restoreTimer782=0;if(generation!==maskGeneration782||document.hidden||maskReason782())return;
+   hidden746=false;maskGeneration782++;
+   if(typeof gbLaunch==='function')gbLaunch(true,'retour sur l’accueil');
+  },delay);
+ }
+ const render746=window.render;window.render=function(){const out=render746.apply(this,arguments);syncMask782();return out;};
+ window.V746={hidden:()=>hidden746,sync:syncMask782,reason:maskReason782,error:()=>maskError782};
+ // Les anciens menus changent leur classe sans changer tab ni redessiner l'écran.
+ if(typeof MutationObserver==='function'){
+  const observer=new MutationObserver(syncMask782);
+  for(const id of ['settings','drawer']){const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class']});}
+ }
+ displayEvery725(syncMask782,1000);
  const COMPANION_APK = 'https://github.com/Roudousa-67/accueil2008/releases/download/compagnon-1/Accueil2008Masque.apk';
  function settingsCompanion(p) {
   const n = window.Display743Native, has = !!(n && typeof n.hasCompanion === 'function' && n.hasCompanion()), on = store.get('hideNav746', true) !== false;

@@ -85,9 +85,11 @@ if(!store.get('appsCompactInit720_'+profIdx(),false)){Compact720.apply(Compact72
 window.Update720={pending:null,shown:'',
  valid(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.startsWith('/'+store.get('updRepo','Roudousa-67/accueil2008')+'/releases/download/')&&u.pathname.toLowerCase().endsWith('.apk');}catch(e){return false;}},
  show(){if(!updInfo||verNum(updInfo.version)<=verNum(APP_VERSION))return;this.pending=updInfo;render();},
+ offer(manual=false){if(!updInfo||verNum(updInfo.version)<=verNum(APP_VERSION))return false;if(moving()){if(manual)this.deferred=true;return false;}if(!manual&&(this.shown===updInfo.version||tab!=='home'||document.querySelector('#settings.on,#drawer.on')))return false;this.shown=updInfo.version;this.deferred=false;this.show();return true;},
  markup(p){if(!this.pending)return '';return `<div data-update720 style="position:absolute;inset:0;z-index:4000;background:#000a;display:flex;align-items:center;justify-content:center"><div style="max-width:620px;padding:24px;border-radius:20px;background:${hex7(p.card)};color:${p.txt}"><b style="font-size:23px">Mise à jour ${esc(this.pending.version)} disponible</b><div style="white-space:pre-wrap;margin:16px 0;font-size:15px;max-height:200px;overflow:auto">${esc(this.pending.notes||'Une nouvelle version est prête. Tes réglages seront sauvegardés avant de télécharger.')}</div><div style="display:flex;gap:10px">${chipBtn(p,'update720:later','Plus tard')}${chipBtn(p,'update720:download','Télécharger après sauvegarde',true)}</div></div></div>`;}
 };
-{const old=checkUpdate;checkUpdate=async function(manual){await old.apply(this,arguments);if(updInfo&&verNum(updInfo.version)>verNum(APP_VERSION)&&Update720.shown!==updInfo.version){Update720.shown=updInfo.version;if(!moving())Update720.show();}};}
+{const old=checkUpdate;checkUpdate=async function(manual){await old.apply(this,arguments);Update720.offer(!!manual);};}
+displayEvery725(()=>{if(!document.hidden&&(store.get('updAuto',true)!==false||Update720.deferred))Update720.offer();},2000);
 {const old=render;window.render=function(){const r=old.apply(this,arguments);const html=Update720.markup(curP||palette());if(html)$('screen').insertAdjacentHTML('beforeend',html);return r;};}
 {const old=window.act;window.act=function(a,long){
  if(a==='search720:voice'){Settings720.voice();return;}
