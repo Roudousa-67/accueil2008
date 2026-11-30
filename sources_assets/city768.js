@@ -168,19 +168,19 @@
  }
  function project(m,api){
   if(!valid())return null;const h=heading();if(h===null)return null;
-  const d=distance(loc,m);if(d<60||d>6000)return null;
+  const d=distance(loc,m);if(d<60||d>30000)return null;
   const rel=((bearing(loc,m)-h+540)%360)-180;if(Math.abs(rel)>50)return null;
   // Le point de fuite du moteur est à 46 % de la largeur, comme la chaussée.
-  const x=api.W*.46+Math.tan(rel*Math.PI/180)*api.W*.48,base=api.HZ+18,height=Math.min(base-api.TOP-8,Math.max(30,(m.visualHeight||m.height||60)*900/(d+500)));
+  const x=api.W*.46+Math.tan(rel*Math.PI/180)*api.W*.48,base=api.HZ+Math.min(10,2+5000/(d+1000)),height=Math.min(100,base-api.TOP-8,(m.visualHeight||m.height||60)*850/(d+1200));if(height<2.5)return null;
   const r=RECT[m.asset||'monuments']&&RECT[m.asset||'monuments'][m.index],aspect=r?r[2]/r[3]:m.aspect||.8;
   const adjusted=Math.min(height,api.W*.36/aspect),width=adjusted*aspect;
   return {x,base,height:adjusted,width,d,rel};
  }
  function horizon(api){
-  state.drawn=[];if(!on()||store.get('on_monu766',true)===false||!['ville','village','autoroute'].includes(api.scene))return;
+  state.drawn=[];if(!on()||store.get('on_monu766',true)===false||store.get('visitHorizon774',true)===false||!['ville','village','campagne','autoroute'].includes(api.scene))return;
   for(const m of LANDMARKS){const asset=m.asset||'monuments';if(!A[asset]||!A[asset].ready)continue;const p=project(m,api);if(!p)continue;
-   const fog=window.Weather738&&Weather738.info().fog||0,alpha=Math.max(.16,.94-fog*.6-p.d/14000);
-   if(stamp(api,asset,m.index,p.x,p.base,p.height,false,alpha))state.drawn.push({id:m.id,...p});
+   const fog=window.Weather738&&Weather738.info().fog||0,alpha=Math.max(.18,Math.min(.94,.98-p.d/35000)-fog*.6);
+   if(stamp(api,asset,m.index,p.x,p.base,p.height,false,alpha))state.drawn.push({id:m.id,name:m.name,alpha,...p});
   }
  }
  function represents(m){return on()&&LANDMARKS.some(x=>A[x.asset||'monuments'].ready&&(x.id===m.wikidata||distance(x,m)<120));}

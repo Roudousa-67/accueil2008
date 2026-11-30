@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.81';
+const APP_VERSION = '7.82';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.82','Novembre 2026',['Monuments : petites silhouettes au loin sans étiquette, fiche seulement à proximité','Masque Waze rétabli pour les réglages et menus, retour différé sur l’accueil','Proposition de mise à jour reprise à l’arrêt après un contrôle en roulant']],
  ['7.81','Novembre 2026',['TomTom prêt au premier démarrage avec la clé préconfigurée','Clé personnelle conservée lors des mises à jour, effacement volontaire respecté et restauration en un bouton']],
  ['7.80','Novembre 2026',['Villes : hauteurs variées et tours, commerces avec parkings, cinéma, mairie et accès de métro','Tramway ou métro animé au loin, désactivable ; décors et transports illustratifs']],
  ['7.79','Novembre 2026',['Décors régionaux, immeubles, maisons et monuments : catalogue européen partagé selon le lieu','Ponts et tunnels cartographiés, trains animés avec vues avant et arrière, éclairages et balises bleues illustrés','Carte des visites affichée seulement à proximité : choix 1 ou 2 km, ou masquée. Trafic TomTom existant avec clé personnelle']],
