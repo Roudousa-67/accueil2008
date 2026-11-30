@@ -1,6 +1,6 @@
 {
-  "version": "7.84",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.84/Accueil2008GT_v7.84.apk",
-  "sha256": "421dd8f8a11a8cc797268698a805341b0b8685b788edc430c0404ca605f3805d",
-  "notes": "Ponts en volumes : piles et chevêtres hors des voies, tablier épais, sous-face ombrée, garde-corps et treillis métalliques. Perspective et passage sous le pont contrôlés. Masque Waze de la 7.83 et préférences conservés."
+  "version": "7.85",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.85/Accueil2008GT_v7.85.apk",
+  "sha256": "3cf3d365e682e664daa0a8885b5cb490e6713560cfca2f17a8a37fb8938d675b",
+  "notes": "Ponts raccordés aux remblais à gauche et à droite. Route ou rails continus, ballast et traverses, trains conservés. Premiers jeux de plateau : Memory des transports (4/6/8 paires et record) et Morpion à deux joueurs avec scores. Hors ligne, en pause pendant la conduite. Masque Waze et préférences conservés."
 }
