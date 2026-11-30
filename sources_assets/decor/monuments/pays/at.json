@@ -1,0 +1,10 @@
+{
+  "country": "at",
+  "name": "Autriche",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "at/vienne/catalogue.json"
+  ],
+  "completeInventory": false
+}

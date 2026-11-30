@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Berlin",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q82425",
+      "name": "Porte de Brandebourg",
+      "city": "Berlin",
+      "cc": "de",
+      "lat": 52.5163889,
+      "lon": 13.3777778,
+      "visualHeight": 70,
+      "kind": "palace",
+      "index": 0,
+      "source": "https://www.wikidata.org/wiki/Q82425",
+      "asset": "landmarksde770",
+      "file": "decor/landmarks-de770.webp",
+      "rect": [
+        0,
+        138,
+        510,
+        412
+      ],
+      "wikidata": "Q82425"
+    }
+  ]
+}

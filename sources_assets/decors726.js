@@ -1685,12 +1685,20 @@ function weatherFront738(cv,main){
 // Neige au sol : prés, champs et bas-côtés blanchis avant la chaussée et les objets
 // (la route, les voitures, les maisons et les arbres gardent leurs couleurs).
 function snowGround738(){
- const w=wxInfo738();if(!w.snow&&season740!=='hiver')return;
+ const w=wxInfo738();if(!w.snow)return;
  const a=w.snow?.58+.3*w.snow:.64,col=night?'170,182,200':'241,245,250';
  const g=c.createLinearGradient(0,HZ,0,BOT);g.addColorStop(0,`rgba(${col},${(a*.55).toFixed(2)})`);g.addColorStop(.22,`rgba(${col},${a.toFixed(2)})`);g.addColorStop(1,`rgba(${col},${Math.min(.93,a+.08).toFixed(2)})`);
  rect(0,HZ-1,W,BOT-HZ+1,g);
 }
 window.Weather738={info:wxInfo738,sun:sunState738,storm:()=>storm738};
+function tunnel778(cv,main,speed){
+ if(!window.Structures778||!Infrastructure778.current().tunnel?.inside)return false;
+ const api=api766();if(!Structures778.tunnelBase(api))return false;const previousNight=night;night=true;
+ if(scene==='autoroute'){for(const o of mtrafficItems().sort((a,b)=>b.z-a.z))o.draw();}else{for(const zr of [110,260]){const q=depthQ(zr);oncoming(q,-.5,Math.floor(zr));}cityTraffic();}
+ Structures778.tunnelFixtures(api);night=previousNight;
+ if(main){if(scene==='autoroute'){const depth=(TOP+.92*(BOT-TOP)-HZ)/(BOT-HZ),left=mq(depth,.555),right=mq(depth,1.08);RoadCar731.place(cv,(left.x+right.x)/(2*W),(left.y-TOP)/(BOT-TOP),(right.x-left.x)/W);}else{const left=P(.92,0),right=P(.92,1);RoadCar731.place(cv,(left.x+right.x)/(2*W),(left.y-TOP)/(BOT-TOP),(right.x-left.x)/W);}}
+ c.setTransform(1,0,0,1,0,0);return true;
+}
 function renderLive(cv,T,metres,speed){metres=Number.isFinite(metres)?Math.max(0,metres):0;roadTravel=metres;
  const currentScene=roadScene(),span=(LOOP736[currentScene]??400)+(LEAD736[currentScene]??0),m=loopMetres(metres,currentScene);
  paintLive(cv,T,m,speed,currentScene,true);
@@ -1713,7 +1721,7 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  if(cv.width!==Math.round(width*ratio)||cv.height!==Math.round(height*ratio)){cv.width=Math.round(width*ratio);cv.height=Math.round(height*ratio)}
  }
  c=cv.getContext('2d');if(!c)return;if(!c.roundRect)c.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this};c.setTransform(cv.width/W,0,0,cv.height/(BOT-TOP),0,-TOP*cv.height/(BOT-TOP));
- t=T;travelled=metres;scene=currentScene;ruralSeason=productionSeason730();season740=ruralSeason;const kind=roadKind();night=!!kind.night;snowNow738=kind.wx==='neige'||season740==='hiver';
+ t=T;travelled=metres;scene=currentScene;ruralSeason=productionSeason730();season740=ruralSeason;const kind=roadKind();night=!!kind.night;snowNow738=kind.wx==='neige';
  const sky=window.RoadSky719&&RoadSky719.current();dusk=!night&&duskNow738(sky);
  const fresh=window.Road723&&Road723.fresh()&&Road723.match&&Date.now()-Road723.at<60000;
  const tags=fresh?Road723.match.tags:{};liveLimit=fresh&&Number.isFinite(limit)&&limit>0&&parseMax(tags.maxspeed)===limit?limit:0;
@@ -1721,16 +1729,18 @@ function paintLive(cv,T,metres,speed,currentScene,main){
  const locality=fresh&&['ville','village'].includes(scene)?Place710.here(.2):null;
  panelName=locality?locality.name.toLocaleUpperCase('fr'):'';
  roadRef=fresh?String(tags.ref||'').slice(0,12):'';euroRef=fresh?String(tags['int_ref']||'').slice(0,12):'';
+ if(tunnel778(cv,main,speed))return;
  const g=skyFill738('#78b2d3','#c7dce4',night?'#091526':dusk?'#747493':'#78b2d3',night?'#283e57':dusk?'#e4b38f':'#c7dce4');rect(0,TOP,W,HZ-TOP,g);sky738();rect(0,HZ,W,BOT-HZ,night?'#253d32':'#72965d');
  if(scene==='ville')rect(0,HZ,W,BOT-HZ,night?'#38464d':'#a7afa5');countrysideBackdrop();villageBackdrop();villageLandscape();villageLanes();villageRemoteHousing();cityBackdrop();horizon766();if(scene==='campagne'||scene==='autoroute')landFields();ruralLandscapeAccents();ruralFarmWorld();ruralArrival();forestGround();forestLeafFloor();snowGround738();seasonGround();drawRoad();trafficLines772();seasonRoadside();ruralWildEdges();villageWetRoad();restArea();if(scene==='foret')improvedForestWorld();
  const objects=[],gap=scene==='ville'?57:scene==='village'?(ext766.village&&window.Village774&&Village774.active()?32:58):90,d=distance();
  for(let n=Math.floor((d-40)/gap);n<Math.floor((d-40)/gap)+12;n++)for(const sg of [-1,1]){const z=60+n*gap+(sg<0?gap*.48:0)-d;if(z< -30||z>480)continue;objects.push({q:depthQ(z),id:n+18+(sg<0?3:0),sg})}
- water766();c.save();clipBank766();objects.sort((a,b)=>a.q-b.q);for(const o of objects)scenery(o.q,o.id,o.sg);cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();c.restore();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
+ objects.push(...worldObjects766().map(o=>({...o,q:worldQ(o.z)})));
+ water766();c.save();clipBank766();neighborhood766();objects.sort((a,b)=>a.q-b.q);for(const o of objects){if(o.draw){c.restore();o.draw();c.save();clipBank766();}else scenery(o.q,o.id,o.sg);}cityWorld();villagePavement();villageLivingDetails();villageSmallLife();neighbourhoodDetails();frontageDetails();c.restore();cityTraffic();trafficSignals6();barriers();sameWayTraffic();worldSigns();drawExt766();townExit740(scene,main);gantry();if(scene!=='foret')forestAccents();
  const west=P(.92,0),east=P(.92,1);
  if(main)RoadCar731.place(cv,(west.x+east.x)/(2*W),(west.y-TOP)/(BOT-TOP),(east.x-west.x)/W);
  if((night||dusk)&&scene!=='campagne'&&scene!=='foret'){const x=P(.9,scene==='autoroute'?.815:.5).x;c.save();c.translate(x,285);c.scale(1,.42);light(0,0,100,'#fff1bb35');c.restore()}
  ruralLightPass();ruralWetAtmosphere();forestFinish();forestAir();villageRain();
- seasonAir();weatherFront738(cv,main);if(main)dangerHUD744();townHUD741(cv);if(main)hudFlag744();
+ seasonAir();weatherFront738(cv,main);if(main)dangerHUD744();townHUD741(cv);if(main)hudFlag744();overlay766();
  c.setTransform(1,0,0,1,0,0);
 }
 const ruralTreeBase=tree;
@@ -2099,6 +2109,7 @@ function forestFinish(){
 }
 
 function forestOrganicTree(x,y,s,id){
+ if(window.Forest777&&Forest777.draw({x,y,s,id,...api766()}))return;
  if(season740==='hiver'&&mod(id,5)!==0){seasonBareTree(x,y,s,id);return;}
  const kind=mod(id,5),lean=(rnd(id+88)-.5)*s*.10;
  const sway=Math.sin(t*.65+id)*s*.006;
@@ -2388,9 +2399,12 @@ function gantryMode738(z){
 // fait apparaître un portique 600 m devant : on le passe quand la sortie est vraiment à cette distance.
 const ev739={signs:[],done:new Set(),log:[]};
 // 7.66 : panneaux et silhouettes ajoutés par d'autres modules (limitation, département, monuments, trafic).
-const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null,trafficLines:null,village:null};
-const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,mp,mq,P,worldQ,depthQ,blockPoint,fieldPoint,person,busStop,lamp,bench,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
+const ext766={draw:{},horizon:[],density:()=>1,building:null,frontage:null,frontageSpacing:null,backdrop:null,tree:null,water:null,clipBank:null,trafficLines:null,village:null,neighborhood:null,worldObjects:null,overlay:null};
+const api766=()=>({c,W,H,TOP,HZ,BOT,t,night,dusk,scene,season:season740,weather:wxInfo738(),wx:roadKind(),mp,mq,P,worldQ,depthQ,blockPoint,fieldPoint,person,busStop,lamp,bench,roadTravel,d:distance(),town:scene!=='autoroute',rect,line,poly,ellipse,sign,fit:fitText738,hud:hudBox741});
 function water766(){if(ext766.water)try{ext766.water(api766());}catch(e){}}
+function worldObjects766(){if(!ext766.worldObjects)return [];try{return ext766.worldObjects(api766()).filter(o=>Number.isFinite(o.z)&&typeof o.draw==='function');}catch(e){return [];}}
+function overlay766(){if(ext766.overlay)try{ext766.overlay(api766());}catch(e){}}
+function neighborhood766(){if(ext766.neighborhood)try{ext766.neighborhood(api766());}catch(e){}}
 function clipBank766(){if(ext766.clipBank)try{ext766.clipBank(api766());}catch(e){}}
 // Hors autoroute : les panneaux ajoutés sont dessinés à leur distance, au bord de la route.
 function drawExt766(){const d=distance();for(const g of ev739.signs){if(!g.ext)continue;const zr=g.S-roadTravel;if(zr<-28||zr>480)continue;const f=ext766.draw[g.kind];if(f){try{f(d+zr,g.data,api766());}catch(e){}}}}
@@ -2401,7 +2415,7 @@ window.Decor766={
  density(fn){ext766.density=fn;},
  building(fn){ext766.building=fn;},frontage(fn,spacing){ext766.frontage=fn;ext766.frontageSpacing=spacing;},backdrop(fn){ext766.backdrop=fn;},
  tree(fn){ext766.tree=fn;},
- village(fn){ext766.village=fn;},
+ village(fn){ext766.village=fn;},neighborhood(fn){ext766.neighborhood=fn;},worldObjects(fn){ext766.worldObjects=fn;},overlay(fn){ext766.overlay=fn;},
  trafficLines(fn){ext766.trafficLines=fn;},
  water(draw,clip){ext766.water=draw;ext766.clipBank=clip;},
  get scene(){return scene;},get night(){return night;},
@@ -2648,6 +2662,7 @@ function mexit(){
  mpoly([[810,3.0],[855,2.3],[900,1.50],[950,1.08],[985,1.04],[985,1.19],[950,1.31],[900,1.75],[855,2.58],[810,3.3]],night?'#33464a':'#7c877d');
 }
 function mbridge(z=680){
+ if(window.Infrastructure778)return;
  if(!mvisible(z))return;const q=worldQ(z),a=mp(z,-1.8,169),b=mp(z,2.2,169),base=mp(z,-1.8,143);
  for(const k of [-1.48,1.52]){const p=mp(z,k),h=mp(z,k,153);rect(h.x-8*q,h.y,16*q,p.y-h.y,night?'#6a7c70':'#a9b09c');}
  poly([[a.x,a.y],[b.x,b.y],[b.x,b.y+21*q],[a.x,base.y]],night?'#7c8b7d':'#c0c4b0');
@@ -2656,6 +2671,7 @@ function mbridge(z=680){
  mpatch(z-8,z+13,-1.10,1.10,'#243d2d38');
 }
 function munderpass(){
+ if(window.Infrastructure778)return;
  const z=1030;if(!mvisible(z))return;
  for(const sg of [-1,1]){
   mpatch(z-30,z+28,sg*1.45,sg*3.4,night?'#3a4b39':'#7d9868');
@@ -2704,14 +2720,15 @@ function motorwayDraw(cv,T,metres,speed,main=true){
  }
  c=cv.getContext('2d');if(!c)return;
  c.setTransform(cv.width/W,0,0,cv.height/(BOT-TOP),0,-TOP*cv.height/(BOT-TOP));
- t=T;travelled=metres;scene='autoroute';season740=ruralSeason=productionSeason730();night=!!roadKind().night;snowNow738=roadKind().wx==='neige'||season740==='hiver';dusk=!night&&duskNow738(window.RoadSky719&&RoadSky719.current());
+ t=T;travelled=metres;scene='autoroute';season740=ruralSeason=productionSeason730();night=!!roadKind().night;snowNow738=roadKind().wx==='neige';dusk=!night&&duskNow738(window.RoadSky719&&RoadSky719.current());
+ if(tunnel778(cv,main,speed))return;
  const sky=skyFill738('#8ab8c9','#d2dfcf',night?'#102132':dusk?'#9096a2':'#8ab8c9',night?'#2c423e':dusk?'#d1baa0':'#d2dfcf');rect(0,TOP,W,HZ-TOP,sky);sky738();rect(0,HZ,W,BOT-HZ,night?'#314b36':'#849d68');
  mbackdrop();horizon766();mfields();snowGround738();seasonGround();mroad();trafficLines772();seasonRoadside();mrestArea();mexit();munderpass();
- const items=[...msceneryItems(),...mtrafficItems()];for(const o of items.sort((a,b)=>b.z-a.z)){c.save();c.globalAlpha=Math.min(1,Math.max(0,(750-(o.z-distance()))/160));o.draw();c.restore();}
- water766();syncSigns739(main);mbarriers();mbridge();mgantry();mgantry(930);drawSyncSigns739();
+ const items=[...msceneryItems(),...mtrafficItems(),...worldObjects766()];for(const o of items.sort((a,b)=>b.z-a.z)){c.save();c.globalAlpha=Math.min(1,Math.max(0,(750-(o.z-distance()))/160));o.draw();c.restore();}
+ water766();c.save();clipBank766();neighborhood766();c.restore();syncSigns739(main);mbarriers();mbridge();mgantry();mgantry(930);drawSyncSigns739();
  // Illustrative speed limit, separate from the destinations.
  const speedLimit=productionLimit730();if(speedLimit&&mvisible(35)){const p=mp(35,1.38);sign(p.x,p.y,125*worldQ(35),speedLimit,false);}
- matmosphere();seasonAir();weatherFront738(cv,main);if(!smallSign739()&&!(main&&dangerHUD744())&&!distHUD744())stationHUD741(speed);townHUD741(cv);if(main)hudFlag744();
+ matmosphere();seasonAir();weatherFront738(cv,main);if(!smallSign739()&&!(main&&dangerHUD744())&&!distHUD744())stationHUD741(speed);townHUD741(cv);if(main)hudFlag744();overlay766();
  const depth=(TOP+.92*(BOT-TOP)-HZ)/(BOT-HZ), left=mq(depth,.555), right=mq(depth,1.08);
  if(main)RoadCar731.place(cv,(left.x+right.x)/(2*W),(left.y-TOP)/(BOT-TOP),(right.x-left.x)/W);
  c.setTransform(1,0,0,1,0,0);

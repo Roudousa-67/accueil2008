@@ -1,0 +1,30 @@
+{
+  "country": "nl",
+  "city": "Amsterdam",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q190804",
+      "wikidata": "Q190804",
+      "name": "Rijksmuseum",
+      "city": "Amsterdam",
+      "cc": "nl",
+      "lat": 52.3598431,
+      "lon": 4.8850395,
+      "kind": "museum",
+      "index": 8,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/way/29989787",
+      "primarySource": "https://www.rijksmuseum.nl/en/visit/inside-the-museum/the-building",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        1044,
+        714,
+        470,
+        289
+      ]
+    }
+  ]
+}

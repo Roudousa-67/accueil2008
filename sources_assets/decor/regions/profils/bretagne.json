@@ -1,0 +1,17 @@
+{
+  "id": "bretagne",
+  "label": "Bretagne · granit et ardoise",
+  "family": "stone",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://bretagne-environnement.fr/article/relief-hydrographie-vegetation-bati-paysages-bretagne",
+  "shape": {},
+  "house": {
+    "asset": "regionsWest777",
+    "index": 0
+  },
+  "material": {
+    "roof": "#5d6c7b",
+    "dark": "#5d6c7b"
+  }
+}

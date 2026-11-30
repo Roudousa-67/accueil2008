@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{make}=require('./regression.cjs');
+const extra=eval(fs.readFileSync(__dirname+'/infrastructure778.cjs','utf8').match(/const extra=eval([\s\S]+?)const t=make/)[0].replace(/const t=make$/,'')+'\nextra;');extra.push('urban778.js','structures778.js','discovery779.js');
+const t=make({canvas:true,extraScripts:extra}),{w,run}=t,V=w.Visits772,D=w.Discovery779;
+run("loc={lat:48.5,lon:7.5,ts:Date.now(),acc:5,brg:0};geo47={cc:'de',at:Date.now(),pos:{lat:loc.lat,lon:loc.lon}};geoA={city:'Ville de test',cp:'00000',reg:'Grand Est'};tab='home';getJSON=async()=>({elements:[]});");
+const p=(id,km)=>({id:'node/'+id,name:'Lieu '+id,city:'Ville de test',lat:48.5+km/111.195,lon:7.5});V.S.key=V.context().key;V.S.items=[p(1,.5),p(2,1.5),p(3,2.5)];V.S.at=w.Date.now();
+assert.equal(V.list().length,3);assert.equal(D.radius(),2);assert.equal(V.suggestions().length,2);V.S.index=0;V.sync();assert(w.document.querySelector('.visits772'));assert(w.document.querySelector('.visits772 small').textContent.includes('500 m'));
+run("act('visits779:radius:1')");assert.equal(V.suggestions().length,1);V.S.items=[p(2,1.5)];V.sync();assert.equal(w.document.querySelector('.visits772'),null,'hors rayon : aucune carte ni invitation vide');
+run("act('visits779:radius:2')");assert(w.document.querySelector('.visits772'));run("act('visits779:toggle')");assert.equal(w.document.querySelector('.visits772'),null,'masquage persistant');assert.equal(V.list().length,1,'catalogue complet conservé');V.open();assert(V.S.dialog,'catalogue accessible quand la carte est masquée');V.close();run("act('visits779:toggle')");assert(w.document.querySelector('.visits772'));run('loc.ts=Date.now()-20000');V.sync();assert.equal(w.document.querySelector('.visits772'),null,'pas de carte sur une ancienne position');
+assert.equal(t.errors.length,0,t.errors.join('\n'));t.dom.window.close();console.log('OK proximité 7.79 : 1/2 km, distance affichée, carte absente hors rayon, désactivation et catalogue conservé');

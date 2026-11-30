@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+'use strict';
+// Export des seuls repères réellement intégrés ; aucune liste mondiale fictive.
+const fs=require('fs'),path=require('path'),vm=require('vm'),root=path.resolve(__dirname,'..'),assets=path.join(root,'sources_assets'),D=JSON.parse(fs.readFileSync(path.join(assets,'decor/regions/catalogue.json'),'utf8'));
+const europe=JSON.parse(fs.readFileSync(path.join(assets,'decor/monuments/europe777.json'),'utf8')),rects=JSON.parse(fs.readFileSync(path.join(assets,'decor/monuments/atlas-europe777.json'),'utf8'));
+fs.writeFileSync(path.join(assets,'landmarks777.js'),'/* Généré par outils/indexer_monuments777.cjs : repères européens illustrés, coordonnées OSM. */\nCity768.registerAtlas("landmarksEurope777","monuments/europe777.webp",'+JSON.stringify(rects)+','+JSON.stringify(europe)+');\n');
+const C={LANDMARKS:[{id:'Q243',name:'Tour Eiffel',lat:48.858296,lon:2.294479,height:330,index:0,asset:'monuments'},{id:'Q745460',name:'Cathédrale de Strasbourg',lat:48.581889,lon:7.751111,height:142,index:1,asset:'monuments'}],registerAtlas(name,file,rects,models){for(const m of models)this.LANDMARKS.push({...m,asset:name,file:'decor/'+file,rect:rects[m.index]});}};
+const ctx={City768:C,window:{}};for(const file of ['landmarks770.js','local776.js','landmarks777.js'])vm.runInNewContext(fs.readFileSync(path.join(assets,file),'utf8'),ctx,{timeout:1000});
+const records=C.LANDMARKS.map(m=>({...m,wikidata:/^Q\d+$/.test(m.id)?m.id:m.wikidata||''}));for(const m of ctx.window.LocalMemo776.CATALOG){const old=records.find(x=>x.id===m.id||m.wikidata&&x.wikidata===m.wikidata);if(old)Object.assign(old,m);else records.push({...m});}
+function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+const folder=path.join(assets,'decor/monuments'),cities=[];
+for(const cc of Object.keys(D.countries)){const groups=new Map();for(const m of records.filter(x=>x.cc===cc)){const city=slug(m.city||'proximite');if(!groups.has(city))groups.set(city,[]);groups.get(city).push(m);}
+ const files=[];for(const [city,items]of groups){const rel=cc+'/'+city+'/catalogue.json',file=path.join(folder,rel);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify({country:cc,city:items[0].city,coverage:'repères intégrés uniquement',items},null,2)+'\n');files.push(rel);cities.push(rel);}
+ const file=path.join(folder,'pays',cc+'.json');fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify({country:cc,name:D.countries[cc].name,mode:'catalogue géolocalisé OSM/Wikidata',integratedCount:records.filter(x=>x.cc===cc).length,cityFiles:files,completeInventory:false},null,2)+'\n');
+}
+const data={schema:1,completeInventory:false,checked:'2026-11-30',records};fs.writeFileSync(path.join(assets,'monuments777-data.js'),'/* Généré par outils/indexer_monuments777.cjs. */\nwindow.MonumentData777='+JSON.stringify(data)+';\n');
+fs.writeFileSync(path.join(folder,'index.json'),JSON.stringify({schema:1,integratedCount:records.length,countryManifests:Object.keys(D.countries).map(cc=>'pays/'+cc+'.json'),cityFiles:cities,discovery:'Requêtes municipales ou de proximité ; les contributions publiques ne garantissent pas l’exhaustivité.',completeInventory:false},null,2)+'\n');console.log(records.length+' repères intégrés indexés dans '+cities.length+' dossiers de ville ; '+Object.keys(D.countries).length+' manifestes de pays.');

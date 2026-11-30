@@ -1,0 +1,19 @@
+{
+  "id": "tuscany",
+  "label": "Pierre chaude et terre cuite",
+  "family": "med",
+  "forest": "med",
+  "urban": "mixed",
+  "source": "https://www.visittuscany.com/en/towns-and-villages/trequanda/",
+  "shape": {
+    "ridge": 270
+  },
+  "house": {
+    "asset": "regionsEast777",
+    "index": 0
+  },
+  "material": {
+    "roof": "#ab684c",
+    "dark": "#ab684c"
+  }
+}

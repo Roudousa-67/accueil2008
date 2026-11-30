@@ -1,0 +1,63 @@
+{
+  "country": "es",
+  "name": "Espagne",
+  "default": "med",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "basque",
+      "any": [
+        {
+          "text": "pais.vasco|basque|euskadi|navarra|navarre|bizkaia|gipuzkoa|alava"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "andalucia",
+      "any": [
+        {
+          "text": "andaluc|andalous|cadiz|malaga|sevill|cordoba|granada|almeria|huelva|jaen"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "galicia|galice|asturias|asturies|cantabria|cantabrie"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "pirine|pyrene|val.d.aran"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "tuscany",
+      "any": [
+        {
+          "text": "castill|castile|leon|leon|la.rioja"
+        }
+      ]
+    }
+  ]
+}

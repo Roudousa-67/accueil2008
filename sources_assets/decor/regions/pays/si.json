@@ -1,0 +1,19 @@
+{
+  "country": "si",
+  "name": "Slovénie",
+  "default": "alpine",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "si"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "text": "koper|piran|izola|istria|primorska"
+        }
+      ]
+    }
+  ]
+}

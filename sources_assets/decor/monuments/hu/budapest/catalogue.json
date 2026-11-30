@@ -1,0 +1,30 @@
+{
+  "country": "hu",
+  "city": "Budapest",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q11819",
+      "wikidata": "Q11819",
+      "name": "Parlement hongrois",
+      "city": "Budapest",
+      "cc": "hu",
+      "lat": 47.5070496,
+      "lon": 19.0459186,
+      "kind": "palace",
+      "index": 7,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/relation/3199085",
+      "primarySource": "https://www.budapestinfo.hu/en/parliament",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        487,
+        703,
+        542,
+        291
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "country": "fr",
+  "city": "Toulouse",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q2937486",
+      "name": "Le Capitole",
+      "city": "Toulouse",
+      "cc": "fr",
+      "lat": 43.6043389,
+      "lon": 1.4433389,
+      "visualHeight": 65,
+      "kind": "palace",
+      "index": 4,
+      "source": "https://www.wikidata.org/wiki/Q2937486",
+      "asset": "landmarksfr770",
+      "file": "decor/landmarks-fr770.webp",
+      "rect": [
+        482,
+        550,
+        666,
+        337
+      ],
+      "wikidata": "Q2937486"
+    }
+  ]
+}

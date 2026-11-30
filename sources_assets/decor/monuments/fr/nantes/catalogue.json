@@ -1,0 +1,28 @@
+{
+  "country": "fr",
+  "city": "Nantes",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q1289258",
+      "name": "Château des ducs de Bretagne",
+      "city": "Nantes",
+      "cc": "fr",
+      "lat": 47.2161389,
+      "lon": -1.5491389,
+      "visualHeight": 75,
+      "kind": "castle",
+      "index": 5,
+      "source": "https://www.wikidata.org/wiki/Q1289258",
+      "asset": "landmarksfr770",
+      "file": "decor/landmarks-fr770.webp",
+      "rect": [
+        1150,
+        500,
+        624,
+        387
+      ],
+      "wikidata": "Q1289258"
+    }
+  ]
+}

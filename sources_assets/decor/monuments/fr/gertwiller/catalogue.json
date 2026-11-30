@@ -1,0 +1,22 @@
+{
+  "country": "fr",
+  "city": "Gertwiller",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "way/86043349",
+      "name": "Pain d’épices · Gertwiller",
+      "city": "Gertwiller",
+      "lat": 48.4127438,
+      "lon": 7.4725301,
+      "kind": "attraction",
+      "memo": "Gertwiller est un village du pain d’épices. Au Palais du Pain d’Épices, le parcours présente cette spécialité et une vue sur la production est proposée pendant ses horaires de fonctionnement. Le repère indique le site Fortwenger, pas une porte d’entrée.",
+      "tag": "Spécialité : pain d’épices",
+      "official": "https://www.lepalaisdupaindepices.com/",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/way/86043349"
+    }
+  ]
+}

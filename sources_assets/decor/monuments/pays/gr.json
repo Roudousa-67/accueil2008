@@ -1,0 +1,10 @@
+{
+  "country": "gr",
+  "name": "Grèce",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "gr/athenes/catalogue.json"
+  ],
+  "completeInventory": false
+}

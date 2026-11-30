@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Heidelberg",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q327265",
+      "name": "Château de Heidelberg",
+      "city": "Heidelberg",
+      "cc": "de",
+      "lat": 49.4105556,
+      "lon": 8.7158333,
+      "visualHeight": 90,
+      "kind": "castle",
+      "index": 5,
+      "source": "https://www.wikidata.org/wiki/Q327265",
+      "asset": "landmarksde770",
+      "file": "decor/landmarks-de770.webp",
+      "rect": [
+        968,
+        687,
+        568,
+        310
+      ],
+      "wikidata": "Q327265"
+    }
+  ]
+}

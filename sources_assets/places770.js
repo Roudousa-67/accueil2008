@@ -11,7 +11,7 @@
  const recent=()=>valid(loc)&&S.pos&&Date.now()>=S.at&&Date.now()-S.at<600000&&distance(loc,S.pos)<3500;
  const clean=s=>String(s||'').trim().slice(0,120);
  const accessible=t=>!['no','private'].includes(t.access);
- function kind(t){return t.building==='cathedral'?'cathedral':t.historic==='castle'?'castle':t.man_made==='tower'?'tower':t.tourism==='museum'||t.tourism==='gallery'?'museum':t.amenity==='place_of_worship'?'church':t.historic==='monument'||t.historic==='memorial'?'monument':t.tourism==='viewpoint'?'viewpoint':'attraction';}
+ function kind(t){if(t.tourism==='attraction'&&(t.industrial||t.craft))return 'factory';if(t.building==='palace')return 'palace';return t.building==='cathedral'?'cathedral':t.historic==='castle'||t.building==='castle'?'castle':t.man_made==='tower'?'tower':t.tourism==='museum'||t.tourism==='gallery'?'museum':t.amenity==='place_of_worship'?'church':t.historic==='monument'||t.historic==='memorial'?'monument':t.tourism==='viewpoint'?'viewpoint':t.historic||t.heritage?'monument':'attraction';}
  function parse(j){
   if(!j||!Array.isArray(j.elements)||j.remark)throw Error('Réponse géographique incomplète');
   const pois=[],waters=[],coasts=[],beaches=[];

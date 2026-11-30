@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Francfort",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q195146",
+      "name": "Römer",
+      "city": "Francfort",
+      "cc": "de",
+      "lat": 50.1104961,
+      "lon": 8.6809811,
+      "visualHeight": 65,
+      "kind": "palace",
+      "index": 4,
+      "source": "https://www.wikidata.org/wiki/Q195146",
+      "asset": "landmarksde770",
+      "file": "decor/landmarks-de770.webp",
+      "rect": [
+        495,
+        588,
+        466,
+        420
+      ],
+      "wikidata": "Q195146"
+    }
+  ]
+}

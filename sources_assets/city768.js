@@ -46,6 +46,7 @@
  // Les immeubles s'intercalent dans la même rangée que les maisons. La sélection
  // reste stable pendant le défilement et ne change pas à chaque image.
  function frontageStyle(p,id){
+  if(window.Regions777){const style=Regions777.style(id);if(style)return style;}
   const n=((id%12)+12)%12,v=.94+(n%4)*.035;
   let asset='architecture',index=assetIndex(p,id,'ville'),height=p==='paris'?395:p==='alsace'?315:335;
   if(A.apartments.ready){
@@ -60,7 +61,7 @@
   }
   return {asset,index,height:height*v};
  }
- const spacing=()=>on()&&A.architecture.ready?28:43;
+ const spacing=()=>on()&&A.architecture.ready?(window.Regions777&&Regions777.on()?32:28):43;
  function source(name,night){
   const a=A[name];if(!a.ready)return null;if(!night)return a.image;
   if(!a.night){
@@ -90,6 +91,7 @@
   state.profile=p;
   if(api.type==='farm'&&A.rural.ready){const index=p==='alsace'||p==='germanSouth'?0:p==='med'?2:p==='alpin'?3:1,r=RECT.rural[index],height=api.s*1.45*r[3]/r[2],width=height*r[2]/r[3],q=Math.max(.03,(api.y-api.HZ)/(api.BOT-api.HZ)),point=api.scene==='autoroute'?api.mq:api.P;let x=api.x;if(point){const sg=x>=point(q,0).x?1:-1,edge=point(q,sg*1.55).x;x=sg>0?Math.max(x,edge+width/2+api.s*.05):Math.min(x,edge-width/2-api.s*.05);}return stamp(api,'rural',index,x,api.y,height,x>api.W/2);}
   if(api.type==='tower'&&A.apartments.ready)return stamp(api,'apartments',p==='nord'?2:p==='med'?3:1,api.x,api.y,h,api.x>api.W/2);
+  if(window.Regions777&&Regions777.on()&&api.type==='house'){const r=Regions777.ref(Regions777.current());if(A[r.asset]?.ready)return stamp(api,r.asset,r.index,api.x,api.y,h,api.x>api.W/2);}
   return stamp(api,'architecture',index,api.x,api.y,h,api.x>api.W/2);
  }
  function tree(api){
@@ -101,8 +103,9 @@
  function frontage(api){
   if(!on()||!A.architecture.ready)return false;
   const q=api.worldQ(api.z);if(q<.085||q>2)return true;
-  const p=profile('ville'),style=frontageStyle(p,api.id),h=style.height*q;
+  const p=profile('ville');let style=window.Regions777&&Regions777.style(api.id,Regions777.forLot(api))||frontageStyle(p,api.id);if(window.Urban780&&api.scene==='ville')style=Urban780.decorate(style,api.id);const h=style.height*q;
   if(window.Places770&&Places770.bankSide(api.sg))return true;
+  if(style.regional&&window.HouseVolume775)return HouseVolume775.draw({...api,regionProfile:style.regionProfile,heightScale:1.3},{family:style.family,ref:{asset:style.asset,index:style.index},joined:true});
   if(window.Places770&&store.get('joined770',true)!==false)return joinedFrontage(api,style);
   const width=h*RECT[style.asset][style.index][2]/RECT[style.asset][style.index][3],foot=api.P(q,api.sg*1.53);
   const x=foot.x+api.sg*width*.50;

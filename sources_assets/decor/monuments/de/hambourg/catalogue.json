@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Hambourg",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q673223",
+      "name": "Elbphilharmonie",
+      "city": "Hambourg",
+      "cc": "de",
+      "lat": 53.5414167,
+      "lon": 9.9841944,
+      "visualHeight": 110,
+      "kind": "museum",
+      "index": 3,
+      "source": "https://www.wikidata.org/wiki/Q673223",
+      "asset": "landmarksde770",
+      "file": "decor/landmarks-de770.webp",
+      "rect": [
+        62,
+        600,
+        390,
+        407
+      ],
+      "wikidata": "Q673223"
+    }
+  ]
+}

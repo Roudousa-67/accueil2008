@@ -1,0 +1,43 @@
+{
+  "revision": "7.78",
+  "asset": "buildings778.webp",
+  "role": "Textures illustrées sur volumes ; villages séparés",
+  "cities": [
+    {
+      "country": "it",
+      "city": "Rome",
+      "index": 0,
+      "representative": true
+    },
+    {
+      "country": "es",
+      "city": "Barcelone",
+      "index": 1,
+      "representative": true
+    },
+    {
+      "country": "de",
+      "city": "Berlin",
+      "index": 2,
+      "representative": true
+    },
+    {
+      "country": "at",
+      "city": "Vienne",
+      "index": 3,
+      "representative": true
+    },
+    {
+      "country": "se",
+      "city": "Stockholm",
+      "index": 4,
+      "representative": true
+    },
+    {
+      "country": "gr",
+      "city": "Athènes",
+      "index": 5,
+      "representative": true
+    }
+  ]
+}

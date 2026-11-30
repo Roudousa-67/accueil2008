@@ -9,9 +9,11 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.66';
+const APP_VERSION = '7.80';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.80','Novembre 2026',['Villes : hauteurs variées et tours, commerces avec parkings, cinéma, mairie et accès de métro','Tramway ou métro animé au loin, désactivable ; décors et transports illustratifs']],
+ ['7.79','Novembre 2026',['Décors régionaux, immeubles, maisons et monuments : catalogue européen partagé selon le lieu','Ponts et tunnels cartographiés, trains animés avec vues avant et arrière, éclairages et balises bleues illustrés','Carte des visites affichée seulement à proximité : choix 1 ou 2 km, ou masquée. Trafic TomTom existant avec clé personnelle']],
  ['7.66','Novembre 2026',['Décor vivant : monuments à l’horizon en ville (cathédrale, château, tour, dans leur vraie direction), plus de voitures quand ça bouchonne, panneau de limitation planté au bord de la route quand la limite change, panneau bleu à l’entrée de chaque département','Chaque élément se coupe dans Widgets › Vue voiture et route (Décor vivant)']],
  ['7.65','Novembre 2026',['Barre de raccourcis : une seule liste au lieu de deux ; chaque bouton montre l’appli qu’il ouvre, avec « Choisir l’appli », ▲ ▼ pour l’ordre et « Retirer »']],
  ['7.64','Novembre 2026',['Réglages : plus de rubrique en double, et chaque champ a un vrai titre (fini les « Champ de… »)','Widget route : taille (petit, moyen, grand) et fluidité (économie, normal, fluide) dans Widgets › Vue voiture et route','Copie de sécurité chaque semaine, à récupérer sur ton téléphone par QR (Système › Sauvegarde)','Nettoyage automatique chaque semaine (Système › Stockage et nettoyage)']],

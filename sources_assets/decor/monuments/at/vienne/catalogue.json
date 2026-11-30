@@ -1,0 +1,30 @@
+{
+  "country": "at",
+  "city": "Vienne",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q5943",
+      "wikidata": "Q5943",
+      "name": "Cathédrale Saint-Étienne",
+      "city": "Vienne",
+      "cc": "at",
+      "lat": 48.2084923,
+      "lon": 16.3731269,
+      "kind": "cathedral",
+      "index": 6,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/way/212496461",
+      "primarySource": "https://www.wien.info/en/see-do/sights-from-a-to-z/st-stephens-cathedral-359690",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        56,
+        656,
+        350,
+        363
+      ]
+    }
+  ]
+}

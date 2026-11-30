@@ -1,0 +1,22 @@
+{
+  "country": "fr",
+  "city": "Montélimar",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "node/13197867111",
+      "name": "Musée du Nougat · Arnaud Soubeyran",
+      "city": "Montélimar",
+      "lat": 44.5326396,
+      "lon": 4.7414246,
+      "kind": "museum",
+      "memo": "Montélimar est connue pour son nougat. Le musée Arnaud Soubeyran fait découvrir ce savoir-faire et sa fabrication ; vérifie les conditions de visite sur son site.",
+      "tag": "Spécialité : nougat",
+      "official": "https://www.nougatsoubeyran.com/fr/le-musee-du-nougat/",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/node/13197867111"
+    }
+  ]
+}

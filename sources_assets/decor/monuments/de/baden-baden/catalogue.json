@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Baden-Baden",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q897221",
+      "name": "Kurhaus",
+      "city": "Baden-Baden",
+      "cc": "de",
+      "lat": 48.7603056,
+      "lon": 8.2363889,
+      "visualHeight": 55,
+      "kind": "palace",
+      "index": 1,
+      "source": "https://www.wikidata.org/wiki/Q897221",
+      "asset": "landmarksrhine770",
+      "file": "decor/landmarks-rhine770.webp",
+      "rect": [
+        613,
+        339,
+        641,
+        338
+      ],
+      "wikidata": "Q897221"
+    }
+  ]
+}

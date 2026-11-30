@@ -1,0 +1,21 @@
+{
+  "country": "fr",
+  "city": "Paris",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q243",
+      "name": "Tour Eiffel",
+      "lat": 48.858296,
+      "lon": 2.294479,
+      "height": 330,
+      "index": 0,
+      "asset": "monuments",
+      "city": "Paris",
+      "cc": "fr",
+      "kind": "tower",
+      "source": "https://www.wikidata.org/wiki/Q243",
+      "wikidata": "Q243"
+    }
+  ]
+}

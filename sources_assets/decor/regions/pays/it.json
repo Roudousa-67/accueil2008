@@ -1,0 +1,41 @@
+{
+  "country": "it",
+  "name": "Italie",
+  "default": "med",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "it"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "trentino|sudtirol|south.tyrol|alto.adige|valle.d.aosta|aosta|dolomit"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "it"
+      ],
+      "profile": "tuscany",
+      "any": [
+        {
+          "text": "toscana|toscane|tuscany|umbria|ombrie|siena|san.gimignano"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "it"
+      ],
+      "profile": "central",
+      "any": [
+        {
+          "text": "lombard|piemonte|piemont|veneto|venetie|emilia|friuli"
+        }
+      ]
+    }
+  ]
+}

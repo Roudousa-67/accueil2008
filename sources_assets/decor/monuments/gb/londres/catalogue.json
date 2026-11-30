@@ -1,0 +1,30 @@
+{
+  "country": "gb",
+  "city": "Londres",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q41225",
+      "wikidata": "Q41225",
+      "name": "Big Ben · Elizabeth Tower",
+      "city": "Londres",
+      "cc": "gb",
+      "lat": 51.5006944,
+      "lon": -0.1245749,
+      "kind": "tower",
+      "index": 0,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/way/123557148",
+      "primarySource": "https://www.parliament.uk/visiting/big-ben/",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        203,
+        4,
+        107,
+        357
+      ]
+    }
+  ]
+}

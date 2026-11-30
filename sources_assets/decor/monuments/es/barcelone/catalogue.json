@@ -1,0 +1,30 @@
+{
+  "country": "es",
+  "city": "Barcelone",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q48435",
+      "wikidata": "Q48435",
+      "name": "Basilique de la Sagrada Família",
+      "city": "Barcelone",
+      "cc": "es",
+      "lat": 41.4035046,
+      "lon": 2.1744283,
+      "kind": "church",
+      "index": 2,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/relation/9194723",
+      "primarySource": "https://sagradafamilia.org/en/the-booklets",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        1100,
+        5,
+        354,
+        351
+      ]
+    }
+  ]
+}

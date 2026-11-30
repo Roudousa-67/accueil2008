@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Fribourg-en-Brisgau",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q250212",
+      "name": "Cathédrale de Fribourg",
+      "city": "Fribourg-en-Brisgau",
+      "cc": "de",
+      "lat": 47.9955611,
+      "lon": 7.8522194,
+      "visualHeight": 116,
+      "kind": "cathedral",
+      "index": 0,
+      "source": "https://www.wikidata.org/wiki/Q250212",
+      "asset": "landmarksrhine770",
+      "file": "decor/landmarks-rhine770.webp",
+      "rect": [
+        45,
+        0,
+        545,
+        695
+      ],
+      "wikidata": "Q250212"
+    }
+  ]
+}

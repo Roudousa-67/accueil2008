@@ -1,0 +1,13 @@
+{
+  "id": "limestone",
+  "label": "Pierre calcaire · toitures traditionnelles",
+  "family": "stone",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "",
+  "shape": {},
+  "material": {
+    "roof": "#777b7c",
+    "dark": "#777b7c"
+  }
+}

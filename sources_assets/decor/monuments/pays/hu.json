@@ -1,0 +1,10 @@
+{
+  "country": "hu",
+  "name": "Hongrie",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "hu/budapest/catalogue.json"
+  ],
+  "completeInventory": false
+}

@@ -1,0 +1,41 @@
+{
+  "country": "de",
+  "name": "Allemagne",
+  "default": "central",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "de"
+      ],
+      "profile": "german-timber",
+      "any": [
+        {
+          "text": "franken|franconia|hessen|hesse|baden|schwarzwald|black.forest|thuring|thuringen|harz|rhineland|rheinland|fachwerk"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "de"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "bayern|bavaria|oberbayern|allgau|garmisch|berchtesgaden"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "de"
+      ],
+      "profile": "nord",
+      "any": [
+        {
+          "text": "hamburg|hambourg|bremen|breme|schleswig|mecklenburg|niedersachsen|lower.saxony|brandenburg"
+        }
+      ]
+    }
+  ]
+}

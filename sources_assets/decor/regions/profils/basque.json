@@ -1,0 +1,21 @@
+{
+  "id": "basque",
+  "label": "Pays basque · chaux et boiseries rouges",
+  "family": "timber",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.eke.eus/fr/ethnopole-basque/documents-utiles/patrimoine-basque/architecture",
+  "shape": {
+    "ridge": 280
+  },
+  "house": {
+    "asset": "regionsWest777",
+    "index": 1
+  },
+  "material": {
+    "roof": "#a85942",
+    "dark": "#a85942",
+    "beam": "#843a35",
+    "wall": "#e9e2d0"
+  }
+}

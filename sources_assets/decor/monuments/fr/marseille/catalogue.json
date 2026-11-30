@@ -1,0 +1,28 @@
+{
+  "country": "fr",
+  "city": "Marseille",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q975925",
+      "name": "Notre-Dame de la Garde",
+      "city": "Marseille",
+      "cc": "fr",
+      "lat": 43.2838889,
+      "lon": 5.3711944,
+      "visualHeight": 95,
+      "kind": "cathedral",
+      "index": 1,
+      "source": "https://www.wikidata.org/wiki/Q975925",
+      "asset": "landmarksfr770",
+      "file": "decor/landmarks-fr770.webp",
+      "rect": [
+        563,
+        0,
+        538,
+        470
+      ],
+      "wikidata": "Q975925"
+    }
+  ]
+}

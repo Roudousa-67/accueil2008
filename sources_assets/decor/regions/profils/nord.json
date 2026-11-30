@@ -1,0 +1,13 @@
+{
+  "id": "nord",
+  "label": "Brique du nord · toits sombres",
+  "family": "brick",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.holland.com/",
+  "shape": {},
+  "material": {
+    "roof": "#606a74",
+    "dark": "#606a74"
+  }
+}

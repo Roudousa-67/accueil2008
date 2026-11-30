@@ -1,0 +1,37 @@
+{
+  "width": 1536,
+  "height": 1024,
+  "rects": [
+    [
+      314,
+      7,
+      145,
+      524
+    ],
+    [
+      969,
+      9,
+      360,
+      526
+    ],
+    [
+      34,
+      561,
+      680,
+      445
+    ],
+    [
+      805,
+      554,
+      701,
+      448
+    ]
+  ],
+  "order": [
+    "Beffroi Obernai",
+    "Puits à Six Seaux",
+    "Parlement européen Strasbourg",
+    "Petite France Strasbourg"
+  ],
+  "note": "Illustrations originales, pas des relevés architecturaux exacts."
+}

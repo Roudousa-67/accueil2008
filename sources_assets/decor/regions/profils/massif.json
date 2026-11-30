@@ -1,0 +1,13 @@
+{
+  "id": "massif",
+  "label": "Massifs · pierre et toits sombres",
+  "family": "stone",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "",
+  "shape": {},
+  "material": {
+    "roof": "#667078",
+    "dark": "#667078"
+  }
+}
