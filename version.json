@@ -1,6 +1,6 @@
 {
-  "version": "7.83",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.83/Accueil2008GT_v7.83.apk",
-  "sha256": "8b4f17f517adacad0adfc3ff32199471a056b56011876680c3b823e6f0fa153d",
-  "notes": "Restauration de l’écran noir avec le module Android exact de l’APK 7.66 vérifié. L’appel du masque ne dépend plus de document.hidden quand Waze a le focus. Reliefs et sol utilisent une palette commune, sans bande de couleur différente sous les collines. Monuments discrets, fiches proches, préférences et clé TomTom conservés."
+  "version": "7.84",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.84/Accueil2008GT_v7.84.apk",
+  "sha256": "421dd8f8a11a8cc797268698a805341b0b8685b788edc430c0404ca605f3805d",
+  "notes": "Ponts en volumes : piles et chevêtres hors des voies, tablier épais, sous-face ombrée, garde-corps et treillis métalliques. Perspective et passage sous le pont contrôlés. Masque Waze de la 7.83 et préférences conservés."
 }
