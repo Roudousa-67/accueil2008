@@ -4,7 +4,7 @@
  const I=Infrastructure778,C=City768,S={trains:new Map(),train:null,rocks:[],tunnel:null,frame:null},on=()=>I.on();
  C.registerAtlas('rolling778','infrastructure/rolling778.webp',[[23, 183, 839, 136], [907, 216, 843, 100], [30, 618, 840, 142], [1087, 530, 502, 303]],[]);
  C.registerAtlas('rocks778','infrastructure/rocks778.webp',[[12, 104, 756, 344], [768, 73, 759, 439], [10, 542, 739, 437], [770, 512, 758, 478]],[]);
- C.registerAtlas('trains779','infrastructure/trains779.webp',[[34, 27, 1027, 213], [1116, 30, 1019, 205], [42, 301, 1013, 175], [1119, 305, 1009, 172], [42, 532, 1013, 178], [1116, 532, 1013, 180]],[]);
+ C.registerAtlas('trains787','infrastructure/trains787.svg',[[0,0,1360,140],[0,140,1360,140],[0,280,1360,140]],[]);
  const point=(a,z,k,h=0)=>{const p=a.scene==='autoroute'?a.mp(z,k,h):a.blockPoint(z,k,h);return Array.isArray(p)?p:[p.x,p.y];};
  function poly(a,pts,col){const c=a.c;c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill();}
  function line(a,pts,col,w=1){const c=a.c;c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke();}
@@ -16,23 +16,23 @@
  function train(a,e,z,h,left,right){
   if(store.get('trains778',true)===false)return;const key=String(e.id);let run=S.trains.get(key);if(!run||Date.now()-run.last>90000||a.t<run.at){run={at:a.t,last:Date.now()};S.trains.set(key,run);}run.last=Date.now();while(S.trains.size>30)S.trains.delete(S.trains.keys().next().value);
   const phase=(a.t-run.at-.35)/7;if(phase<0||phase>1)return;
-  const type=trainType(e),q=a.worldQ(z),frontIndex=type.index*2,rearIndex=frontIndex+1;
-  const atlas=C.A.trains779,front=C.RECT.trains779?.[frontIndex],rear=C.RECT.trains779?.[rearIndex];if(!atlas?.ready||!front||!rear)return;
-  // Deux demi-rames solidaires : cabine avant à gauche, cabine arrière à droite.
-  const p0=deckPoint(a,e,z,left,h+7),p1=deckPoint(a,e,z,right,h+7),height=64*q;
-  const fw=height*front[2]/front[3],rw=height*rear[2]/rear[3],gap=2*q,width=fw+rw+gap;
+  const type=trainType(e),q=a.worldQ(z),index=type.index;
+  if(!C.A.trains787?.ready)return;
+  const p0=deckPoint(a,e,z,left,h+7),p1=deckPoint(a,e,z,right,h+7),height=64*q,width=height*1360/140;
   const min=Math.max(Math.min(p0[0],p1[0]),-width/2-12*q),max=Math.min(Math.max(p0[0],p1[0]),a.W+width/2+12*q);
-  const x=max+(min-max)*phase,u=(x-p0[0])/(p1[0]-p0[0]),y=p0[1]+(p1[1]-p0[1])*u,angle=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);
-  const c=a.c;c.save();c.beginPath();c.rect(Math.min(p0[0],p1[0]),a.TOP,Math.abs(p1[0]-p0[0]),Math.max(0,Math.max(p0[1],p1[1])-a.TOP));c.clip();
-  const axis=(dx,dy=0)=>[x+dx*Math.cos(angle)-dy*Math.sin(angle),y+dx*Math.sin(angle)+dy*Math.cos(angle)];
-  // Attelage central derrière les voitures ; aucun retournement miroir des feux.
-  line(a,[axis(-width/2+fw-2*q,-height*.2),axis(-width/2+fw+gap+2*q,-height*.2)],a.night?'#39454d':'#566264',Math.max(1,4*q));
-  const head=axis(-width/2+fw/2),tail=axis(width/2-rw/2);
-  C.stamp(a,'trains779',frontIndex,head[0],head[1],height,false,1,angle);
-  C.stamp(a,'trains779',rearIndex,tail[0],tail[1],height,false,1,angle);
-  c.restore();S.train={id:e.id,name:type.name,phase,view:'complete',direction:'right-to-left',x,y,width,frontIndex,rearIndex,frontLights:true,tailLights:true,illustrative:true};
+  const x=max+(min-max)*phase,y=deckPoint(a,e,z,a.scene==='autoroute'?.665:0,h+7)[1];
+  const c=a.c;c.save();c.beginPath();c.rect(Math.min(p0[0],p1[0]),a.TOP,Math.abs(p1[0]-p0[0]),Math.max(0,y-a.TOP));c.clip();
+  // Une seule rame orthographique, aucune rotation, aucun raccord de photos.
+  C.stamp(a,'trains787',index,x,y,height,false,1,0);
+  c.restore();S.train={id:e.id,name:type.name,phase,view:'complete',direction:'right-to-left',x,y,width,index,angle:0,frontLights:true,tailLights:true,illustrative:true};
  }
- function deckPoint(a,e,z,k,h=0,back=0){const offset=Math.max(-35,Math.min(35,(Number(e.slope)||0)*k*4));return point(a,Math.max(a.d-27,z+offset+back),k,h);}
+ function deckPoint(a,e,z,k,h=0,back=0){
+  const offset=e.kind==='rail'?0:Math.max(-35,Math.min(35,(Number(e.slope)||0)*k*4)),zz=Math.max(a.d-27,z+offset+back),p=point(a,zz,k,h);
+  // Voie ferroviaire horizontale dans l'illustration, indépendante du relief des bas-côtés.
+  if(e.kind==='rail'&&h>=240)p[1]=point(a,zz,a.scene==='autoroute'?.665:0,h)[1];
+  return p;
+ }
+
  // Volumes projetés dans le même espace que la route : aucune pile sur les voies.
  function bridgeGeometry784(scene,tags={}){
   const motorway=scene==='autoroute',stone=tags['bridge:structure']==='arch',steel=/steel|metal|girder|truss/.test([tags.material,tags['bridge:structure']].join(' '));
