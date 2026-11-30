@@ -2,7 +2,7 @@
 from pathlib import Path
 W,H=1360,140
 rows=[]
-for index,(accent,double) in enumerate([('#695a9a',True),('#ce3e43',False),('#347bb2',False)]):
+for index,(accent,double) in enumerate([('#1b5b91',True),('#ce3e43',False),('#347bb2',False)]):
  parts=[f'<g transform="translate(0 {index*H})">',f'<defs><linearGradient id="metal{index}" x2="0" y2="1"><stop stop-color="#f2f4f3"/><stop offset=".45" stop-color="#cbd4d8"/><stop offset=".8" stop-color="#eef0ec"/><stop offset="1" stop-color="#97a6ae"/></linearGradient><linearGradient id="glass{index}" x2="0" y2="1"><stop stop-color="#183343"/><stop offset=".5" stop-color="#386475"/><stop offset="1" stop-color="#172d3a"/></linearGradient></defs>']
  # Tous les toits des voitures sont à y=34 ; les roues partagent y=122.
  for x in range(160,1210,175):
@@ -15,7 +15,7 @@ for index,(accent,double) in enumerate([('#695a9a',True),('#ce3e43',False),('#34
   for wx in [x-14,x+14]:parts.append(f'<circle cx="{wx}" cy="122" r="8" fill="#25303a" stroke="#73828c" stroke-width="2"/>')
  parts.append(f'<path d="M160 34 H80 Q62 34 47 55 L16 93 Q5 110 30 112 H1330 Q1355 110 1344 93 L1313 55 Q1298 34 1280 34 H160 Z" fill="url(#metal{index})" stroke="#687b86" stroke-width="2"/>')
  # Bande continue parfaitement horizontale, découpée seulement aux soufflets.
- parts.append(f'<path d="M27 89 H1333 L1342 101 H18 Z" fill="{accent}"/>')
+ parts.append(f'<path d="{'M53 68 H1307 L1342 101 H18 Z' if double else 'M27 89 H1333 L1342 101 H18 Z'}" fill="{accent}"/>')
  for x in range(160,1210,175):
   if double:
    for y in [46,73]:
