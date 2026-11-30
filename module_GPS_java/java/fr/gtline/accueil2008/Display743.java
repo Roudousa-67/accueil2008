@@ -177,33 +177,20 @@ public final class Display743 {
      */
     @JavascriptInterface
     public String hideViaCompanion() {
-        final java.util.concurrent.atomic.AtomicReference<String> response =
-            new java.util.concurrent.atomic.AtomicReference<String>("{\"ok\":false,\"erreur\":\"délai de lancement du masque\"}");
-        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        final Runnable launch = new Runnable() { @Override public void run() {
-            try {
-                // L'intention explicite n'est pas bloquée par une recherche de paquet incomplète.
-                Intent i = new Intent("fr.gtline.accueil2008.MASQUER")
-                    .setClassName(COMPANION, COMPANION + ".Masque")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                    .putExtra("ms", 350L);
-                GpsDock.HiddenApi.exemptAll();
-                ActivityOptions o = ActivityOptions.makeBasic();
-                try { Method m = ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class); m.invoke(o, 1); } catch (Throwable ignored) { }
-                activity.startActivity(i, o.toBundle());
-                response.set("{\"ok\":true}");
-                new Thread(new Runnable() { @Override public void run() { sleep(750); bringSelfToFront(); } }, "Masque743").start();
-            } catch (Throwable t) {
-                response.set("{\"ok\":false,\"erreur\":" + JSONObject.quote(String.valueOf(t)) + "}");
-            } finally { done.countDown(); }
-        } };
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) launch.run();
-        else {
-            activity.runOnUiThread(launch);
-            try { done.await(1500L, java.util.concurrent.TimeUnit.MILLISECONDS); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        try {
+            Intent i = new Intent("fr.gtline.accueil2008.MASQUER").setPackage(COMPANION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION).putExtra("ms", 350L);
+            if (i.resolveActivity(activity.getPackageManager()) == null)
+                return new JSONObject().put("ok", false).put("erreur", "appli compagnon absente").toString();
+            GpsDock.HiddenApi.exemptAll();
+            ActivityOptions o = ActivityOptions.makeBasic();
+            try { Method m = ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class); m.invoke(o, 1); } catch (Throwable t) { /* mode par défaut */ }
+            startOnUi(i, o.toBundle());
+            new Thread(new Runnable() { @Override public void run() { sleep(750); bringSelfToFront(); } }, "Masque743").start();
+            return new JSONObject().put("ok", true).toString();
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"erreur\":" + JSONObject.quote(String.valueOf(t)) + "}";
         }
-        return response.get();
     }
 
     /** 7.47 : cache Waze en ouvrant la page invisible SettingsVoiceActivity en plein écran (voir celle-ci). */

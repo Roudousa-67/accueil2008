@@ -1,8 +1,8 @@
-name: Construire et publier APK 7.82
+name: Construire et publier APK 7.83
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release782.json']
+    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release783.json']
   workflow_dispatch:
 permissions:
   contents: write
@@ -50,7 +50,21 @@ jobs:
           "$DEX_COMPILER" --release --min-api 24 --lib "$PLATFORM" --output "$RUNNER_TEMP/pont/dex" "$RUNNER_TEMP/pont/pont.jar"
           mv "$RUNNER_TEMP/pont/dex/classes.dex" "$RUNNER_TEMP/pont/classes3.dex"
           sha256sum "$RUNNER_TEMP/pont/classes3.dex"
-      - name: Construire et signer 7.82
+      - name: Reprendre exactement le module Android publié en 7.66
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin tag v7.66
+          git diff --exit-code v7.66 -- module_GPS_java
+          python3 - <<'PY783'
+          import os,pathlib,subprocess,sys,urllib.request
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          apk=root/'reference-native-7.66.apk'
+          url='https://github.com/Roudousa-67/accueil2008/releases/download/v7.66/Accueil2008GT_v7.66.apk'
+          with urllib.request.urlopen(url,timeout=45) as response:
+              apk.write_bytes(response.read())
+          subprocess.run([sys.executable,'outils/restaurer_pont766.py',str(apk),str(root/'pont/classes3.dex')],check=True)
+          PY783
+      - name: Construire et signer 7.83
         env:
           ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
           ACCUEIL_KEY_PASSWORD: ${{ secrets.ACCUEIL_KEY_PASSWORD }}
@@ -58,39 +72,39 @@ jobs:
           set -euo pipefail
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -n "$signer"
-          python3 outils/preparer_apk728.py --version 7.82 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.82.apk"
+          python3 outils/preparer_apk728.py --version 7.83 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.83.apk"
       - name: Vérifier les métadonnées et publier le vrai APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Accueil2008GT_v7.82.apk"
+          apk="$RUNNER_TEMP/Accueil2008GT_v7.83.apk"
           aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)"
-          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='152' versionName='7.82'"
+          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='153' versionName='7.83'"
           "$aapt" dump permissions "$apk" | grep -F "android.permission.REQUEST_DELETE_PACKAGES"
           sha256sum "$apk"
-          if gh release view v7.82 >/dev/null 2>&1; then
+          if gh release view v7.83 >/dev/null 2>&1; then
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v7.82 "$apk" --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.82" --notes "Version 7.82 : monuments petits au loin, sans étiquette, avec fiche seulement à proximité ; masquage Waze dans les pages et menus, retour après fermeture du masque ; proposition de mise à jour reprise à l’arrêt. Configuration TomTom et réglages conservés."
+          gh release create v7.83 "$apk" --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.83" --notes "Version 7.83 : restauration du module Android exact de la 7.66 pour l’écran noir entre Waze et l’accueil ; déclenchement lors des changements de page même si Waze a le focus ; reliefs et sol accordés selon la saison. Préférences et clé TomTom conservées."
           mkdir -p "$RUNNER_TEMP/check"
-          gh release download v7.82 --pattern Accueil2008GT_v7.82.apk --dir "$RUNNER_TEMP/check"
-          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.82.apk"
+          gh release download v7.83 --pattern Accueil2008GT_v7.83.apk --dir "$RUNNER_TEMP/check"
+          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.83.apk"
       - name: Annoncer uniquement le fichier réellement téléchargeable
         run: |
           python3 - <<'PY'
           import json,hashlib,os,pathlib
-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v7.82.apk'
-          j=json.loads(pathlib.Path('distribution/release782.json').read_text())
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v7.83.apk'
+          j=json.loads(pathlib.Path('distribution/release783.json').read_text())
           j['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-          for name in ('version.json','distribution/release782.json'):
+          for name in ('version.json','distribution/release783.json'):
               pathlib.Path(name).write_text(json.dumps(j,ensure_ascii=False,indent=2)+'\n')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add version.json distribution/release782.json
-          git commit -m 'Annoncer APK 7.82 signé et téléchargé avec empreinte vérifiée'
+          git add version.json distribution/release783.json
+          git commit -m 'Annoncer APK 7.83 signé et téléchargé avec empreinte vérifiée'
           git pull --rebase origin main
           git push origin HEAD:main
       - name: Effacer la copie temporaire de la clé
