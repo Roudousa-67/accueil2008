@@ -1,0 +1,30 @@
+{
+  "country": "ro",
+  "name": "Roumanie",
+  "default": "balkan",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "ro"
+      ],
+      "profile": "maramures",
+      "any": [
+        {
+          "text": "maramures|bucovina|bucovine|suceava"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "ro"
+      ],
+      "profile": "transylvania",
+      "any": [
+        {
+          "text": "transilvania|transylvan|siebenburgen|brasov|sibiu|sighisoara|saschiz|viscri|cloasterf"
+        }
+      ]
+    }
+  ]
+}

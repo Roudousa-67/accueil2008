@@ -1,0 +1,30 @@
+{
+  "country": "gb",
+  "name": "Royaume-Uni",
+  "default": "celtic",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "gb"
+      ],
+      "profile": "nord",
+      "any": [
+        {
+          "text": "london|londres|greater.london|essex|kent|sussex|surrey"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "gb"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "scotland|ecosse|wales|galles|cumbria|cotswold|yorkshire|cornwall"
+        }
+      ]
+    }
+  ]
+}

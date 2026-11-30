@@ -1,0 +1,19 @@
+{
+  "id": "transylvania",
+  "label": "Transylvanie · maisons et portails",
+  "family": "central",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.romania-atractiva.ro/en/newses/kmxbkjf1vat5dg",
+  "shape": {
+    "ridge": 305
+  },
+  "house": {
+    "asset": "regionsEast777",
+    "index": 4
+  },
+  "material": {
+    "roof": "#ae6d50",
+    "dark": "#ae6d50"
+  }
+}

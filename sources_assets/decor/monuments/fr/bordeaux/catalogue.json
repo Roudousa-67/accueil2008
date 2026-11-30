@@ -1,0 +1,28 @@
+{
+  "country": "fr",
+  "city": "Bordeaux",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q3390346",
+      "name": "Place de la Bourse",
+      "city": "Bordeaux",
+      "cc": "fr",
+      "lat": 44.8413889,
+      "lon": -0.5701111,
+      "visualHeight": 75,
+      "kind": "palace",
+      "index": 2,
+      "source": "https://www.wikidata.org/wiki/Q3390346",
+      "asset": "landmarksfr770",
+      "file": "decor/landmarks-fr770.webp",
+      "rect": [
+        1107,
+        185,
+        667,
+        285
+      ],
+      "wikidata": "Q3390346"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "country": "fr",
+  "city": "Roquefort-sur-Soulzon",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "node/2242124020",
+      "name": "Caves Roquefort Société",
+      "city": "Roquefort-sur-Soulzon",
+      "lat": 43.9745977,
+      "lon": 2.9927119,
+      "kind": "museum",
+      "memo": "Dans le village de Roquefort-sur-Soulzon, les caves Société proposent une découverte du savoir-faire de l’affinage du roquefort. Consulte les conditions de visite sur leur site.",
+      "tag": "Spécialité : roquefort",
+      "official": "https://www.roquefort-societe.com/les-caves/",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/node/2242124020"
+    }
+  ]
+}

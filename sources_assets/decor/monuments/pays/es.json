@@ -1,0 +1,10 @@
+{
+  "country": "es",
+  "name": "Espagne",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "es/barcelone/catalogue.json"
+  ],
+  "completeInventory": false
+}

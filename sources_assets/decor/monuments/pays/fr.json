@@ -1,0 +1,22 @@
+{
+  "country": "fr",
+  "name": "France",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 17,
+  "cityFiles": [
+    "fr/paris/catalogue.json",
+    "fr/strasbourg/catalogue.json",
+    "fr/lyon/catalogue.json",
+    "fr/marseille/catalogue.json",
+    "fr/bordeaux/catalogue.json",
+    "fr/lille/catalogue.json",
+    "fr/toulouse/catalogue.json",
+    "fr/nantes/catalogue.json",
+    "fr/obernai/catalogue.json",
+    "fr/ottrott/catalogue.json",
+    "fr/gertwiller/catalogue.json",
+    "fr/roquefort-sur-soulzon/catalogue.json",
+    "fr/montelimar/catalogue.json"
+  ],
+  "completeInventory": false
+}

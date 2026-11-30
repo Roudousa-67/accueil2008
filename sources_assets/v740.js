@@ -38,6 +38,7 @@
    let el = box.querySelector('.alert740');
    if (!a) { if (el) el.remove(); return; }
    if (!el) { el = document.createElement('div'); el.className = 'alert740'; box.appendChild(el); }
+   el.dataset.source=a.source;
    const sig = a.key + '|' + a.text;
    if (el.dataset.sig !== sig) {
     el.dataset.sig = sig;
@@ -47,8 +48,8 @@
  }
  let detail = null;
  function closeDetail() { if (detail) detail.remove(); detail = null; }
- function openDetail() {
-  const a = current(); if (!a) return; closeDetail();
+ function openDetail(source) {
+  const a = typeof source==='string'?Alerts.list.find(a=>a.source===source):current(); if (!a) return; closeDetail();
   detail = document.createElement('div'); detail.className = 'alert740-pop'; detail.setAttribute('role', 'dialog');
   detail.innerHTML = `<div class="alert740-card"><div class="alert740-head"><b>${esc(a.title || 'Alerte')}</b><button data-act="alert740:hide">Fermer</button></div>${a.detail ? a.detail() : `<p>${esc(a.text)}</p>`}<div class="alert740-foot"><button data-act="alert740:close">Enlever ce message</button></div></div>`;
   ($('screen') || document.body).appendChild(detail);
@@ -136,28 +137,33 @@
  }
 
  // ---------- Bouchons en direct (TomTom, clé personnelle) ----------
- const T = { at: 0, busy: false, last: [], error: '', testAt: 0 };
+ const T = { at: 0, busy: false, last: [], pos:null, error: '', testAt: 0 };
  const tomtomKey = () => String(store.get('tomtomKey740', '') || '').trim();
  const flowURL = (p, key) => `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${p.lat.toFixed(5)},${p.lon.toFixed(5)}&unit=KMPH&key=${encodeURIComponent(key)}`;
  function readFlow(j) { const f = j && j.flowSegmentData; return f ? { cur: Number(f.currentSpeed), free: Number(f.freeFlowSpeed), tt: Number(f.currentTravelTime), ftt: Number(f.freeFlowTravelTime), closed: !!f.roadClosure } : null; }
  async function trafficCheck(force) {
   const key = tomtomKey();
-  if (!key || store.get('traffic740', true) === false) return setAlert('trafic', null);
+  if (!key || store.get('traffic740', true) === false) { T.last=[];return setAlert('trafic', null); }
   const hd = heading();
-  if (!loc || hd == null || (loc.spd || 0) < 30) return;
+  if (!loc || !Number.isFinite(loc.lat) || Math.abs(loc.lat)>85 || !Number.isFinite(loc.lon) || Math.abs(loc.lon)>180 || !Number.isFinite(loc.ts) || Date.now()-loc.ts<0 || Date.now()-loc.ts>=15000 || !Number.isFinite(loc.acc) || loc.acc<0 || loc.acc>60) {T.last=[];return setAlert('trafic',null);}
   if (T.busy || (!force && Date.now() - T.at < 120000)) return;
+  const origin={lat:loc.lat,lon:loc.lon};
   T.busy = true; T.at = Date.now();
   try {
    const res = [];
-   for (const km of [2, 5]) { const f = readFlow(await getJSON(flowURL(project(loc.lat, loc.lon, hd, km), key))); if (f) res.push(Object.assign({ km }, f)); }
-   T.last = res; T.error = '';
-   const bad = res.find(r => r.closed || (r.free >= 40 && r.cur > 0 && r.cur < r.free * .5));
+   // À faible vitesse ou sans cap fiable, lire le tronçon courant. On ne
+   // projette pas de point « devant » à partir d'un cap arrêté incertain.
+   const samples=hd==null||(loc.spd||0)<30?[0]:[2,5];
+   for (const km of samples) { const f = readFlow(await getJSON(flowURL(km?project(origin.lat, origin.lon, hd, km):origin, key))); if (f) res.push(Object.assign({ km }, f)); }
+   if(!loc||hav(loc.lat,loc.lon,origin.lat,origin.lon)>1.5)throw Error('Position modifiée pendant la mesure');
+   T.last = res; T.pos=origin; T.error = ''; T.at=Date.now();
+   const bad = res.find(r => r.closed || (r.free >= 15 && r.cur >= 0 && r.cur < r.free * .5));
    if (!bad) return setAlert('trafic', null);
    const extra = Math.max(0, Math.round((bad.tt - bad.ftt) / 60));
    setAlert('trafic', { key: 'trafic:' + Math.floor(Date.now() / 1800000) + ':' + bad.km, priority: 4, color: '#c0392b', icon: '🚗', hours: .5, title: 'Circulation devant toi',
-    text: bad.closed ? `Route fermée à ${bad.km} km` : `Bouchon à ${bad.km} km : ${Math.round(bad.cur)} km/h`,
-    detail: () => `<p style="font-size:18px">${bad.closed ? 'La route est signalée fermée' : `Vitesse actuelle <b>${Math.round(bad.cur)} km/h</b> au lieu de ${Math.round(bad.free)} km/h`} à environ ${bad.km} km devant toi.${extra ? ` Temps perdu sur ce tronçon : environ ${extra} min.` : ''}</p><p class="alert740-src">Circulation TomTom · point mesuré à ${bad.km} km dans ton axe : sur une route sinueuse, il peut tomber sur une route voisine.</p>` });
-  } catch (e) { T.error = String(e && e.message || e).slice(0, 80); addError('bouchons', e); }
+    text: bad.closed ? (bad.km?`Route fermée à ${bad.km} km`:'Tronçon signalé fermé') : (bad.km?`Bouchon à ${bad.km} km : ${Math.round(bad.cur)} km/h`:`Bouchon sur ce tronçon : ${Math.round(bad.cur)} km/h`),
+    detail: () => `<p style="font-size:18px">${bad.closed ? 'La route est signalée fermée' : `Vitesse actuelle <b>${Math.round(bad.cur)} km/h</b> au lieu de ${Math.round(bad.free)} km/h`}${bad.km?` à environ ${bad.km} km devant toi`:' sur le tronçon le plus proche de ta position'}.${extra ? ` Temps perdu sur ce tronçon : environ ${extra} min.` : ''}</p><p class="alert740-src">Circulation TomTom · ${bad.km?`point mesuré à ${bad.km} km dans ton axe : sur une route sinueuse, il peut tomber sur une route voisine`:'tronçon courant : la correspondance dépend de la précision GPS et des routes voisines'}.</p>` });
+  } catch (e) { T.last=[];setAlert('trafic',null);T.error = String(e && e.message || e).slice(0, 80); addError('bouchons', e); }
   finally { T.busy = false; }
  }
  // Couche « circulation » sur les cartes Leaflet (accueil, trajets, stations).
@@ -166,7 +172,7 @@
   const key = tomtomKey(); if (!key || store.get('trafficMap740', true) === false || typeof L === 'undefined' || !m || m._traffic740) return;
   try { m._traffic740 = L.tileLayer(trafficTiles(key), { maxZoom: 18, opacity: .85, attribution: 'Circulation © TomTom' }).addTo(m); } catch (e) { addError('carte de circulation', e); }
  }
- if (window.Maps738) { const tiles0 = Maps738.tiles; Maps738.tiles = function (m) { const layer = tiles0.apply(this, arguments); addTrafficLayer(m); return layer; }; }
+ if (window.Maps738) { const tiles0 = Maps738.tiles; Maps738.tiles = function (m, options) { const layer = tiles0.apply(this, arguments); if(!options||options.traffic!==false)addTrafficLayer(m); return layer; }; }
  function homeMapTraffic() { try { if (typeof map !== 'undefined' && map && typeof L !== 'undefined' && map instanceof L.Map) addTrafficLayer(map); } catch (e) {} }
  async function testTomTom() {
   const el = document.getElementById('tomtom740'), key = (el ? el.value : tomtomKey()).trim();
@@ -259,7 +265,7 @@
  function settingsTraffic(p) {
   const key = tomtomKey();
   return `<p style="line-height:1.5">Les bouchons viennent de TomTom, qui demande une clé gratuite à ton nom. Pour l’obtenir : sur le site développeurs de TomTom, crée un compte gratuit, puis copie la clé (« API key ») de ton espace et colle-la ici.</p>`
-   + setRow(p, 'Clé TomTom', key ? 'Clé enregistrée.' : 'Aucune clé : les bouchons ne s’affichent pas.', `<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="tomtom740" value="${esc(key)}" placeholder="colle ta clé ici" style="width:330px;height:40px;border-radius:10px;padding:0 10px;font-size:14px;background:${p.card2};color:inherit;border:1px solid ${p.mut}55">${chipBtn(p, 'v740:tomtomSave', 'Enregistrer', true)}${chipBtn(p, 'v740:tomtomTest', 'Tester la clé')}</span>`)
+   + setRow(p, 'Clé TomTom', key ? 'Clé enregistrée sur cet appareil.' : 'Aucune clé : les bouchons ne s’affichent pas.', `<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="tomtom740" type="password" autocomplete="off" spellcheck="false" aria-label="Clé API TomTom" value="${esc(key)}" placeholder="colle ta clé ici" style="width:330px;height:40px;border-radius:10px;padding:0 10px;font-size:14px;background:${p.card2};color:inherit;border:1px solid ${p.mut}55">${chipBtn(p, 'v740:tomtomSave', 'Enregistrer', true)}${chipBtn(p, 'v740:tomtomTest', 'Tester la clé')}</span>`)
    + setRow(p, 'Message « Bouchon devant toi »', 'Quand tu roules, la vitesse est vérifiée à 2 km et 5 km devant toi toutes les 2 minutes. Si elle est moitié moins rapide que d’habitude, un message apparaît dans le widget.', onoff(p, 'v740:traffic', store.get('traffic740', true) !== false))
    + setRow(p, 'Couleurs de circulation sur les cartes', 'Routes en vert, orange ou rouge selon la circulation, sur la carte de l’accueil, des trajets et des stations.', onoff(p, 'v740:trafficMap', store.get('trafficMap740', true) !== false))
    + (T.error ? `<p style="color:#FF8A3D;font-size:13px">Dernière erreur : ${esc(T.error)}</p>` : '');

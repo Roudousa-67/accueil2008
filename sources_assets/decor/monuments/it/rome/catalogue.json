@@ -1,0 +1,30 @@
+{
+  "country": "it",
+  "city": "Rome",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q10285",
+      "wikidata": "Q10285",
+      "name": "Colisée",
+      "city": "Rome",
+      "cc": "it",
+      "lat": 41.8902572,
+      "lon": 12.4923841,
+      "kind": "monument",
+      "index": 1,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/relation/1834818",
+      "primarySource": "https://colosseo.it/en/area/colosseo/",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        536,
+        45,
+        460,
+        307
+      ]
+    }
+  ]
+}

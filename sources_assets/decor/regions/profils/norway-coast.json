@@ -1,0 +1,21 @@
+{
+  "id": "norway-coast",
+  "label": "Norvège du Sud · maisons de bois blanches",
+  "family": "nordic",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.visitnorway.com/places-to-go/southern-norway/wooden-house-towns/",
+  "shape": {
+    "ridge": 295
+  },
+  "house": {
+    "asset": "regionsEast777",
+    "index": 1
+  },
+  "material": {
+    "roof": "#737c81",
+    "dark": "#737c81",
+    "wall": "#eceae0",
+    "end": "#c5c9c2"
+  }
+}

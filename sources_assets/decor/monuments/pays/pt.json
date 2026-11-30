@@ -1,0 +1,10 @@
+{
+  "country": "pt",
+  "name": "Portugal",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "pt/lisbonne/catalogue.json"
+  ],
+  "completeInventory": false
+}

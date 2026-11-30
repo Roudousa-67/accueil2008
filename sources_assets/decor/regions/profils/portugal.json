@@ -1,0 +1,19 @@
+{
+  "id": "portugal",
+  "label": "Portugal · azulejos et tuiles",
+  "family": "med",
+  "forest": "med",
+  "urban": "mixed",
+  "source": "https://www.visitportugal.com/fr/content/top-10-de-la-culture-au-portugal",
+  "shape": {
+    "ridge": 265
+  },
+  "house": {
+    "asset": "regionsWest777",
+    "index": 4
+  },
+  "material": {
+    "roof": "#b66d4d",
+    "dark": "#b66d4d"
+  }
+}

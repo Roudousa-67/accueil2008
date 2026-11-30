@@ -1,0 +1,19 @@
+{
+  "id": "provence",
+  "label": "Provence · enduits ocres et tuiles",
+  "family": "med",
+  "forest": "med",
+  "urban": "mixed",
+  "source": "https://www.parcduluberon.fr/",
+  "shape": {
+    "ridge": 260
+  },
+  "house": {
+    "asset": "regionsWest777",
+    "index": 2
+  },
+  "material": {
+    "roof": "#b46b49",
+    "dark": "#b46b49"
+  }
+}

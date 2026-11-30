@@ -1,0 +1,23 @@
+{
+  "country": "fr",
+  "city": "Ottrott",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "node/42417757",
+      "wikidata": "Q1399857",
+      "name": "Mont Sainte-Odile",
+      "city": "Ottrott",
+      "lat": 48.437458,
+      "lon": 7.4044908,
+      "kind": "attraction",
+      "memo": "Près d’Obernai, ce site de pèlerinage offre un panorama sur la plaine d’Alsace. Le repère indique le site, pas une entrée exacte.",
+      "tag": "Panorama et patrimoine",
+      "official": "https://www.tourisme-obernai.fr/Fr/Voir-faire/Autour-Obernai/Sites-visiter.html?fiche=258000592",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/node/42417757"
+    }
+  ]
+}

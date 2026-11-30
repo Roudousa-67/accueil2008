@@ -1,0 +1,28 @@
+{
+  "country": "fr",
+  "city": "Lille",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q3557929",
+      "name": "Vieille Bourse",
+      "city": "Lille",
+      "cc": "fr",
+      "lat": 50.637,
+      "lon": 3.0642778,
+      "visualHeight": 70,
+      "kind": "palace",
+      "index": 3,
+      "source": "https://www.wikidata.org/wiki/Q3557929",
+      "asset": "landmarksfr770",
+      "file": "decor/landmarks-fr770.webp",
+      "rect": [
+        0,
+        476,
+        477,
+        411
+      ],
+      "wikidata": "Q3557929"
+    }
+  ]
+}

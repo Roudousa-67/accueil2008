@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Cologne",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q4176",
+      "name": "Cathédrale de Cologne",
+      "city": "Cologne",
+      "cc": "de",
+      "lat": 50.9413889,
+      "lon": 6.9583333,
+      "visualHeight": 157,
+      "kind": "cathedral",
+      "index": 1,
+      "source": "https://www.wikidata.org/wiki/Q4176",
+      "asset": "landmarksde770",
+      "file": "decor/landmarks-de770.webp",
+      "rect": [
+        576,
+        7,
+        420,
+        542
+      ],
+      "wikidata": "Q4176"
+    }
+  ]
+}

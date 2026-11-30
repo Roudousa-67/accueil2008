@@ -1,0 +1,10 @@
+{
+  "country": "nl",
+  "name": "Pays-Bas",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "nl/amsterdam/catalogue.json"
+  ],
+  "completeInventory": false
+}

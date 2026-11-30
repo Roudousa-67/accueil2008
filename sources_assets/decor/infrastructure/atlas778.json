@@ -1,0 +1,20 @@
+{
+  "revision": "7.78",
+  "origin": "Illustrations originales générées pour le projet, sans logos officiels",
+  "atlases": {
+    "rolling778.webp": [
+      "rame inspirée TGV",
+      "rame inspirée ICE",
+      "rame régionale",
+      "véhicule de service illustratif"
+    ],
+    "rocks778.webp": [
+      "grès rose",
+      "granite",
+      "calcaire",
+      "roche alpine"
+    ]
+  },
+  "traffic": "Animations illustratives ; aucune position réelle des trains",
+  "fixtures": "Intérieurs, issues et véhicule de service non documentaires"
+}

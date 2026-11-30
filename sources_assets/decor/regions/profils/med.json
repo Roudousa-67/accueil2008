@@ -1,0 +1,11 @@
+{
+  "id": "med",
+  "label": "Méditerranée · pierre, enduits et tuiles",
+  "family": "med",
+  "forest": "med",
+  "urban": "mixed",
+  "source": "",
+  "shape": {
+    "ridge": 263
+  }
+}

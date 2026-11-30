@@ -1,0 +1,78 @@
+{
+  "country": "fr",
+  "city": "Strasbourg",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q745460",
+      "name": "Cathédrale de Strasbourg",
+      "lat": 48.581889,
+      "lon": 7.751111,
+      "height": 142,
+      "index": 1,
+      "asset": "monuments",
+      "city": "Strasbourg",
+      "cc": "fr",
+      "kind": "cathedral",
+      "source": "https://www.wikidata.org/wiki/Q745460",
+      "wikidata": "Q745460",
+      "memo": "Une idée de visite à Strasbourg, à distinguer des monuments d’Obernai.",
+      "tag": "Escapade à proximité",
+      "official": "https://www.visitstrasbourg.fr/decouvrir-strasbourg/les-incontournables/",
+      "checked": "2026-11-30",
+      "curated": true
+    },
+    {
+      "id": "node/4427470093",
+      "wikidata": "Q5438305",
+      "name": "Parlement européen",
+      "city": "Strasbourg",
+      "lat": 48.5974761,
+      "lon": 7.7698915,
+      "kind": "monument",
+      "height": 60,
+      "index": 2,
+      "memo": "Le Parlement européen propose des visites à Strasbourg. Consulte les conditions et le calendrier officiels avant de venir.",
+      "tag": "Institutions européennes",
+      "official": "https://visiting.europarl.europa.eu/fr/visitor-offer/strasbourg/hemicycle",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/node/4427470093",
+      "asset": "local776",
+      "file": "decor/local776.webp",
+      "rect": [
+        34,
+        561,
+        680,
+        445
+      ]
+    },
+    {
+      "id": "node/2597701571",
+      "wikidata": "Q965606",
+      "name": "La Petite France",
+      "city": "Strasbourg",
+      "lat": 48.5813647,
+      "lon": 7.7421809,
+      "kind": "attraction",
+      "height": 25,
+      "index": 3,
+      "memo": "Ce quartier de Strasbourg se découvre entre maisons à colombages et canaux. L’eau n’est dessinée que si les données du lieu la justifient.",
+      "tag": "Quartier à découvrir",
+      "official": "https://shop.visitstrasbourg.fr/visite/la-petite-france-un-quartier-plein-de-charme/",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/node/2597701571",
+      "asset": "local776",
+      "file": "decor/local776.webp",
+      "rect": [
+        805,
+        554,
+        701,
+        448
+      ]
+    }
+  ]
+}

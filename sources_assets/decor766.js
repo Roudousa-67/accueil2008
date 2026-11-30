@@ -34,6 +34,7 @@
  const onMotorway = () => safe(() => !!(Highway738.state.next || Highway738.state.onSince), false);
  // ---------- 102. Monuments à l'horizon ----------
  async function monuFetch() {
+  if(window.Places770)return Places770.refresh();
   const l = here(); if (!l || S.monu.busy || (Date.now() - S.monu.at < 600000 && !movedFar(S.monu.pos, 3))) return;
   S.monu.busy = true; S.monu.at = Date.now(); S.monu.pos = [l.lat, l.lon];
   const a = l.lat.toFixed(4), b = l.lon.toFixed(4);
@@ -50,9 +51,11 @@
   else { rect(x - s * .35, base - s * .35, s * .7, s * .35, col); rect(x - s * .1, base - s * .7, s * .2, s * .35, col); poly([[x - s * .1, base - s * .7], [x, base - s * 1.1], [x + s * .1, base - s * .7]], col); }
  }
  const horizonDraw = api => {
+  if(window.Places770)return;
   if (!on('monu766') || !(api.scene === 'ville' || api.scene === 'village')) return;
   monuFetch();
   for (const m of S.monu.list) {
+   if (window.City768 && City768.represents(m)) continue;
    const a = ahead(m.lat, m.lon); if (!a || Math.abs(a.rel) > 55 || a.d > 6) continue;
    const x = api.W * (.5 + a.rel / 120), s = Math.max(18, Math.min(64, 84 / (1 + a.d))) * (m.kind === 'church' ? .75 : 1);
    silhouette(api, m.kind, x, api.HZ + 2, s, api.night ? '#0c1220e6' : '#4f6078e0');
@@ -61,7 +64,7 @@
 
  // ---------- 103. Trafic réel dans le décor ----------
  function density() {
-  if (!on('traf766')) return 1;
+  if (!on('traf766') || window.Road772 && Road772.style()==='lines') return 1;
   const T = safe(() => V740.T, null), last = T && T.last, fresh = T && Date.now() - (T.at || 0) < 300000;
   let k = 1;
   if (fresh && Array.isArray(last) && last.length) { const r = Math.min(...last.map(x => x.free > 0 ? x.cur / x.free : 1)); k = r < .5 ? 3 : r < .75 ? 2 : 1; }

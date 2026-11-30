@@ -1,0 +1,22 @@
+{
+  "id": "andalucia",
+  "label": "Enduits blancs et tuiles",
+  "family": "med",
+  "forest": "med",
+  "urban": "mixed",
+  "source": "https://www.spain.info/en/discover-spain/andalusia-white-villages-tour-relax/",
+  "shape": {
+    "eave": 210,
+    "ridge": 255
+  },
+  "house": {
+    "asset": "regionsWest777",
+    "index": 5
+  },
+  "material": {
+    "roof": "#ad6d4f",
+    "dark": "#ad6d4f",
+    "wall": "#eee9dd",
+    "end": "#d6d1c4"
+  }
+}

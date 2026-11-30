@@ -32,7 +32,7 @@ const flush=async()=>{for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));
  console.log('OK décor : rue en ville près d’une voie rapide = ville ; voie rapide à vitesse normale = autoroute ; bouchon = autoroute');
 
  // ---------- 2. Sorties des voies rapides (bretelles « trunk_link ») ----------
- assert(run('Highway738.exitQuery(48.6,7.7)').includes('(motorway|trunk)_link'),'bretelles des voies rapides demandées');
+ assert(run('Highway738.exitQuery(48.6,7.7)').includes('(motorway|trunk|primary|secondary)_link'),'bretelles des voies rapides demandées');
  const ex=JSON.parse(run(`JSON.stringify(Highway738.parseExits({elements:[{type:'node',id:1,lat:48.6,lon:7.7,tags:{highway:'motorway_junction',ref:'3'}},{type:'way',id:10,tags:{highway:'trunk_link',destination:'Hautepierre'},nodes:[1,2],geometry:[{lat:48.6,lon:7.7},{lat:48.601,lon:7.7001}]},{type:'way',id:11,tags:{highway:'trunk',ref:'M 351'},nodes:[0,1,3]}]}))`));
  assert.equal(ex.length,1,'sortie de voie rapide reconnue');assert.deepEqual(ex[0].dest,['Hautepierre']);assert.equal(ex[0].ref,'3');
  console.log('OK sorties des voies rapides (M35, M351, N4…) reconnues');
@@ -49,7 +49,7 @@ const flush=async()=>{for(let i=0;i<6;i++)await new Promise(r=>setImmediate(r));
  w.RoadDecor721.draw(cv,10,1010,110);
  ex7=JSON.parse(run("JSON.stringify(Decors726.signs739.signs.filter(g=>g.kind==='exit').map(g=>g.T))"));
  assert.equal(ex7.length,1,'un seul portique de rattrapage');
- run("Decors726.signs739.signs.length=0;Decors726.signs739.done.clear();Highway738.signs=()=>({exit:{id:78,ref:'5',dest:['Kehl'],destRef:[],refs:[],d:5.5},station:null});");
+ run("store.set('hw739',{every:'km'});Decors726.signs739.signs.length=0;Decors726.signs739.done.clear();Highway738.signs=()=>({exit:{id:78,ref:'5',dest:['Kehl'],destRef:[],refs:[],d:5.5},station:null});");
  w.RoadDecor721.draw(cv,10,2000,110);
  assert.deepEqual(JSON.parse(run("JSON.stringify(Decors726.signs739.signs.map(g=>g.T))")),[5],'sortie vue de loin : distances rondes comme avant');
  run("Decors726.signs739.signs.length=0;Decors726.signs739.done.clear();Highway738.signs=()=>({exit:{id:79,ref:'6',dest:['Erstein'],destRef:[],refs:[],d:2.62},station:null});");

@@ -1,0 +1,30 @@
+{
+  "country": "pt",
+  "city": "Lisbonne",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q215003",
+      "wikidata": "Q215003",
+      "name": "Tour de Belém",
+      "city": "Lisbonne",
+      "cc": "pt",
+      "lat": 38.691586,
+      "lon": -9.2159288,
+      "kind": "tower",
+      "index": 5,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/way/24341353",
+      "primarySource": "https://www.visitlisboa.com/en/places/torre-de-belem",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        1097,
+        359,
+        364,
+        310
+      ]
+    }
+  ]
+}

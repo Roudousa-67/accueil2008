@@ -1,0 +1,30 @@
+{
+  "country": "ch",
+  "name": "Suisse",
+  "default": "alpine",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "ch"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "text": "ticino|tessin|lugano|locarno"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "ch"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "jura|neuchatel"
+        }
+      ]
+    }
+  ]
+}

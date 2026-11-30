@@ -1,0 +1,15 @@
+{
+  "id": "normandie",
+  "label": "Normandie · pans de bois et ardoise",
+  "family": "timber",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.normandie-tourisme.fr/",
+  "shape": {
+    "ridge": 305
+  },
+  "material": {
+    "roof": "#626d78",
+    "dark": "#626d78"
+  }
+}

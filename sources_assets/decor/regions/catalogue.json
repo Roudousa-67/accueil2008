@@ -1,0 +1,1154 @@
+{
+  "schema": 1,
+  "checked": "2026-11-30",
+  "note": "Styles illustratifs partagés : ils ne représentent pas chaque bâtiment ni une carte géologique mesurée. Le pays/région vient du géocodage existant. Un lieu non couvert reçoit le style neutre ; aucun pays européen n’est deviné par la latitude seule.",
+  "profiles": {
+    "neutral": {
+      "label": "Bâti courant · style partagé",
+      "family": "central",
+      "forest": "mixed",
+      "urban": "neutral",
+      "source": "",
+      "shape": {}
+    },
+    "alsace": {
+      "label": "Alsace · colombages",
+      "family": "timber",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.musees.strasbourg.eu/documents/30424/2702253/Dossier%2BHabiter%2Bune%2Bmaison%2Balsacienne.pdf/57a99728-6328-cf27-01f8-c1ea9926570e?t=1629891660480",
+      "shape": {}
+    },
+    "normandie": {
+      "label": "Normandie · pans de bois et ardoise",
+      "family": "timber",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.normandie-tourisme.fr/",
+      "shape": {
+        "ridge": 305
+      },
+      "material": {
+        "roof": "#626d78",
+        "dark": "#626d78"
+      }
+    },
+    "bretagne": {
+      "label": "Bretagne · granit et ardoise",
+      "family": "stone",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://bretagne-environnement.fr/article/relief-hydrographie-vegetation-bati-paysages-bretagne",
+      "shape": {},
+      "house": {
+        "asset": "regionsWest777",
+        "index": 0
+      },
+      "material": {
+        "roof": "#5d6c7b",
+        "dark": "#5d6c7b"
+      }
+    },
+    "basque": {
+      "label": "Pays basque · chaux et boiseries rouges",
+      "family": "timber",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.eke.eus/fr/ethnopole-basque/documents-utiles/patrimoine-basque/architecture",
+      "shape": {
+        "ridge": 280
+      },
+      "house": {
+        "asset": "regionsWest777",
+        "index": 1
+      },
+      "material": {
+        "roof": "#a85942",
+        "dark": "#a85942",
+        "beam": "#843a35",
+        "wall": "#e9e2d0"
+      }
+    },
+    "provence": {
+      "label": "Provence · enduits ocres et tuiles",
+      "family": "med",
+      "forest": "med",
+      "urban": "mixed",
+      "source": "https://www.parcduluberon.fr/",
+      "shape": {
+        "ridge": 260
+      },
+      "house": {
+        "asset": "regionsWest777",
+        "index": 2
+      },
+      "material": {
+        "roof": "#b46b49",
+        "dark": "#b46b49"
+      }
+    },
+    "nord": {
+      "label": "Brique du nord · toits sombres",
+      "family": "brick",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.holland.com/",
+      "shape": {},
+      "material": {
+        "roof": "#606a74",
+        "dark": "#606a74"
+      }
+    },
+    "paris": {
+      "label": "Île-de-France · façades et immeubles",
+      "family": "central",
+      "forest": "mixed",
+      "urban": "paris",
+      "source": "https://parisjetaime.com/",
+      "shape": {}
+    },
+    "limestone": {
+      "label": "Pierre calcaire · toitures traditionnelles",
+      "family": "stone",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "",
+      "shape": {},
+      "material": {
+        "roof": "#777b7c",
+        "dark": "#777b7c"
+      }
+    },
+    "massif": {
+      "label": "Massifs · pierre et toits sombres",
+      "family": "stone",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "",
+      "shape": {},
+      "material": {
+        "roof": "#667078",
+        "dark": "#667078"
+      }
+    },
+    "alpine": {
+      "label": "Montagne · bois et maçonnerie",
+      "family": "alpine",
+      "forest": "conifer",
+      "urban": "mixed",
+      "source": "https://www.myswitzerland.com/en/experiences/cities-culture/art-culture/architecture/",
+      "shape": {
+        "eave": 202,
+        "ridge": 282
+      }
+    },
+    "med": {
+      "label": "Méditerranée · pierre, enduits et tuiles",
+      "family": "med",
+      "forest": "med",
+      "urban": "mixed",
+      "source": "",
+      "shape": {
+        "ridge": 263
+      }
+    },
+    "dutch": {
+      "label": "Pays-Bas · brique et pignons",
+      "family": "brick",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.holland.com/global/tourism/experience/current/dutch-architecture/dutch-architecture-from-heritage-to-modern-masters",
+      "shape": {
+        "ridge": 320
+      },
+      "house": {
+        "asset": "regionsWest777",
+        "index": 3
+      },
+      "material": {
+        "roof": "#6e6560",
+        "dark": "#6e6560"
+      }
+    },
+    "portugal": {
+      "label": "Portugal · azulejos et tuiles",
+      "family": "med",
+      "forest": "med",
+      "urban": "mixed",
+      "source": "https://www.visitportugal.com/fr/content/top-10-de-la-culture-au-portugal",
+      "shape": {
+        "ridge": 265
+      },
+      "house": {
+        "asset": "regionsWest777",
+        "index": 4
+      },
+      "material": {
+        "roof": "#b66d4d",
+        "dark": "#b66d4d"
+      }
+    },
+    "andalucia": {
+      "label": "Enduits blancs et tuiles",
+      "family": "med",
+      "forest": "med",
+      "urban": "mixed",
+      "source": "https://www.spain.info/en/discover-spain/andalusia-white-villages-tour-relax/",
+      "shape": {
+        "eave": 210,
+        "ridge": 255
+      },
+      "house": {
+        "asset": "regionsWest777",
+        "index": 5
+      },
+      "material": {
+        "roof": "#ad6d4f",
+        "dark": "#ad6d4f",
+        "wall": "#eee9dd",
+        "end": "#d6d1c4"
+      }
+    },
+    "tuscany": {
+      "label": "Pierre chaude et terre cuite",
+      "family": "med",
+      "forest": "med",
+      "urban": "mixed",
+      "source": "https://www.visittuscany.com/en/towns-and-villages/trequanda/",
+      "shape": {
+        "ridge": 270
+      },
+      "house": {
+        "asset": "regionsEast777",
+        "index": 0
+      },
+      "material": {
+        "roof": "#ab684c",
+        "dark": "#ab684c"
+      }
+    },
+    "norway-coast": {
+      "label": "Norvège du Sud · maisons de bois blanches",
+      "family": "nordic",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.visitnorway.com/places-to-go/southern-norway/wooden-house-towns/",
+      "shape": {
+        "ridge": 295
+      },
+      "house": {
+        "asset": "regionsEast777",
+        "index": 1
+      },
+      "material": {
+        "roof": "#737c81",
+        "dark": "#737c81",
+        "wall": "#eceae0",
+        "end": "#c5c9c2"
+      }
+    },
+    "nordic": {
+      "label": "Bois scandinave · façades peintes",
+      "family": "nordic",
+      "forest": "conifer",
+      "urban": "mixed",
+      "source": "https://visitsweden.com/what-to-do/culture-history-and-art/architecture/",
+      "shape": {}
+    },
+    "baltic": {
+      "label": "Baltique · bois et menuiseries",
+      "family": "nordic",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.latvia.travel/en/wooden-architecture",
+      "shape": {},
+      "house": {
+        "asset": "regionsEast777",
+        "index": 2
+      },
+      "material": {
+        "roof": "#726c64",
+        "dark": "#726c64",
+        "wall": "#c4bd98",
+        "end": "#a6a17e"
+      }
+    },
+    "balkan": {
+      "label": "Balkans · pierre et étages en encorbellement",
+      "family": "central",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://bulgariatravel.org/",
+      "shape": {
+        "ridge": 270
+      },
+      "house": {
+        "asset": "regionsEast777",
+        "index": 3
+      },
+      "material": {
+        "roof": "#a66b4d",
+        "dark": "#a66b4d"
+      }
+    },
+    "transylvania": {
+      "label": "Transylvanie · maisons et portails",
+      "family": "central",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.romania-atractiva.ro/en/newses/kmxbkjf1vat5dg",
+      "shape": {
+        "ridge": 305
+      },
+      "house": {
+        "asset": "regionsEast777",
+        "index": 4
+      },
+      "material": {
+        "roof": "#ae6d50",
+        "dark": "#ae6d50"
+      }
+    },
+    "central": {
+      "label": "Europe centrale · façades pastel",
+      "family": "central",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/unesco/c-holasovice-unesco",
+      "shape": {
+        "ridge": 315
+      },
+      "house": {
+        "asset": "regionsEast777",
+        "index": 5
+      },
+      "material": {
+        "roof": "#af6c50",
+        "dark": "#af6c50"
+      }
+    },
+    "aegean": {
+      "label": "Cyclades · volumes blancs et toits plats",
+      "family": "white",
+      "forest": "med",
+      "urban": "mixed",
+      "source": "https://sifnos.gr/en/architecture/",
+      "shape": {}
+    },
+    "german-timber": {
+      "label": "Régions à colombages · Europe centrale",
+      "family": "timber",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.musees.strasbourg.eu/documents/30424/2702253/Dossier%2BHabiter%2Bune%2Bmaison%2Balsacienne.pdf/57a99728-6328-cf27-01f8-c1ea9926570e?t=1629891660480",
+      "shape": {}
+    },
+    "celtic": {
+      "label": "Îles britanniques · pierre et ardoise",
+      "family": "stone",
+      "forest": "mixed",
+      "urban": "mixed",
+      "source": "https://www.visitbritain.com/",
+      "shape": {},
+      "material": {
+        "roof": "#606e7d",
+        "dark": "#606e7d"
+      }
+    },
+    "maramures": {
+      "label": "Carpates · bois et toits pentus",
+      "family": "nordic",
+      "forest": "conifer",
+      "urban": "mixed",
+      "source": "https://www.romania-atractiva.ro/en/newses/kmxbkjf1vat5dg",
+      "shape": {
+        "ridge": 322
+      },
+      "house": {
+        "asset": "regionsEast777",
+        "index": 2
+      },
+      "material": {
+        "roof": "#605c53",
+        "dark": "#605c53",
+        "wall": "#a18b62",
+        "end": "#7b6e52"
+      }
+    }
+  },
+  "countries": {
+    "fr": {
+      "name": "France",
+      "default": "limestone",
+      "coverage": "shared-regional-style"
+    },
+    "de": {
+      "name": "Allemagne",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "at": {
+      "name": "Autriche",
+      "default": "alpine",
+      "coverage": "shared-regional-style"
+    },
+    "ch": {
+      "name": "Suisse",
+      "default": "alpine",
+      "coverage": "shared-regional-style"
+    },
+    "li": {
+      "name": "Liechtenstein",
+      "default": "alpine",
+      "coverage": "shared-regional-style"
+    },
+    "it": {
+      "name": "Italie",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "sm": {
+      "name": "Saint-Marin",
+      "default": "tuscany",
+      "coverage": "shared-regional-style"
+    },
+    "va": {
+      "name": "Vatican",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "mc": {
+      "name": "Monaco",
+      "default": "provence",
+      "coverage": "shared-regional-style"
+    },
+    "ad": {
+      "name": "Andorre",
+      "default": "alpine",
+      "coverage": "shared-regional-style"
+    },
+    "es": {
+      "name": "Espagne",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "pt": {
+      "name": "Portugal",
+      "default": "portugal",
+      "coverage": "shared-regional-style"
+    },
+    "gi": {
+      "name": "Gibraltar",
+      "default": "andalucia",
+      "coverage": "shared-regional-style"
+    },
+    "gb": {
+      "name": "Royaume-Uni",
+      "default": "celtic",
+      "coverage": "shared-regional-style"
+    },
+    "ie": {
+      "name": "Irlande",
+      "default": "celtic",
+      "coverage": "shared-regional-style"
+    },
+    "im": {
+      "name": "Île de Man",
+      "default": "celtic",
+      "coverage": "shared-regional-style"
+    },
+    "je": {
+      "name": "Jersey",
+      "default": "celtic",
+      "coverage": "shared-regional-style"
+    },
+    "gg": {
+      "name": "Guernesey",
+      "default": "celtic",
+      "coverage": "shared-regional-style"
+    },
+    "be": {
+      "name": "Belgique",
+      "default": "nord",
+      "coverage": "shared-regional-style"
+    },
+    "nl": {
+      "name": "Pays-Bas",
+      "default": "dutch",
+      "coverage": "shared-regional-style"
+    },
+    "lu": {
+      "name": "Luxembourg",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "dk": {
+      "name": "Danemark",
+      "default": "nord",
+      "coverage": "shared-regional-style"
+    },
+    "se": {
+      "name": "Suède",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "no": {
+      "name": "Norvège",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "fi": {
+      "name": "Finlande",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "is": {
+      "name": "Islande",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "fo": {
+      "name": "Îles Féroé",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "ax": {
+      "name": "Åland",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "ee": {
+      "name": "Estonie",
+      "default": "baltic",
+      "coverage": "shared-regional-style"
+    },
+    "lv": {
+      "name": "Lettonie",
+      "default": "baltic",
+      "coverage": "shared-regional-style"
+    },
+    "lt": {
+      "name": "Lituanie",
+      "default": "baltic",
+      "coverage": "shared-regional-style"
+    },
+    "pl": {
+      "name": "Pologne",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "cz": {
+      "name": "Tchéquie",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "sk": {
+      "name": "Slovaquie",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "hu": {
+      "name": "Hongrie",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "si": {
+      "name": "Slovénie",
+      "default": "alpine",
+      "coverage": "shared-regional-style"
+    },
+    "hr": {
+      "name": "Croatie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "ba": {
+      "name": "Bosnie-Herzégovine",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "me": {
+      "name": "Monténégro",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "rs": {
+      "name": "Serbie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "xk": {
+      "name": "Kosovo",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "al": {
+      "name": "Albanie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "mk": {
+      "name": "Macédoine du Nord",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "bg": {
+      "name": "Bulgarie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "ro": {
+      "name": "Roumanie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "md": {
+      "name": "Moldavie",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "gr": {
+      "name": "Grèce",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "cy": {
+      "name": "Chypre",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "mt": {
+      "name": "Malte",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "ua": {
+      "name": "Ukraine",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "by": {
+      "name": "Biélorussie",
+      "default": "baltic",
+      "coverage": "shared-regional-style"
+    },
+    "ru": {
+      "name": "Russie",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    },
+    "tr": {
+      "name": "Turquie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "ge": {
+      "name": "Géorgie",
+      "default": "balkan",
+      "coverage": "shared-regional-style"
+    },
+    "am": {
+      "name": "Arménie",
+      "default": "massif",
+      "coverage": "shared-regional-style"
+    },
+    "az": {
+      "name": "Azerbaïdjan",
+      "default": "med",
+      "coverage": "shared-regional-style"
+    },
+    "sj": {
+      "name": "Svalbard et Jan Mayen",
+      "default": "nordic",
+      "coverage": "shared-regional-style"
+    },
+    "kz": {
+      "name": "Kazakhstan",
+      "default": "central",
+      "coverage": "shared-regional-style"
+    }
+  },
+  "rules": [
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "neutral",
+      "any": [
+        {
+          "postal": "^97[1-6]"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "alsace",
+      "any": [
+        {
+          "postal": "^(67|68)"
+        },
+        {
+          "text": "alsace|strasbourg|colmar|obernai|bas.rhin|haut.rhin"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "bretagne",
+      "any": [
+        {
+          "postal": "^(22|29|35|56)"
+        },
+        {
+          "text": "bretagne|brittany|finistere|morbihan|cotes.d.arm(or|our)"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "basque",
+      "any": [
+        {
+          "text": "pays.basque|euskal|espelette|biarritz|bayonne|hendaye|saint.jean.de.luz|saint.jean.pied.de.port"
+        },
+        {
+          "postal": "^64",
+          "bounds": [
+            43.0,
+            -2.0,
+            43.6,
+            -0.9
+          ]
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "normandie",
+      "any": [
+        {
+          "postal": "^(14|27|50|61|76)"
+        },
+        {
+          "text": "normandie|normandy"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "postal": "^(05|38|73|74)"
+        },
+        {
+          "text": "savoie|hautes.alpes|chamonix|isere"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "provence",
+      "any": [
+        {
+          "postal": "^(04|06|13|83|84)"
+        },
+        {
+          "text": "provence|vaucluse|cote.d.azur|cote.azure|luberon"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "nord",
+      "any": [
+        {
+          "postal": "^(59|62|80)"
+        },
+        {
+          "text": "hauts.de.france|picardie"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "paris",
+      "any": [
+        {
+          "postal": "^(75|77|78|91|92|93|94|95)"
+        },
+        {
+          "text": "ile.de.france|paris"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "postal": "^(20|2A|2B|11|30|34|66)"
+        },
+        {
+          "text": "corse|corsica|languedoc|roussillon"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "postal": "^(15|19|23|43|46|48|63|87)"
+        },
+        {
+          "text": "auvergne|limousin|massif.central"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "limestone",
+      "any": [
+        {
+          "postal": "^(16|17|18|21|24|28|36|37|41|44|49|58|71|72|79|85|86|89)"
+        },
+        {
+          "text": "bourgogne|burgundy|val.de.loire|dordogne|perigord|charente|poitou"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "de"
+      ],
+      "profile": "german-timber",
+      "any": [
+        {
+          "text": "franken|franconia|hessen|hesse|baden|schwarzwald|black.forest|thuring|thuringen|harz|rhineland|rheinland|fachwerk"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "de"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "bayern|bavaria|oberbayern|allgau|garmisch|berchtesgaden"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "de"
+      ],
+      "profile": "nord",
+      "any": [
+        {
+          "text": "hamburg|hambourg|bremen|breme|schleswig|mecklenburg|niedersachsen|lower.saxony|brandenburg"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "at"
+      ],
+      "profile": "central",
+      "any": [
+        {
+          "text": "wien|vienna|vienne|burgenland|niederosterreich|lower.austria"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "ch"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "text": "ticino|tessin|lugano|locarno"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "ch"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "jura|neuchatel"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "basque",
+      "any": [
+        {
+          "text": "pais.vasco|basque|euskadi|navarra|navarre|bizkaia|gipuzkoa|alava"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "andalucia",
+      "any": [
+        {
+          "text": "andaluc|andalous|cadiz|malaga|sevill|cordoba|granada|almeria|huelva|jaen"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "galicia|galice|asturias|asturies|cantabria|cantabrie"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "pirine|pyrene|val.d.aran"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "es"
+      ],
+      "profile": "tuscany",
+      "any": [
+        {
+          "text": "castill|castile|leon|leon|la.rioja"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "pt"
+      ],
+      "profile": "andalucia",
+      "any": [
+        {
+          "text": "algarve|faro|alentejo"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "it"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "trentino|sudtirol|south.tyrol|alto.adige|valle.d.aosta|aosta|dolomit"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "it"
+      ],
+      "profile": "tuscany",
+      "any": [
+        {
+          "text": "toscana|toscane|tuscany|umbria|ombrie|siena|san.gimignano"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "it"
+      ],
+      "profile": "central",
+      "any": [
+        {
+          "text": "lombard|piemonte|piemont|veneto|venetie|emilia|friuli"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "gr"
+      ],
+      "profile": "aegean",
+      "any": [
+        {
+          "text": "cyclad|kyklad|κυκλα|naxos|mykonos|santorini|paros|sifnos|folegandros"
+        },
+        {
+          "bounds": [
+            36.2,
+            23.9,
+            38.1,
+            26.2
+          ]
+        }
+      ]
+    },
+    {
+      "countries": [
+        "gr"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "epirus|epire|zagori|ioannina|metsovo"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "no"
+      ],
+      "profile": "norway-coast",
+      "any": [
+        {
+          "text": "agder|sorlandet|sorland|rogaland|risor|mandal|flekkefjord|kristiansand|stavanger|skudeneshavn"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "gb"
+      ],
+      "profile": "nord",
+      "any": [
+        {
+          "text": "london|londres|greater.london|essex|kent|sussex|surrey"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "gb"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "scotland|ecosse|wales|galles|cumbria|cotswold|yorkshire|cornwall"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "be"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "ardenne|ardennen|namur|luxembourg"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "hr",
+        "me",
+        "al"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "text": "dalmati|istria|istrie|kotor|dubrovnik|split|littoral|primor"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "si"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "text": "koper|piran|izola|istria|primorska"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "ro"
+      ],
+      "profile": "maramures",
+      "any": [
+        {
+          "text": "maramures|bucovina|bucovine|suceava"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "ro"
+      ],
+      "profile": "transylvania",
+      "any": [
+        {
+          "text": "transilvania|transylvan|siebenburgen|brasov|sibiu|sighisoara|saschiz|viscri|cloasterf"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "pl",
+        "cz",
+        "sk"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "tatry|tatra|zakopane|krkonos|krkonose|sudety"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "alsace": "https://www.musees.strasbourg.eu/documents/30424/2702253/Dossier%2BHabiter%2Bune%2Bmaison%2Balsacienne.pdf/57a99728-6328-cf27-01f8-c1ea9926570e?t=1629891660480",
+    "bretagne": "https://bretagne-environnement.fr/article/relief-hydrographie-vegetation-bati-paysages-bretagne",
+    "basque": "https://www.eke.eus/fr/ethnopole-basque/documents-utiles/patrimoine-basque/architecture",
+    "dutch": "https://www.holland.com/global/tourism/experience/current/dutch-architecture/dutch-architecture-from-heritage-to-modern-masters",
+    "portugal": "https://www.visitportugal.com/fr/content/top-10-de-la-culture-au-portugal",
+    "andalucia": "https://www.spain.info/en/discover-spain/andalusia-white-villages-tour-relax/",
+    "coastal": "https://www.visitnorway.com/places-to-go/southern-norway/wooden-house-towns/",
+    "baltic": "https://www.latvia.travel/en/wooden-architecture",
+    "romanian": "https://www.romania-atractiva.ro/en/newses/kmxbkjf1vat5dg",
+    "aegean": "https://sifnos.gr/en/architecture/"
+  }
+}

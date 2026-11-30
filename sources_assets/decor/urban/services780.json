@@ -1,0 +1,36 @@
+{
+  "rects": [
+    [
+      47,
+      39,
+      751,
+      421
+    ],
+    [
+      862,
+      12,
+      630,
+      465
+    ],
+    [
+      43,
+      460,
+      727,
+      550
+    ],
+    [
+      861,
+      508,
+      595,
+      499
+    ]
+  ],
+  "roles": [
+    "shops",
+    "cinema",
+    "town",
+    "metro"
+  ],
+  "source": "Original generated artwork, 30 novembre 2026",
+  "representative": true
+}

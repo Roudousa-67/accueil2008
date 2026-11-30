@@ -1,0 +1,28 @@
+{
+  "country": "fr",
+  "city": "Lyon",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q1516",
+      "name": "Basilique Notre-Dame de Fourvière",
+      "city": "Lyon",
+      "cc": "fr",
+      "lat": 45.7622917,
+      "lon": 4.8225556,
+      "visualHeight": 95,
+      "kind": "cathedral",
+      "index": 0,
+      "source": "https://www.wikidata.org/wiki/Q1516",
+      "asset": "landmarksfr770",
+      "file": "decor/landmarks-fr770.webp",
+      "rect": [
+        80,
+        0,
+        460,
+        474
+      ],
+      "wikidata": "Q1516"
+    }
+  ]
+}

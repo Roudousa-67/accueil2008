@@ -1,0 +1,19 @@
+{
+  "country": "no",
+  "name": "Norvège",
+  "default": "nordic",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "no"
+      ],
+      "profile": "norway-coast",
+      "any": [
+        {
+          "text": "agder|sorlandet|sorland|rogaland|risor|mandal|flekkefjord|kristiansand|stavanger|skudeneshavn"
+        }
+      ]
+    }
+  ]
+}

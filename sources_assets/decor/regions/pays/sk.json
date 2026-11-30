@@ -1,0 +1,21 @@
+{
+  "country": "sk",
+  "name": "Slovaquie",
+  "default": "central",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "pl",
+        "cz",
+        "sk"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "text": "tatry|tatra|zakopane|krkonos|krkonose|sudety"
+        }
+      ]
+    }
+  ]
+}

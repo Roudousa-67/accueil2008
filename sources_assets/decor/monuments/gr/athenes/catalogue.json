@@ -1,0 +1,30 @@
+{
+  "country": "gr",
+  "city": "Athènes",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q10288",
+      "wikidata": "Q10288",
+      "name": "Parthénon",
+      "city": "Athènes",
+      "cc": "gr",
+      "lat": 37.9715034,
+      "lon": 23.7266177,
+      "kind": "monument",
+      "index": 3,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/way/910010406",
+      "primarySource": "https://www.visitgreece.gr/en/experiences/culture/archaeological-sites-monuments/parthenon",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        23,
+        420,
+        455,
+        234
+      ]
+    }
+  ]
+}

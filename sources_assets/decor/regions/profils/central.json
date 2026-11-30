@@ -1,0 +1,19 @@
+{
+  "id": "central",
+  "label": "Europe centrale · façades pastel",
+  "family": "central",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.visitczechia.com/en-us/things-to-do/places/landmarks/unesco/c-holasovice-unesco",
+  "shape": {
+    "ridge": 315
+  },
+  "house": {
+    "asset": "regionsEast777",
+    "index": 5
+  },
+  "material": {
+    "roof": "#af6c50",
+    "dark": "#af6c50"
+  }
+}

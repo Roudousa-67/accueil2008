@@ -1,0 +1,19 @@
+{
+  "country": "be",
+  "name": "Belgique",
+  "default": "nord",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "be"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "ardenne|ardennen|namur|luxembourg"
+        }
+      ]
+    }
+  ]
+}

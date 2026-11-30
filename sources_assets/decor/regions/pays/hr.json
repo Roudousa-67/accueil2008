@@ -1,0 +1,21 @@
+{
+  "country": "hr",
+  "name": "Croatie",
+  "default": "balkan",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "hr",
+        "me",
+        "al"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "text": "dalmati|istria|istrie|kotor|dubrovnik|split|littoral|primor"
+        }
+      ]
+    }
+  ]
+}

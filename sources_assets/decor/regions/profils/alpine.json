@@ -1,0 +1,12 @@
+{
+  "id": "alpine",
+  "label": "Montagne · bois et maçonnerie",
+  "family": "alpine",
+  "forest": "conifer",
+  "urban": "mixed",
+  "source": "https://www.myswitzerland.com/en/experiences/cities-culture/art-culture/architecture/",
+  "shape": {
+    "eave": 202,
+    "ridge": 282
+  }
+}

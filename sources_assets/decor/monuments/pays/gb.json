@@ -1,0 +1,10 @@
+{
+  "country": "gb",
+  "name": "Royaume-Uni",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "gb/londres/catalogue.json"
+  ],
+  "completeInventory": false
+}

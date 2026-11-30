@@ -57,6 +57,7 @@
  }
  let heatMap = null;
  function mountHeat() {
+  if(window.Heat772)return Heat772.mount();
   const el = document.getElementById('heat759'); if (!el) { if (heatMap) { safe(() => heatMap.remove()); heatMap = null; } return; }
   if (typeof L === 'undefined') { if (window.Maps738) Maps738.ensure().then(() => mountHeat()).catch(() => {}); return; }
   if (heatMap && heatMap.getContainer() === el) return;
@@ -101,8 +102,8 @@
   const jam = store.get('jam759', {}), wk = weekKey(Date.now()), prevWk = weekKey(Date.now() - 7 * 864e5), cur = jam[wk] || 0, prev = jam[prevWk] || 0;
   const weeks = []; for (let i = 7; i >= 0; i--) { const k = weekKey(Date.now() - i * 7 * 864e5); weeks.push(['S' + k.slice(-2), (jam[k] || 0) / 60]); }
   const diff = cur - prev, jamCard = card('Temps perdu dans les bouchons', big(fmtMin(cur) + ' cette semaine') + `<div style="font-size:13px;color:${p.mut}">${prev || cur ? (diff <= 0 ? '−' : '+') + fmtMin(Math.abs(diff)) + ' par rapport à la semaine dernière' : 'Compté quand tu roules sous 15 km/h plus d’une minute et demie (pas les feux rouges).'}</div>` + bars(p, weeks));
-  const ex = explore(), exCard = card('Exploration', big(ex.week + ' zone' + (ex.week > 1 ? 's' : '') + ' nouvelle' + (ex.week > 1 ? 's' : '') + ' cette semaine') + `<div style="font-size:13px;color:${p.mut}">${ex.total} zones de 160 m parcourues au total (≈ ${ex.km2.toFixed(1)} km²) · semaine dernière : ${ex.prev}. Prends une autre route pour en découvrir !</div>`);
-  const heatCard = card('Carte de chaleur · toutes tes routes', ex.total ? `<div id="heat759" style="height:300px;border-radius:12px;overflow:hidden;margin-top:6px"></div><div style="font-size:12px;color:${p.mut};margin-top:6px">Jaune : rarement · rouge : là où tu passes le plus.</div>` : `<div style="font-size:13px;color:${p.mut}">Aucun tracé enregistré pour l’instant.</div>`);
+  const ex = window.Heat772?(Heat772.S.summary||{total:0,week:0,prev:0,km2:0}):explore(), exCard = card('Exploration', (window.Heat772?'<div data-explore772>Les nouvelles zones sont calculées avec tes trajets.</div>':big(ex.week + ' zone' + (ex.week > 1 ? 's' : '') + ' nouvelle' + (ex.week > 1 ? 's' : '') + ' cette semaine') + `<div style="font-size:13px;color:${p.mut}">${ex.total} zones de 160 m parcourues au total (≈ ${ex.km2.toFixed(1)} km²) · semaine dernière : ${ex.prev}. Prends une autre route pour en découvrir !</div>`));
+  const heatCard = card('Fréquentation · mes routes', window.Heat772?Heat772.panel(p):ex.total ? `<div id="heat759" style="height:300px;border-radius:12px;overflow:hidden;margin-top:6px"></div><div style="font-size:12px;color:${p.mut};margin-top:6px">Jaune : rarement · rouge : là où tu passes le plus.</div>` : `<div style="font-size:13px;color:${p.mut}">Aucun tracé enregistré pour l’instant.</div>`);
   const names = safe(() => profiles(), []), km = yearKm(S.year, S.driver), amount = bareme(S.cv, km);
   const sel = (id, opts, v) => `<select data-s759="${id}" style="height:40px;border-radius:9px;background:${p.card2};color:${p.txt};border:1px solid #8899aa55;padding:0 8px">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const y0 = new Date().getFullYear();

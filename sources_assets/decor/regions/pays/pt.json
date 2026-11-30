@@ -1,0 +1,19 @@
+{
+  "country": "pt",
+  "name": "Portugal",
+  "default": "portugal",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "pt"
+      ],
+      "profile": "andalucia",
+      "any": [
+        {
+          "text": "algarve|faro|alentejo"
+        }
+      ]
+    }
+  ]
+}

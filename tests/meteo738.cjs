@@ -7,6 +7,8 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
 const flush=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  const t=make({canvas:true,extraScripts:extra}),{w,run}=t;
+ // Isoler le ciel et la météo réelle des flocons et du sol du thème hiver.
+ run("store.set('season730','ete');");
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  const index=fs.readFileSync(path.join(__dirname,'../sources_assets/index.html'),'utf8');
  for(const f of ['stations738.js','highway738.js'])assert(index.includes(`src="${f}"`),'chargé par index.html : '+f);

@@ -1,0 +1,19 @@
+{
+  "country": "at",
+  "name": "Autriche",
+  "default": "alpine",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "at"
+      ],
+      "profile": "central",
+      "any": [
+        {
+          "text": "wien|vienna|vienne|burgenland|niederosterreich|lower.austria"
+        }
+      ]
+    }
+  ]
+}

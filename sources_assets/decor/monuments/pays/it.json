@@ -1,0 +1,10 @@
+{
+  "country": "it",
+  "name": "Italie",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "it/rome/catalogue.json"
+  ],
+  "completeInventory": false
+}

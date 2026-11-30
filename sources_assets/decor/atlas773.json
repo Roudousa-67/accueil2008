@@ -1,0 +1,40 @@
+{
+  "rural773": {
+    "file": "rural773.webp",
+    "width": 1536,
+    "height": 1024,
+    "rects": [
+      [
+        19,
+        110,
+        749,
+        383
+      ],
+      [
+        768,
+        145,
+        753,
+        347
+      ],
+      [
+        20,
+        620,
+        748,
+        339
+      ],
+      [
+        768,
+        608,
+        753,
+        354
+      ]
+    ],
+    "styles": [
+      "alsace",
+      "stone",
+      "med",
+      "alpin"
+    ],
+    "source": "Illustrations originales générées pour le projet ; styles régionaux représentatifs."
+  }
+}

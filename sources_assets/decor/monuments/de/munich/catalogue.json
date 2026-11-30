@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Munich",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q167193",
+      "name": "Frauenkirche",
+      "city": "Munich",
+      "cc": "de",
+      "lat": 48.1385789,
+      "lon": 11.5736161,
+      "visualHeight": 100,
+      "kind": "cathedral",
+      "index": 2,
+      "source": "https://www.wikidata.org/wiki/Q167193",
+      "asset": "landmarksde770",
+      "file": "decor/landmarks-de770.webp",
+      "rect": [
+        1096,
+        40,
+        440,
+        515
+      ],
+      "wikidata": "Q167193"
+    }
+  ]
+}

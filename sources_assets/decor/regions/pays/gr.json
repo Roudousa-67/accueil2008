@@ -1,0 +1,38 @@
+{
+  "country": "gr",
+  "name": "Grèce",
+  "default": "med",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "gr"
+      ],
+      "profile": "aegean",
+      "any": [
+        {
+          "text": "cyclad|kyklad|κυκλα|naxos|mykonos|santorini|paros|sifnos|folegandros"
+        },
+        {
+          "bounds": [
+            36.2,
+            23.9,
+            38.1,
+            26.2
+          ]
+        }
+      ]
+    },
+    {
+      "countries": [
+        "gr"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "text": "epirus|epire|zagori|ioannina|metsovo"
+        }
+      ]
+    }
+  ]
+}

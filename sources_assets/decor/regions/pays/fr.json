@@ -1,0 +1,179 @@
+{
+  "country": "fr",
+  "name": "France",
+  "default": "limestone",
+  "coverage": "shared-regional-style",
+  "rules": [
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "neutral",
+      "any": [
+        {
+          "postal": "^97[1-6]"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "alsace",
+      "any": [
+        {
+          "postal": "^(67|68)"
+        },
+        {
+          "text": "alsace|strasbourg|colmar|obernai|bas.rhin|haut.rhin"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "bretagne",
+      "any": [
+        {
+          "postal": "^(22|29|35|56)"
+        },
+        {
+          "text": "bretagne|brittany|finistere|morbihan|cotes.d.arm(or|our)"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "basque",
+      "any": [
+        {
+          "text": "pays.basque|euskal|espelette|biarritz|bayonne|hendaye|saint.jean.de.luz|saint.jean.pied.de.port"
+        },
+        {
+          "postal": "^64",
+          "bounds": [
+            43.0,
+            -2.0,
+            43.6,
+            -0.9
+          ]
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "normandie",
+      "any": [
+        {
+          "postal": "^(14|27|50|61|76)"
+        },
+        {
+          "text": "normandie|normandy"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "alpine",
+      "any": [
+        {
+          "postal": "^(05|38|73|74)"
+        },
+        {
+          "text": "savoie|hautes.alpes|chamonix|isere"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "provence",
+      "any": [
+        {
+          "postal": "^(04|06|13|83|84)"
+        },
+        {
+          "text": "provence|vaucluse|cote.d.azur|cote.azure|luberon"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "nord",
+      "any": [
+        {
+          "postal": "^(59|62|80)"
+        },
+        {
+          "text": "hauts.de.france|picardie"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "paris",
+      "any": [
+        {
+          "postal": "^(75|77|78|91|92|93|94|95)"
+        },
+        {
+          "text": "ile.de.france|paris"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "med",
+      "any": [
+        {
+          "postal": "^(20|2A|2B|11|30|34|66)"
+        },
+        {
+          "text": "corse|corsica|languedoc|roussillon"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "massif",
+      "any": [
+        {
+          "postal": "^(15|19|23|43|46|48|63|87)"
+        },
+        {
+          "text": "auvergne|limousin|massif.central"
+        }
+      ]
+    },
+    {
+      "countries": [
+        "fr"
+      ],
+      "profile": "limestone",
+      "any": [
+        {
+          "postal": "^(16|17|18|21|24|28|36|37|41|44|49|58|71|72|79|85|86|89)"
+        },
+        {
+          "text": "bourgogne|burgundy|val.de.loire|dordogne|perigord|charente|poitou"
+        }
+      ]
+    }
+  ]
+}

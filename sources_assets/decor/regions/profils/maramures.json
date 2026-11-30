@@ -1,0 +1,21 @@
+{
+  "id": "maramures",
+  "label": "Carpates · bois et toits pentus",
+  "family": "nordic",
+  "forest": "conifer",
+  "urban": "mixed",
+  "source": "https://www.romania-atractiva.ro/en/newses/kmxbkjf1vat5dg",
+  "shape": {
+    "ridge": 322
+  },
+  "house": {
+    "asset": "regionsEast777",
+    "index": 2
+  },
+  "material": {
+    "roof": "#605c53",
+    "dark": "#605c53",
+    "wall": "#a18b62",
+    "end": "#7b6e52"
+  }
+}

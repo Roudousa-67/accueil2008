@@ -1,0 +1,10 @@
+{
+  "country": "cz",
+  "name": "Tchéquie",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 1,
+  "cityFiles": [
+    "cz/prague/catalogue.json"
+  ],
+  "completeInventory": false
+}

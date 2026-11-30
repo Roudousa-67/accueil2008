@@ -1,0 +1,19 @@
+{
+  "country": "de",
+  "name": "Allemagne",
+  "mode": "catalogue géolocalisé OSM/Wikidata",
+  "integratedCount": 10,
+  "cityFiles": [
+    "de/berlin/catalogue.json",
+    "de/cologne/catalogue.json",
+    "de/munich/catalogue.json",
+    "de/hambourg/catalogue.json",
+    "de/francfort/catalogue.json",
+    "de/heidelberg/catalogue.json",
+    "de/fribourg-en-brisgau/catalogue.json",
+    "de/baden-baden/catalogue.json",
+    "de/karlsruhe/catalogue.json",
+    "de/stuttgart/catalogue.json"
+  ],
+  "completeInventory": false
+}

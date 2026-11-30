@@ -1,0 +1,13 @@
+{
+  "id": "celtic",
+  "label": "Îles britanniques · pierre et ardoise",
+  "family": "stone",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.visitbritain.com/",
+  "shape": {},
+  "material": {
+    "roof": "#606e7d",
+    "dark": "#606e7d"
+  }
+}

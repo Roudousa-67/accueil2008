@@ -1,0 +1,30 @@
+{
+  "country": "cz",
+  "city": "Prague",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q204871",
+      "wikidata": "Q204871",
+      "name": "Pont Charles",
+      "city": "Prague",
+      "cc": "cz",
+      "lat": 50.0866258,
+      "lon": 14.4101485,
+      "kind": "monument",
+      "index": 4,
+      "visualHeight": 90,
+      "source": "https://www.openstreetmap.org/way/119016167",
+      "primarySource": "https://prague.eu/en/objevujte/charles-bridge-karluv-most/",
+      "checked": "2026-11-30",
+      "asset": "landmarksEurope777",
+      "file": "decor/monuments/europe777.webp",
+      "rect": [
+        526,
+        371,
+        485,
+        290
+      ]
+    }
+  ]
+}

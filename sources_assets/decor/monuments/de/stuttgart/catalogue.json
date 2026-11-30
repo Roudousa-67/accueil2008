@@ -1,0 +1,28 @@
+{
+  "country": "de",
+  "city": "Stuttgart",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "Q695076",
+      "name": "Nouveau Château",
+      "city": "Stuttgart",
+      "cc": "de",
+      "lat": 48.7781111,
+      "lon": 9.1818889,
+      "visualHeight": 65,
+      "kind": "palace",
+      "index": 3,
+      "source": "https://www.wikidata.org/wiki/Q695076",
+      "asset": "landmarksrhine770",
+      "file": "decor/landmarks-rhine770.webp",
+      "rect": [
+        626,
+        842,
+        628,
+        318
+      ],
+      "wikidata": "Q695076"
+    }
+  ]
+}

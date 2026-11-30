@@ -1,0 +1,19 @@
+{
+  "id": "balkan",
+  "label": "Balkans · pierre et étages en encorbellement",
+  "family": "central",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://bulgariatravel.org/",
+  "shape": {
+    "ridge": 270
+  },
+  "house": {
+    "asset": "regionsEast777",
+    "index": 3
+  },
+  "material": {
+    "roof": "#a66b4d",
+    "dark": "#a66b4d"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "baltic",
+  "label": "Baltique · bois et menuiseries",
+  "family": "nordic",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.latvia.travel/en/wooden-architecture",
+  "shape": {},
+  "house": {
+    "asset": "regionsEast777",
+    "index": 2
+  },
+  "material": {
+    "roof": "#726c64",
+    "dark": "#726c64",
+    "wall": "#c4bd98",
+    "end": "#a6a17e"
+  }
+}

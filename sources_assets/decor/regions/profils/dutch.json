@@ -1,0 +1,19 @@
+{
+  "id": "dutch",
+  "label": "Pays-Bas · brique et pignons",
+  "family": "brick",
+  "forest": "mixed",
+  "urban": "mixed",
+  "source": "https://www.holland.com/global/tourism/experience/current/dutch-architecture/dutch-architecture-from-heritage-to-modern-masters",
+  "shape": {
+    "ridge": 320
+  },
+  "house": {
+    "asset": "regionsWest777",
+    "index": 3
+  },
+  "material": {
+    "roof": "#6e6560",
+    "dark": "#6e6560"
+  }
+}

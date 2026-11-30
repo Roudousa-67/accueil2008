@@ -1,0 +1,74 @@
+{
+  "country": "fr",
+  "city": "Obernai",
+  "coverage": "repères intégrés uniquement",
+  "items": [
+    {
+      "id": "way/163649600",
+      "name": "Beffroi d’Obernai",
+      "city": "Obernai",
+      "lat": 48.4620106,
+      "lon": 7.4816272,
+      "kind": "tower",
+      "height": 59.6,
+      "index": 0,
+      "memo": "Le Kapellturm est le beffroi d’Obernai : sa silhouette domine le centre historique.",
+      "tag": "Patrimoine local",
+      "official": "https://www.obernai.fr/Fr/Divertir/Histoire-Patrimoine/Parcours-historique-Obernai.html",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/way/163649600",
+      "asset": "local776",
+      "file": "decor/local776.webp",
+      "rect": [
+        314,
+        7,
+        145,
+        524
+      ],
+      "wikidata": ""
+    },
+    {
+      "id": "node/6725764401",
+      "name": "Puits à Six Seaux",
+      "city": "Obernai",
+      "lat": 48.462518,
+      "lon": 7.4817391,
+      "kind": "monument",
+      "height": 6,
+      "index": 1,
+      "memo": "Ce puits Renaissance de 1579 possède trois colonnes corinthiennes et un dais octogonal sculpté.",
+      "tag": "Patrimoine local",
+      "official": "https://www.tourisme-obernai.fr/Fr/Voir-faire/Obernai/Monuments-edifices.html?fiche=220000749",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/node/6725764401",
+      "asset": "local776",
+      "file": "decor/local776.webp",
+      "rect": [
+        969,
+        9,
+        360,
+        526
+      ],
+      "wikidata": ""
+    },
+    {
+      "id": "way/79641037",
+      "name": "Hôtel de ville d’Obernai",
+      "city": "Obernai",
+      "lat": 48.4622333,
+      "lon": 7.4816366,
+      "kind": "monument",
+      "memo": "L’hôtel de ville fait partie du parcours historique d’Obernai, avec la Halle au blé et les remparts.",
+      "tag": "Patrimoine local",
+      "official": "https://www.obernai.fr/Fr/Divertir/Histoire-Patrimoine/Parcours-historique-Obernai.html",
+      "cc": "fr",
+      "checked": "2026-11-30",
+      "curated": true,
+      "source": "https://www.openstreetmap.org/way/79641037"
+    }
+  ]
+}

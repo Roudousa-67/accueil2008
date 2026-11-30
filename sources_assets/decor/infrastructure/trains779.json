@@ -1,0 +1,51 @@
+{
+  "source": "Illustrations originales générées pour ce projet, sans logos",
+  "asset": "trains779.webp",
+  "rects": [
+    [
+      34,
+      27,
+      1027,
+      213
+    ],
+    [
+      1116,
+      30,
+      1019,
+      205
+    ],
+    [
+      42,
+      301,
+      1013,
+      175
+    ],
+    [
+      1119,
+      305,
+      1009,
+      172
+    ],
+    [
+      42,
+      532,
+      1013,
+      178
+    ],
+    [
+      1116,
+      532,
+      1013,
+      180
+    ]
+  ],
+  "models": [
+    "TGV avant",
+    "TGV arrière",
+    "ICE avant",
+    "ICE arrière",
+    "Régional avant",
+    "Régional arrière"
+  ],
+  "position": "Animations illustratives, pas un suivi ferroviaire réel"
+}

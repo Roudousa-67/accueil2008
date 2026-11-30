@@ -1,0 +1,9 @@
+{
+  "id": "paris",
+  "label": "Île-de-France · façades et immeubles",
+  "family": "central",
+  "forest": "mixed",
+  "urban": "paris",
+  "source": "https://parisjetaime.com/",
+  "shape": {}
+}
