@@ -3,11 +3,13 @@
 (() => {
  'use strict';
  const RECT={architecture:[[65,3,388,509],[572,10,396,502],[1067,8,417,504],[5,585,513,422],[561,527,416,481],[1087,524,417,485]],monuments:[[104,25,577,962],[828,10,640,978]],trees:[[25,7,565,599],[654,8,568,598],[24,636,578,596],[736,630,415,603]],apartments:[[97,8,439,607],[724,18,443,600],[89,635,452,599],[696,633,496,603]]};
+ RECT.rural=[[19, 110, 749, 383], [768, 145, 753, 347], [20, 620, 748, 339], [768, 608, 753, 354]];
  const LANDMARKS=[
   {id:'Q243',name:'Tour Eiffel',lat:48.858296,lon:2.294479,height:330,index:0},
   {id:'Q745460',name:'Cathédrale de Strasbourg',lat:48.581889,lon:7.751111,height:142,index:1},
  ];
  const A={architecture:{image:null,ready:false,night:null},monuments:{image:null,ready:false,night:null},trees:{image:null,ready:false,night:null},apartments:{image:null,ready:false,night:null}};
+ A.rural={image:null,ready:false,night:null};
  const state={errors:[],drawn:[],profile:'central'};
  const on=()=>store.get('detail768',true)!==false;
  const coords=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180;
@@ -86,6 +88,7 @@
   if(!on()||!A.architecture.ready||!['ville','village','campagne','autoroute'].includes(api.scene)||!['house','farm','tower','mall'].includes(api.type))return false;
   const p=profile(api.scene),index=api.type==='mall'?2:assetIndex(p,api.id,api.scene),h=api.s*(api.type==='tower'?1.45:api.type==='mall'?.72:1.08);
   state.profile=p;
+  if(api.type==='farm'&&A.rural.ready){const index=p==='alsace'||p==='germanSouth'?0:p==='med'?2:p==='alpin'?3:1,r=RECT.rural[index],height=api.s*1.45*r[3]/r[2],width=height*r[2]/r[3],q=Math.max(.03,(api.y-api.HZ)/(api.BOT-api.HZ)),point=api.scene==='autoroute'?api.mq:api.P;let x=api.x;if(point){const sg=x>=point(q,0).x?1:-1,edge=point(q,sg*1.55).x;x=sg>0?Math.max(x,edge+width/2+api.s*.05):Math.min(x,edge-width/2-api.s*.05);}return stamp(api,'rural',index,x,api.y,height,x>api.W/2);}
   if(api.type==='tower'&&A.apartments.ready)return stamp(api,'apartments',p==='nord'?2:p==='med'?3:1,api.x,api.y,h,api.x>api.W/2);
   return stamp(api,'architecture',index,api.x,api.y,h,api.x>api.W/2);
  }
@@ -188,6 +191,7 @@
   return {x:1-.32-16/960,y:Math.min(.63,y),w:.32,h:.12};
  }
  window.RoadLayout768={town};
+ loadAtlas('rural','rural773.webp');
  Decor766.building(building);Decor766.frontage(frontage,spacing);Decor766.backdrop(backdrop);Decor766.tree(tree);Decor766.horizon(horizon);
  for(const name of ['architecture','monuments','trees','apartments']){
   loadAtlas(name,name+(name==='apartments'?'769':'768')+'.webp');

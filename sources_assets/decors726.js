@@ -1251,6 +1251,8 @@ function villageRemoteHousing(){
   // Rear gardens, driveway and low boundary wall.
   villageQuad([183,257,368,482,628][row],z+5,k-sg*.10,k+sg*.10,night?'#7a8072':'#cfc7b0');
   for(const [ka,kb]of [[k-sg*.59,k-sg*.13],[k+sg*.13,k+sg*.6]])line([blockPoint(z-9,ka),blockPoint(z-9,kb)],night?'#7d8977':'#bfbda4',Math.max(.6,q*4));
+  let illustrated=false;if(ext766.building){try{illustrated=ext766.building({x:pt[0],y:pt[1],s:size*.78,id,type:'house',...api766()});}catch(e){}}
+  if(!illustrated){
   const bw=size*.82,bh=size*(id%4===0?.74:.58),x=pt[0],y=pt[1];
   poly([[x+bw*.5,y-bh],[x+bw*.67,y-bh+size*.08],[x+bw*.67,y],[x+bw*.5,y]],night?'#59685f':'#a8aa95');
   rect(x-bw*.5,y-bh,bw,bh,night?'#7a7e6b':['#e0d3b7','#c2cbb9','#d7c6a7','#c7cdbe'][mod(id,4)]);
@@ -1263,6 +1265,7 @@ function villageRemoteHousing(){
    rect(xx-size*.032,yy,size*.025,size*.15,night?'#586b5e':['#6e8270','#758a8a','#927b66'][mod(id,3)]);
   }
   rect(x-size*.045,y-size*.22,size*.09,size*.22,night?'#3e5048':'#8a8c74');
+  }
   if(id%3===0){const tr=blockPoint(z+18,k+sg*.42);tree(tr[0],tr[1],size*.65,id);}
   if(id%4===1){const shed=blockPoint(z+15,k-sg*.4);rect(shed[0]-size*.14,shed[1]-size*.2,size*.28,size*.2,night?'#665e49':'#a6926f');}
  }
@@ -1908,6 +1911,7 @@ grazingAnimal=function(x,y,s,id,cow){
 };
 const detailedBarn=ruralBarn;
 ruralBarn=function(x,y,s,open){
+ if(ext766.building){try{if(ext766.building({x,y,s:s*.9,id:open?1:2,type:'farm',...api766()}))return;}catch(e){}}
  detailedBarn(x,y,s,open);
  if(open)return;
  // Stone wings frame the wooden door; the front face remains in its own plane.
