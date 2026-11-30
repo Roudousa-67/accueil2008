@@ -119,11 +119,11 @@
   const near=[{x:a.x,y:a.y-style.height*q0},a],far=[{x:b.x,y:b.y-style.height*q1},b];
   return api.sg<0?[near[0],far[0],far[1],near[1]]:[far[0],near[0],near[1],far[1]];
  }
- function textureQuad(c,im,r,quad){
+ function textureQuad(c,im,r,quad,bands=4){
   // Deux triangles affines par bande. Quatre bandes limitent la déformation
   // perspective sans transformer le widget en moteur 3D lourd.
   const mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
-  const bands=4;
+  bands=Math.max(1,Math.min(4,Math.round(bands)||4));
   function tri(points,a,b,d,e,tx,ty,sx,sw){
    c.save();c.beginPath();c.moveTo(points[0].x,points[0].y);c.lineTo(points[1].x,points[1].y);c.lineTo(points[2].x,points[2].y);c.closePath();c.clip();
    c.transform(a,b,d,e,tx,ty);c.drawImage(im,sx,r[1],sw,r[3],0,0,sw,r[3]);c.restore();
