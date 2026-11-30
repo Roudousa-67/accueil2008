@@ -1,8 +1,8 @@
-name: Construire et publier APK 7.85
+name: Construire et publier APK 7.86
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release785.json']
+    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release786.json']
   workflow_dispatch:
 permissions:
   contents: write
@@ -64,7 +64,7 @@ jobs:
               apk.write_bytes(response.read())
           subprocess.run([sys.executable,'outils/restaurer_pont766.py',str(apk),str(root/'pont/classes3.dex')],check=True)
           PY783
-      - name: Construire et signer 7.85
+      - name: Construire et signer 7.86
         env:
           ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
           ACCUEIL_KEY_PASSWORD: ${{ secrets.ACCUEIL_KEY_PASSWORD }}
@@ -72,39 +72,39 @@ jobs:
           set -euo pipefail
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -n "$signer"
-          python3 outils/preparer_apk728.py --version 7.85 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.85.apk"
+          python3 outils/preparer_apk728.py --version 7.86 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.86.apk"
       - name: Vérifier les métadonnées et publier le vrai APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Accueil2008GT_v7.85.apk"
+          apk="$RUNNER_TEMP/Accueil2008GT_v7.86.apk"
           aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)"
-          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='155' versionName='7.85'"
+          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='156' versionName='7.86'"
           "$aapt" dump permissions "$apk" | grep -F "android.permission.REQUEST_DELETE_PACKAGES"
           sha256sum "$apk"
-          if gh release view v7.85 >/dev/null 2>&1; then
+          if gh release view v7.86 >/dev/null 2>&1; then
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v7.85 "$apk" --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.85" --notes "Version 7.85 : ponts raccordés à gauche et à droite, remblais et culées, routes et voies ferrées continues avec ballast et traverses. Memory des transports et Morpion à deux joueurs dans Jeux, disponibles hors ligne à l’arrêt. Masque Waze et préférences conservés."
+          gh release create v7.86 "$apk" --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.86" --notes "Version 7.86 : trains complets avec cabine avant et arrière, passage de droite à gauche. Amélioration des jeux existants : recherche des plaques, résultats du quiz sauvegardés, scores et remise à zéro du blind test. Masque Waze et préférences conservés."
           mkdir -p "$RUNNER_TEMP/check"
-          gh release download v7.85 --pattern Accueil2008GT_v7.85.apk --dir "$RUNNER_TEMP/check"
-          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.85.apk"
+          gh release download v7.86 --pattern Accueil2008GT_v7.86.apk --dir "$RUNNER_TEMP/check"
+          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.86.apk"
       - name: Annoncer uniquement le fichier réellement téléchargeable
         run: |
           python3 - <<'PY'
           import json,hashlib,os,pathlib
-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v7.85.apk'
-          j=json.loads(pathlib.Path('distribution/release785.json').read_text())
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v7.86.apk'
+          j=json.loads(pathlib.Path('distribution/release786.json').read_text())
           j['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-          for name in ('version.json','distribution/release785.json'):
+          for name in ('version.json','distribution/release786.json'):
               pathlib.Path(name).write_text(json.dumps(j,ensure_ascii=False,indent=2)+'\n')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add version.json distribution/release785.json
-          git commit -m 'Annoncer APK 7.85 signé et téléchargé avec empreinte vérifiée'
+          git add version.json distribution/release786.json
+          git commit -m 'Annoncer APK 7.86 signé et téléchargé avec empreinte vérifiée'
           git pull --rebase origin main
           git push origin HEAD:main
       - name: Effacer la copie temporaire de la clé
