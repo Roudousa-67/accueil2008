@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.82';
+const APP_VERSION = '7.83';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.83','Novembre 2026',['Écran noir : module Android exact de la 7.66 et appel même quand Waze a le focus','Couleurs des reliefs harmonisées avec le sol et la saison, suppression de la bande verte décalée']],
  ['7.82','Novembre 2026',['Monuments : petites silhouettes au loin sans étiquette, fiche seulement à proximité','Masque Waze rétabli pour les réglages et menus, retour différé sur l’accueil','Proposition de mise à jour reprise à l’arrêt après un contrôle en roulant']],
  ['7.81','Novembre 2026',['TomTom prêt au premier démarrage avec la clé préconfigurée','Clé personnelle conservée lors des mises à jour, effacement volontaire respecté et restauration en un bouton']],
  ['7.80','Novembre 2026',['Villes : hauteurs variées et tours, commerces avec parkings, cinéma, mairie et accès de métro','Tramway ou métro animé au loin, désactivable ; décors et transports illustratifs']],
