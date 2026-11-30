@@ -1,6 +1,8 @@
 # Adresses et limitations : intégration préparée
 
-La même clé personnelle sert à la circulation existante, aux adresses et au complément de reconnaissance de la route. Elle est saisie dans **Réglages → GPS et navigation → Bouchons en direct**. Aucun identifiant de compte n'est fourni par les sources, les tests ou l'APK public. Le champ de saisie est masqué.
+La même clé sert à la circulation, aux adresses et au complément de reconnaissance de la route. Depuis la 7.81, le propriétaire demande explicitement de publier la clé qu’il a fournie dans `sources_assets/tomtom-config781.js` et dans l’APK. Elle est donc récupérable par les lecteurs du dépôt et les utilisateurs de l’application. Aucun identifiant de connexion au compte n’est intégré. Le champ de saisie reste masqué à l’écran.
+
+La clé fournie est installée et persistée avant le chargement des services TomTom lorsqu’aucune clé n’est déjà enregistrée. Une autre clé personnelle est conservée. Effacer volontairement la clé désactive la réinstallation automatique ; le bouton **Rétablir la clé préconfigurée** l’active de nouveau. Les mises à jour signées conservent normalement les données de l’application. Une installation neuve utilise automatiquement la clé fournie.
 
 ## Données effectivement utilisées
 
@@ -17,7 +19,7 @@ Les requêtes identiques en cours sont regroupées. Les échecs déclenchent une
 
 Des compteurs locaux persistants plafonnent les appels JSON de cet appareil par mois UTC : 18 000 adresses, 2 200 reconnaissances et 18 000 consultations de circulation. Ce ne sont pas des compteurs du compte TomTom : les appels d'autres appareils et les tuiles cartographiques ne sont pas comptabilisés ici. L'offre Freemium du compte reste nécessaire pour bloquer les dépassements côté fournisseur.
 
-La clé est un réglage local : les mécanismes de sauvegarde personnelle déjà présents peuvent l'inclure. Le champ masqué n'est pas une garantie de chiffrement du stockage.
+La clé choisie est un réglage local, initialisé depuis le fichier public si nécessaire : les mécanismes de sauvegarde personnelle déjà présents peuvent l'inclure. Le champ masqué n'est pas une garantie de chiffrement du stockage.
 
 ## Limites de cette étape
 

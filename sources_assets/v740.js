@@ -246,7 +246,8 @@
    if (op === 'wx') { store.set('wxAhead740', v === '1'); if (v === '1') wxRefresh(true); else setAlert('meteo', null); }
    else if (op === 'traffic') { store.set('traffic740', v === '1'); if (v !== '1') setAlert('trafic', null); }
    else if (op === 'trafficMap') store.set('trafficMap740', v === '1');
-   else if (op === 'tomtomSave') { const el = document.getElementById('tomtom740'), k = el ? el.value.trim() : ''; store.set('tomtomKey740', k); toast(k ? 'Clé TomTom enregistrée.' : 'Clé TomTom effacée.'); if (k) homeMapTraffic(); }
+   else if (op === 'tomtomSave') { const el = document.getElementById('tomtom740'), k = el ? el.value.trim() : ''; if(window.TomTomConfig781)TomTomConfig781.remember(k);else store.set('tomtomKey740', k); toast(k ? 'Clé TomTom enregistrée.' : 'Clé TomTom effacée.'); if (k) homeMapTraffic(); }
+   else if (op === 'tomtomDefault' && window.TomTomConfig781) { TomTomConfig781.restore(); if(window.TomTom767)TomTom767.clear(); homeMapTraffic(); toast('Clé TomTom préconfigurée rétablie.'); }
    else if (op === 'tomtomTest') { testTomTom(); return; }
    else if (op === 'toll' && [0.08, 0.10, 0.12, 0.15].includes(Number(v))) store.set('toll740Rate', Number(v));
    render(); return;
@@ -264,8 +265,8 @@
  }
  function settingsTraffic(p) {
   const key = tomtomKey();
-  return `<p style="line-height:1.5">Les bouchons viennent de TomTom, qui demande une clé gratuite à ton nom. Pour l’obtenir : sur le site développeurs de TomTom, crée un compte gratuit, puis copie la clé (« API key ») de ton espace et colle-la ici.</p>`
-   + setRow(p, 'Clé TomTom', key ? 'Clé enregistrée sur cet appareil.' : 'Aucune clé : les bouchons ne s’affichent pas.', `<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="tomtom740" type="password" autocomplete="off" spellcheck="false" aria-label="Clé API TomTom" value="${esc(key)}" placeholder="colle ta clé ici" style="width:330px;height:40px;border-radius:10px;padding:0 10px;font-size:14px;background:${p.card2};color:inherit;border:1px solid ${p.mut}55">${chipBtn(p, 'v740:tomtomSave', 'Enregistrer', true)}${chipBtn(p, 'v740:tomtomTest', 'Tester la clé')}</span>`)
+  return `<p style="line-height:1.5">${window.TomTomConfig781 ? "La clé TomTom fournie avec cette version est configurée automatiquement au premier démarrage. Elle reste enregistrée lors des mises à jour. Tu peux la remplacer ci-dessous." : "Les bouchons viennent de TomTom. Enregistre ta clé une fois sur cet appareil."}</p>`
+   + setRow(p, 'Clé TomTom', key ? (window.TomTomConfig781?.isDefault() ? 'Clé préconfigurée, prête à être utilisée.' : 'Clé personnelle enregistrée sur cet appareil.') : 'Aucune clé : les bouchons ne s’affichent pas.', `<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input id="tomtom740" type="password" autocomplete="off" spellcheck="false" aria-label="Clé API TomTom" value="${esc(key)}" placeholder="colle ta clé ici" style="width:330px;height:40px;border-radius:10px;padding:0 10px;font-size:14px;background:${p.card2};color:inherit;border:1px solid ${p.mut}55">${chipBtn(p, 'v740:tomtomSave', 'Enregistrer', true)}${chipBtn(p, 'v740:tomtomTest', 'Tester la clé')}${window.TomTomConfig781 ? chipBtn(p, 'v740:tomtomDefault', 'Rétablir la clé préconfigurée') : ''}</span>`)
    + setRow(p, 'Message « Bouchon devant toi »', 'Quand tu roules, la vitesse est vérifiée à 2 km et 5 km devant toi toutes les 2 minutes. Si elle est moitié moins rapide que d’habitude, un message apparaît dans le widget.', onoff(p, 'v740:traffic', store.get('traffic740', true) !== false))
    + setRow(p, 'Couleurs de circulation sur les cartes', 'Routes en vert, orange ou rouge selon la circulation, sur la carte de l’accueil, des trajets et des stations.', onoff(p, 'v740:trafficMap', store.get('trafficMap740', true) !== false))
    + (T.error ? `<p style="color:#FF8A3D;font-size:13px">Dernière erreur : ${esc(T.error)}</p>` : '');
