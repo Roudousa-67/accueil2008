@@ -1,0 +1,110 @@
+package fr.gtline.bouclier;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/** Tests sans Android : javac + java suffisent (voir outils/construire_bouclier.sh). */
+public final class TestsBouclier {
+    private static int ok;
+
+    private static void verifier(boolean condition, String quoi) {
+        if (!condition) throw new AssertionError("ÉCHEC : " + quoi);
+        ok++;
+    }
+
+    public static void main(String[] args) {
+        filtre();
+        dns();
+        paquet();
+        System.out.println(ok + " contrôles réussis");
+    }
+
+    private static void filtre() {
+        Filtre f = new Filtre(Filtre.CLOUDFLARE_FAMILLE, true,
+            Arrays.asList("https://www.mauvais.example/page", "", "  autre.example  "),
+            Collections.singletonList("sexualhealth.example"));
+        verifier(f.decider("pornhub.com").action == Filtre.BLOQUER, "mot interdit");
+        verifier(f.decider("www.xvideos.com").action == Filtre.BLOQUER, "xvideos");
+        verifier(f.decider("cdn.sexcam.example").action == Filtre.BLOQUER, "sex");
+        verifier(f.decider("www.essex.ac.uk").action == Filtre.TRANSMETTRE, "exception essex");
+        verifier(f.decider("middlesex.gov").action == Filtre.TRANSMETTRE, "exception middlesex");
+        verifier(f.decider("essex-sex.example").action == Filtre.BLOQUER, "exception ne masque pas un 2e mot");
+        verifier(f.decider("unisex.example").action == Filtre.TRANSMETTRE, "unisex");
+        verifier(f.decider("sexualhealth.example").action == Filtre.TRANSMETTRE, "liste autorisée");
+        verifier(f.decider("www.mauvais.example").action == Filtre.BLOQUER, "liste perso (URL nettoyée)");
+        verifier(f.decider("img.autre.example").action == Filtre.BLOQUER, "sous-domaine liste perso");
+        verifier(f.decider("example.com").action == Filtre.TRANSMETTRE, "domaine normal");
+        verifier(f.decider("use-application-dns.net").action == Filtre.BLOQUER, "canari Firefox");
+        verifier(f.decider("dns.google").action == Filtre.BLOQUER, "DoH Google");
+        verifier(f.decider("mozilla.cloudflare-dns.com").action == Filtre.BLOQUER, "DoH Firefox");
+        Filtre.Decision g = f.decider("www.google.dz");
+        verifier(g.action == Filtre.REECRIRE && g.cible.equals("forcesafesearch.google.com"), "Google .dz");
+        verifier(f.decider("google.co.uk").action == Filtre.REECRIRE, "Google .co.uk");
+        verifier(f.decider("mail.google.com").action == Filtre.TRANSMETTRE, "Gmail non touché");
+        verifier(f.decider("forcesafesearch.google.com").action == Filtre.TRANSMETTRE, "pas de boucle");
+        verifier("restrict.youtube.com".equals(f.decider("m.youtube.com").cible), "YouTube");
+        verifier("strict.bing.com".equals(f.decider("www.bing.com").cible), "Bing");
+        Filtre sans = new Filtre(Filtre.CLOUDFLARE_FAMILLE, false, Collections.<String>emptyList(), Collections.<String>emptyList());
+        verifier(sans.decider("www.google.com").action == Filtre.TRANSMETTRE, "SafeSearch désactivable");
+    }
+
+    private static void dns() {
+        byte[] q = Dns.requete("WWW.Google.com", Dns.TYPE_A, 0x1234);
+        Dns.Question qq = Dns.question(q, q.length);
+        verifier(qq != null && qq.nom.equals("www.google.com") && qq.type == Dns.TYPE_A && qq.id == 0x1234, "lecture question");
+        verifier(qq.fin == q.length, "fin de question");
+
+        byte[] nx = Dns.nxdomain(q, qq);
+        verifier((nx[2] & 0x80) != 0 && (nx[3] & 0x0f) == 3 && nx[0] == 0x12 && nx[1] == 0x34, "NXDOMAIN");
+        verifier(Dns.question(nx, nx.length) == null, "une réponse n'est pas une question");
+
+        List<byte[]> ips = Arrays.asList(new byte[] {(byte) 216, (byte) 239, 38, 120}, new byte[] {1, 2, 3, 4});
+        byte[] r = Dns.avecAdresses(q, qq, ips, 300);
+        verifier(Paquet.u16(r, 6) == 2, "nombre de réponses");
+        Dns.Adresses a = Dns.adresses(r, r.length, Dns.TYPE_A);
+        verifier(a.liste.size() == 2 && (a.liste.get(0)[0] & 0xff) == 216 && a.ttl == 300, "relecture des adresses");
+        verifier(Dns.adresses(r, r.length, Dns.TYPE_AAAA).liste.isEmpty(), "pas d'AAAA");
+
+        // Réponse amont avec CNAME puis A, noms compressés
+        byte[] amont = {
+            0x12, 0x34, (byte) 0x81, (byte) 0x80, 0, 1, 0, 2, 0, 0, 0, 0,
+            3, 'w', 'w', 'w', 1, 'x', 3, 'c', 'o', 'm', 0, 0, 1, 0, 1,
+            (byte) 0xc0, 12, 0, 5, 0, 1, 0, 0, 0, 60, 0, 4, 1, 'y', (byte) 0xc0, 16,
+            (byte) 0xc0, 39, 0, 1, 0, 1, 0, 0, 0, 30, 0, 4, 10, 0, 0, 7,
+        };
+        Dns.Adresses b = Dns.adresses(amont, amont.length, Dns.TYPE_A);
+        verifier(b.liste.size() == 1 && b.liste.get(0)[3] == 7 && b.ttl == 30, "CNAME ignoré, A gardé");
+
+        int[] pos = {39};
+        verifier("y.x.com".equals(Dns.lireNom(amont, amont.length, pos)) && pos[0] == 43, "nom compressé");
+        byte[] boucle = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, (byte) 0xc0, 12, 0, 1, 0, 1};
+        verifier(Dns.question(boucle, boucle.length) == null, "boucle de compression refusée");
+        verifier(Dns.question(new byte[5], 5) == null, "message trop court");
+    }
+
+    private static void paquet() {
+        byte[] dns = Dns.requete("example.com", Dns.TYPE_A, 7);
+        Paquet.Udp4 q = new Paquet.Udp4();
+        System.arraycopy(new byte[] {10, 111, (byte) 222, 2}, 0, q.source, 0, 4);
+        System.arraycopy(new byte[] {10, 111, (byte) 222, 1}, 0, q.destination, 0, 4);
+        q.portSource = 40000;
+        q.portDestination = 53;
+        q.donnees = dns;
+        byte[] brut = Paquet.reponse(q, dns);
+        verifier(Paquet.sommeControle(brut, 0, 20) == 0, "somme de contrôle IPv4");
+        Paquet.Udp4 relu = Paquet.lire(brut, brut.length);
+        verifier(relu != null && relu.portSource == 53 && relu.portDestination == 40000, "ports inversés");
+        verifier(relu.source[3] == 1 && relu.destination[3] == 2, "adresses inversées");
+        verifier(Arrays.equals(relu.donnees, dns), "charge utile");
+        byte[] tcp = brut.clone();
+        tcp[9] = 6;
+        verifier(Paquet.lire(tcp, tcp.length) == null, "TCP ignoré");
+        byte[] frag = brut.clone();
+        frag[6] = 0x20;
+        verifier(Paquet.lire(frag, frag.length) == null, "fragment ignoré");
+        byte[] v6 = brut.clone();
+        v6[0] = 0x60;
+        verifier(Paquet.lire(v6, v6.length) == null, "IPv6 ignoré");
+    }
+}
