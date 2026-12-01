@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{make}=require('./regression.cjs');
+const common=['perf725-core.js','car3d.js','app.js','v4.js','home5.js','v47.js','v710.js','v711.js','v712.js','v713.js','v718.js','lib/suncalc-1.9.0.js','v719.js','v720.js','v721.js','decor721.js','files721.js','v723.js','v725.js'];
+const extra=[...fs.readFileSync(__dirname+'/../sources_assets/index.html','utf8').matchAll(/<script src="([^"]+)"/g)].map(x=>x[1]).filter(x=>!common.includes(x));
+const t=make({canvas:true,extraScripts:extra}),{run,w}=t,P=w.Plan789;
+const point=(x,y)=>({lat:48.58+y/111320,lon:7.74+x/(111320*Math.cos(48.58*Math.PI/180))});
+const roads=[{id:1,tags:{highway:'residential'},geometry:[point(0,-100),point(0,100)]},{id:2,tags:{highway:'service'},geometry:[point(-100,0),point(100,0)]}];w.__roads=roads;
+run("store.set('roadView789','plan');Road723.cache=__roads;Road723.at=Date.now();Road723.pos={lat:48.58,lon:7.74};loc={lat:48.58,lon:7.74,acc:5,brg:0,spd:5,ts:Date.now()};Road723.match=__roads[0]");
+const cv=w.document.createElement('canvas');P.draw(cv,1,0,20);assert.equal(P.S.rendered.length,2,'les deux branches du carrefour sont visibles');assert.equal(P.S.car.heading,0);
+const snap=P.snap(roads[0],point(3,10));assert(snap.distance>2.9&&snap.distance<3.1);assert(Math.abs(snap.lon-point(0,10).lon)<1e-10);
+run('loc.brg=270;Road723.match=__roads[1]');P.draw(cv,2,0,20);assert.equal(P.S.car.heading,270,'virage à gauche');assert.equal(P.S.rendered.length,2);
+run('loc.brg=180');P.draw(cv,3,0,0);assert.equal(P.S.car.heading,270,'cap stable à l’arrêt');
+run('loc.ts=Date.now()-40000');P.draw(cv,4,0,20);assert.equal(P.S.car,null);assert.equal(P.S.rendered.length,0,'pas de rues inventées sans GPS');
+run('loc.ts=Date.now();Road723.at=Date.now()-700000');assert.equal(P.network().ok,false,'cache ancien refusé');
+assert.equal(t.errors.length,0,t.errors.join('\n'));t.dom.window.close();console.log('OK prototype Plan : carrefour, ruelle, projection GPS, virage, arrêt et données périmées');
