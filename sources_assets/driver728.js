@@ -23,6 +23,20 @@
   if(lastHeading&&Date.now()-lastHeading.at<30000&&hav(loc.lat,loc.lon,lastHeading.lat,lastHeading.lon)<.1)return lastHeading.rad;
   return null;
  }
+ let ringsNetwork789=null;
+ function mappedRings(){
+  if(ringsNetwork789?.ref===Road723.cache&&ringsNetwork789.at===Road723.at)return ringsNetwork789.rings;
+  const ways=Road723.cache.filter(w=>w.tags&&/^(roundabout|circular)$/.test(w.tags.junction)&&Array.isArray(w.geometry)&&w.geometry.length>=2&&w.geometry.every(Place710.valid)),used=new Set(),rings=[];
+  const close=(a,b)=>hav(a.lat,a.lon,b.lat,b.lon)*1000<1;
+  for(const way of ways){if(used.has(way.id))continue;let g=way.geometry.slice(),ids=[way.id];used.add(way.id);
+   for(let n=0;n<80&&!close(g[0],g[g.length-1]);n++){
+    const end=g[g.length-1],next=ways.filter(w=>!used.has(w.id)&&(Number(w.tags.layer)||0)===(Number(way.tags.layer)||0)&&close(end,w.geometry[0]));
+    if(next.length!==1)break;const w=next[0];used.add(w.id);ids.push(w.id);g.push(...w.geometry.slice(1));
+   }
+   if(g.length>=4&&close(g[0],g[g.length-1])){g[g.length-1]=g[0];rings.push({...way,ids,geometry:g});}
+  }
+  ringsNetwork789={ref:Road723.cache,at:Road723.at,rings};return rings;
+ }
  function connectedGeometry(match,heading){
   let points=match.geometry.slice();if(points.length<2)return null;
   const path=geoPath(points,'direction');if(!path)return null;const snap=nearest(path,path.project(loc));
@@ -31,6 +45,8 @@
   const seen=new Set([match.id]),cache=Array.isArray(Road723.cache)?Road723.cache:[];
   const near=(a,b)=>hav(a.lat,a.lon,b.lat,b.lon)<.002;
   // Closed ways (including roundabouts) keep one extra lap available.
+  const full=mappedRings().find(w=>w.ids.includes(match.id));
+  if(full){let g=full.geometry.slice(0,-1);if(reversed)g.reverse();const index=g.findIndex(p=>near(points[0],p));if(index>=0){g=g.slice(index).concat(g.slice(0,index));g.push(g[0]);return g.concat(g.slice(1));}}
   if(near(points[0],points[points.length-1]))return points.concat(points.slice(1));
   for(let step=0;step<8&&points.length<10000;step++){
    const end=points[points.length-1],candidates=[];
@@ -41,7 +57,7 @@
     else if(near(end,g[g.length-1])&&!['yes','1'].includes(way.tags.oneway))candidates.push({id:way.id,g:g.slice().reverse()});
    }
    // Un anneau fermé peut rejoindre l'entrée sur n'importe lequel de ses sommets.
-   const rings=cache.filter(w=>!seen.has(w.id)&&w.tags&&/^(roundabout|circular)$/.test(w.tags.junction)&&Array.isArray(w.geometry)&&w.geometry.length>=4&&near(w.geometry[0],w.geometry[w.geometry.length-1]));
+   const rings=mappedRings().filter(w=>!w.ids.some(id=>seen.has(id)));
    const connected=rings.map(w=>({w,i:w.geometry.slice(0,-1).findIndex(p=>near(end,p))})).filter(x=>x.i>=0);
    if(connected.length===1){const {w,i}=connected[0],g=w.geometry.slice(0,-1),rotated=g.slice(i).concat(g.slice(0,i));rotated.push(rotated[0]);points.push(...rotated.slice(1));return points;}
    // At a fork we do not guess which exit Waze will take.
@@ -82,7 +98,7 @@
   const select=items=>{const here=path.project(loc);return items.map(r=>({...r,distance:Math.hypot(here.x-r.center.x,here.y-r.center.y)})).filter(r=>r.distance<=r.radius+110).sort((a,b)=>a.distance-b.distance)[0]||null;};
   const key=path.id+'|'+Road723.at;if(ringCache789?.key===key&&ringCache789.ref===Road723.cache)return select(ringCache789.items);
   const candidates=[];
-  for(const way of Road723.cache){
+  for(const way of mappedRings()){
    const g=way.geometry;if(!way.tags||!/^(roundabout|circular)$/.test(way.tags.junction)||!Array.isArray(g)||g.length<4||g.some(p=>!Place710.valid(p)))continue;
    if(hav(g[0].lat,g[0].lon,g[g.length-1].lat,g[g.length-1].lon)*1000>1)continue;
    const pts=g.slice(0,-1).map(path.project),center={x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length},radii=pts.map(p=>Math.hypot(p.x-center.x,p.y-center.y)),radius=radii.reduce((a,b)=>a+b)/radii.length;
@@ -90,7 +106,7 @@
    const here=path.project(loc),distance=Math.hypot(here.x-center.x,here.y-center.y);
    const radial=offset=>pts.map(p=>{const r=Math.hypot(p.x-center.x,p.y-center.y),k=Math.max(1,r+offset)/r;return{x:center.x+(p.x-center.x)*k,y:center.y+(p.y-center.y)*k};});
    const level=Number(way.tags.layer)||0;
-   const branches=Road723.cache.filter(w=>w.id!==way.id&&w.tags?.highway&&(Number(w.tags.layer)||0)===level&&Array.isArray(w.geometry)&&w.geometry.every(Place710.valid)&&w.geometry.some(p=>g.some(v=>hav(p.lat,p.lon,v.lat,v.lon)*1000<1.5))).map(w=>({id:w.id,points:w.geometry.map(path.project)}));
+   const branches=Road723.cache.filter(w=>!way.ids.includes(w.id)&&w.tags?.highway&&(Number(w.tags.layer)||0)===level&&Array.isArray(w.geometry)&&w.geometry.every(Place710.valid)&&w.geometry.some(p=>g.some(v=>hav(p.lat,p.lon,v.lat,v.lon)*1000<1.5))).map(w=>({id:w.id,points:w.geometry.map(path.project)}));
    candidates.push({id:way.id,center,radius,distance,outer:radial(1.8),inner:radial(-5.4),branches});
   }ringCache789={key,ref:Road723.cache,items:candidates};return select(candidates);
  }
@@ -176,7 +192,7 @@
  function setSource(v){if(!['gps','gpx'].includes(v))return;store.set('driver728Source',v);smooth=null;render();RoadLoop725.invalidate();}
  function loadGPX(xml){const points=parseGPX(xml);store.set('driver728GPX',points);gpxRaw=null;gpxCache=null;store.set('driver728On',true);setSource('gpx');toast(points.length+' points GPX chargés sur le poste.');return points.length;}
  function clearGPX(){store.set('driver728GPX',null);gpxRaw=null;gpxCache=null;setSource('gps');}
- window.Driver728={roundabout,lastRoundabout:null,VERSION,enabled,mode,setEnabled,setSource,parseGPX,loadGPX,clearGPX,makePath,nearest,geoPath,connectedGeometry,sample,draw,preview:false};
+ window.Driver728={mappedRings,roundabout,lastRoundabout:null,VERSION,enabled,mode,setEnabled,setSource,parseGPX,loadGPX,clearGPX,makePath,nearest,geoPath,connectedGeometry,sample,draw,preview:false};
  const resize789=RoadCar731.resize;RoadCar731.resize=function(cv){resize789.call(this,cv);const car=cv.parentNode?.querySelector('[data-car360]');if(!car||!Number.isFinite(cv.driverYaw789)||(typeof carDrag!=='undefined'&&carDrag))return;const index=12+Math.round(cv.driverYaw789/15);car.style.backgroundPosition=(index/23*100).toFixed(3)+'% 0';};
  RoadDecor721.draw=draw;
 })();
