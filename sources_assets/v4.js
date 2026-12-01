@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.89';
+const APP_VERSION = '7.90';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.90','Décembre 2026',['Vue GPS plus vivante : façades régionales, tours, commerces et équipements urbains des deux côtés','Arbres, massifs, bancs, éclairage, piétons illustratifs et parkings ; champs, fermes et lisières selon le contexte','Placement stable du décor avec dégagement des voies, couronnes et sorties de ronds-points']],
  ['7.89','Décembre 2026',['Vue conducteur en perspective : anneau, îlot central et branches des ronds-points cartographiés','Raccord de l’approche sur les sommets de l’anneau ; orientation de la voiture dans les courbes','Arbres du décor illustré réutilisés dans la vue GPS']],
  ['7.88','Novembre 2026',['Livrée du TGV en bleu, forme droite et animation conservées']],
  ['7.87','Novembre 2026',['Nouvelles rames complètes vues de profil, droites et sans raccord de photos en perspective','Toits et roues alignés, avant à gauche et arrière à droite ; passage horizontal de droite à gauche']],

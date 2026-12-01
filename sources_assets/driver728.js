@@ -141,6 +141,7 @@
    for(let j=0;j<18;j++){const k=k0+(k1-k0)*j/18;stroke(c,[point(a,k),point(b,k)],night?'#192b2244':'#6a593f77',.8);}
    if(stage>0)for(let z=a+3;z<b;z+=8)for(let j=0;j<12;j++){const k=k0+(k1-k0)*(j+.5)/12,p=point(z,k);if(!p||p.x<0||p.x>W)continue;const ph=(stage===1?.15:stage===2?.6:1.15)*focal/p.z;stroke(c,[p,{x:p.x,y:p.y-ph}],night?'#4e6b38':'#597f34',Math.max(.5,18/p.z));if(stage===3){c.fillStyle=night?'#b1a458':'#dfbd42';c.beginPath();c.arc(p.x,p.y-ph,Math.max(1,35/p.z),0,7);c.fill();}}
   }}
+  if(scene==='ville'||scene==='village')for(let v=far;v>near;v-=3){const a=Math.max(near,v-3);patch(a,v,-8,-5.5,night?'#5a6968':'#c1c4b7');patch(a,v,1.9,4.5,night?'#5a6968':'#c1c4b7');}
   if(ring){
    for(const branch of ring.branches)for(let i=1;i<branch.points.length;i++){
     const a=branch.points[i-1],b=branch.points[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(len<.1)continue;const nx=(b.y-a.y)/len*3.6,ny=-(b.x-a.x)/len*3.6;
@@ -148,7 +149,6 @@
    }
    ground(ring.outer,night?'#26313b':'#6d7b79');
   }
-  if(scene==='ville'||scene==='village')for(let v=far;v>near;v-=3){const a=Math.max(near,v-3);patch(a,v,-8,-5.5,night?'#5a6968':'#c1c4b7');patch(a,v,1.9,4.5,night?'#5a6968':'#c1c4b7');}
   for(let v=far;v>near;v-=2){const a=Math.max(near,v-2.12);patch(a,v,-5.4,1.8,night?'#26313b':'#6d7b79');if(highway){patch(a,v,-13.2,-6.2,night?'#26313b':'#6d7b79');patch(a,v,-6.2,-5.4,night?'#3b4b38':'#8a9e74');}if(state.band)patch(a,v,-.6,.6,night?'#7452c6':'#8257dc');}
   if(ring){
    ground(ring.inner,night?'#364936':'#7f9b61');
@@ -160,6 +160,8 @@
   for(const k of edges){const pts=[];for(let v=near;v<=far;v+=2)pts.push(point(v,k));stroke(c,pts,night?'#c1cdb7':'#e5ead7',1.7);}
   for(let v=Math.floor(near/9)*9;v<far-4;v+=9)for(const k of highway?[-9.7,-1.8]:[-1.8])stroke(c,[point(v,k),point(v+3,k)],night?'#c4cdb5':'#e8ebd9',1.4);
   if(highway)for(const k of [-13.6,-5.8,2.3]){const rail=[];for(let v=near;v<far;v+=3)rail.push(point(v,k,.7));stroke(c,rail,night?'#84959e':'#b9c7c5',2);for(let v=Math.floor(near/8)*8;v<far;v+=8)stroke(c,[point(v,k),point(v,k,.8)],'#82969a',1);}
+  if(window.Roadside790)Roadside790.draw({c,point,project,ground,path,s,far,ring,scene,night,W,focal,T});
+  else {
   // Illustrative roadside scenery. Its locations are not actual buildings or hazards.
   for(let v=Math.floor(far/30)*30;v>near;v-=30)for(const side of [-1,1]){
    const id=Math.floor(v/30)*3+(side>0?1:0),k=side*(highway?18:scene==='ville'?11:9)+side*random(id)*3,foot=point(v,k);if(!foot||foot.z<7||foot.x< -120||foot.x>W+120)continue;
@@ -179,6 +181,7 @@
     for(let row=0;row<floors;row++)for(let col=0;col<3;col++){c.fillStyle=night&&random(id*20+row*3+col)>.6?'#eed396':night?'#192e3e':'#6f919e';c.fillRect(foot.x-bw*.39+col*bw*.28,roof.y+scale*(.7+row*2.8),bw*.15,1.2*scale);}
    }
    if((scene==='ville'||scene==='village')&&id%2===0){const k=side*(side>0?3.2:6.8),base=point(v,k),top=point(v,k,7);if(base&&top){stroke(c,[base,top,{x:top.x-side*scale,y:top.y}],night?'#82969e':'#849a9e',1.8);if(night){c.fillStyle='#ffe7a68a';c.beginPath();c.arc(top.x-side*scale,top.y,1.7*scale,0,7);c.fill();}}}
+  }
   }
   if(night){const g=c.createRadialGradient(W*.5,H*.68,5,W*.5,H*.68,165);g.addColorStop(0,'#fff0b92b');g.addColorStop(1,'#fff0b900');c.fillStyle=g;c.fillRect(W*.5-180,H*.33,360,H*.67);}
   if(/^(pluie|orage|neige)$/.test(kind.wx))for(let i=0;i<65;i++){const x=random(i+33)*W,y=((random(i+71)*H+T*(kind.wx==='neige'?13:180))%H);if(kind.wx==='neige'){c.fillStyle='#f2f3eaaa';c.beginPath();c.arc(x,y,1+random(i)*1.8,0,7);c.fill();}else stroke(c,[{x,y},{x:x-3,y:y+10+random(i)*7}],'#d4e6ef77',1);}
