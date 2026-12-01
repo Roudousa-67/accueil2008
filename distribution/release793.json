@@ -1,0 +1,6 @@
+{
+  "version": "7.93",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.93/Accueil2008GT_v7.93.apk",
+  "sha256": "",
+  "notes": "Virages arrondis : raccord continu au changement de rue reconnu par le GPS, orientation de la voiture indépendante de la caméra, vues interpolées et roues ancrées au sol. Taille stable pendant les rotations et trajectoire contrôlée sur la chaussée. Module Waze conservé."
+}

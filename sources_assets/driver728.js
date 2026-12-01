@@ -12,7 +12,7 @@
   return{pts,total,id,at,pose};
  }
  function nearest(path,p){let best=null;for(let i=1;i<path.pts.length;i++){const a=path.pts[i-1],b=path.pts[i],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,u=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/len2,0,1),x=a.x+u*dx,y=a.y+u*dy,d=Math.hypot(x-p.x,y-p.y);if(!best||d<best.distance)best={s:a.s+u*Math.sqrt(len2),distance:d,hx:dx/Math.sqrt(len2),hy:dy/Math.sqrt(len2)};}return best;}
- function geoPath(points,id){if(!Array.isArray(points)||points.length<2)return null;const origin=points[0],kx=111320*Math.cos(origin.lat*Math.PI/180),ky=111320;if(!Number.isFinite(kx)||Math.abs(origin.lat)>85)return null;const path=makePath(points.map(p=>({x:(p.lon-origin.lon)*kx,y:(p.lat-origin.lat)*ky})),id);if(path)path.project=p=>({x:(p.lon-origin.lon)*kx,y:(p.lat-origin.lat)*ky});return path;}
+ function geoPath(points,id){if(!Array.isArray(points)||points.length<2)return null;const origin=points[0],kx=111320*Math.cos(origin.lat*Math.PI/180),ky=111320;if(!Number.isFinite(kx)||Math.abs(origin.lat)>85)return null;const path=makePath(points.map(p=>({x:(p.lon-origin.lon)*kx,y:(p.lat-origin.lat)*ky})),id);if(path){path.project=p=>({x:(p.lon-origin.lon)*kx,y:(p.lat-origin.lat)*ky});path.unproject=p=>({lat:origin.lat+p.y/ky,lon:origin.lon+p.x/kx});}return path;}
  function parseGPX(xml){if(typeof xml!=='string'||xml.length>2000000||/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Fichier GPX non accepté.');const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw Error('XML GPX invalide.');if(doc.getElementsByTagNameNS('*','trkseg').length>1||doc.getElementsByTagNameNS('*','rte').length>1)throw Error('Importer un tracé GPX continu (un seul segment).');let nodes=Array.from(doc.getElementsByTagNameNS('*','trkpt'));if(!nodes.length)nodes=Array.from(doc.getElementsByTagNameNS('*','rtept'));if(nodes.length>10000)throw Error('Maximum : 10 000 points GPX.');if(nodes.some(n=>!n.hasAttribute('lat')||!n.hasAttribute('lon')||!n.getAttribute('lat').trim()||!n.getAttribute('lon').trim()))throw Error('Coordonnées GPX manquantes.');const points=nodes.map(n=>({lat:Number(n.getAttribute('lat')),lon:Number(n.getAttribute('lon'))}));if(points.length<2||points.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>85||Math.abs(p.lon)>180))throw Error('Points GPX invalides.');if(!geoPath(points,'test'))throw Error('Tracé trop court.');return points;}
  const demo=(()=>{let a=[];const add=(x,y)=>a.push({x:x*.6,y:y*.6});const line=(p,q)=>{for(let i=0;i<30;i++){const t=i/30;add(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t)}};const bez=(p,q,r,s)=>{for(let i=0;i<60;i++){const t=i/60,u=1-t;add(u*u*u*p[0]+3*u*u*t*q[0]+3*u*t*t*r[0]+t*t*t*s[0],u*u*u*p[1]+3*u*u*t*q[1]+3*u*t*t*r[1]+t*t*t*s[1])}};
   line([0,0],[0,150]);bez([0,150],[0,190],[80,190],[80,230]);line([80,230],[80,250]);bez([80,250],[80,278],[108,284],[112.3,301.6]);for(let i=0;i<95;i++){const t=-Math.PI/8+(Math.PI*.875)*i/94;add(80+35*Math.cos(t),315+35*Math.sin(t))}bez([55.25,339.75],[35,319],[10,339],[-40,339]);line([-40,339],[-160,339]);add(-160,339);return makePath(a,'demo');})();
@@ -121,7 +121,7 @@
   const preview=!!cv.closest('[data-driver728-preview]'),state=sample(T,preview),w=cv.clientWidth,h=cv.clientHeight;
   if(!w||!h)return;
   cv.dataset.driverFallback=state.fallback?'1':'0';
-  if(state.fallback){cv.dataset.driverNetwork792='0';camera792=null;cv.driverYaw789=null;cv.dataset.driverRoundabout='';Driver728.lastRoundabout=null;previousDraw(cv,T,travel,speed);cv.dataset.driverStatus=state.label;return;}
+  if(state.fallback){cv.driver793=null;if(window.Vehicle793)Vehicle793.reset();cv.dataset.driverNetwork792='0';camera792=null;cv.driverYaw789=null;cv.dataset.driverRoundabout='';Driver728.lastRoundabout=null;previousDraw(cv,T,travel,speed);cv.dataset.driverStatus=state.label;return;}
   const ratio=Math.min(1.25,window.devicePixelRatio||1);if(cv.width!==Math.round(w*ratio)||cv.height!==Math.round(h*ratio)){cv.width=Math.round(w*ratio);cv.height=Math.round(h*ratio);}
   const c=cv.getContext('2d');if(!c)return;
   cv.dataset.driverStatus=state.kind==='gpx'?'Tracé GPX local, indépendant de Waze':'Route cartographiée, sans itinéraire Waze';
@@ -129,8 +129,10 @@
   const network792=state.kind==='gps'&&window.Network792?Network792.prepare(path,s,scene):null,environment792=window.Season792?Season792.state(kind):null,pose792=path.pose(s),lane792=network792?.laneOffset||0;
   cv.dataset.driverNetwork792=network792?'1':'0';
   const hz=network792?100:165,focal=network792?440:470,eye=network792?18:5.5,cameraBack792=network792?30:10;
+  const vehicle793=network792&&window.Vehicle793?Vehicle793.update({path,s,network:network792,T}):null;
   const ego={...pose792,x:pose792.x+pose792.hy*lane792,y:pose792.y-pose792.hx*lane792};
-  if(network792){const angle=Math.atan2(ego.hx,ego.hy),dt=camera792?T-camera792.t:0;let heading=angle;if(camera792&&dt>0&&dt<1){const delta=Math.atan2(Math.sin(angle-camera792.angle),Math.cos(angle-camera792.angle));heading=camera792.angle+delta*(1-Math.exp(-dt*9));}camera792={angle:heading,t:T};ego.hx=Math.sin(heading);ego.hy=Math.cos(heading);}else camera792=null;
+  if(vehicle793){ego.x=vehicle793.p.x;ego.y=vehicle793.p.y;ego.hx=Math.sin(vehicle793.camera);ego.hy=Math.cos(vehicle793.camera);}
+  else if(network792){const angle=Math.atan2(ego.hx,ego.hy),dt=camera792?T-camera792.t:0;let heading=angle;if(camera792&&dt>0&&dt<1){const delta=Math.atan2(Math.sin(angle-camera792.angle),Math.cos(angle-camera792.angle));heading=camera792.angle+delta*(1-Math.exp(-dt*9));}camera792={angle:heading,t:T};ego.hx=Math.sin(heading);ego.hy=Math.cos(heading);}else camera792=null;
   c.setTransform(w*ratio/W,0,0,h*ratio/H,0,0);
   const sky=c.createLinearGradient(0,0,0,hz);sky.addColorStop(0,night?'#0d1c30':'#79b5d2');sky.addColorStop(1,night?'#344458':'#d9e3dc');c.fillStyle=sky;c.fillRect(0,0,W,H);
   c.fillStyle=night?'#253c30':scene==='ville'?'#a4b2a4':'#83a36e';c.fillRect(0,hz,W,H-hz);
@@ -209,7 +211,9 @@
   // The lane around the ego position is 3.6 m wide at its contact point.
   const left=point(s,network792?lane792-network792.laneWidth/2:-1.8),right=point(s,network792?lane792+network792.laneWidth/2:1.8);
   const ahead=path.pose(Math.min(path.total,s+9)),bend=Math.atan2(ahead.hx*ego.hy-ahead.hy*ego.hx,ahead.hx*ego.hx+ahead.hy*ego.hy);cv.driverYaw789=clamp(bend*180/Math.PI,network792?-55:-20,network792?55:20);
-  RoadCar731.place(cv,(left.x+right.x)/(2*W),(left.y+right.y)/(2*H),(right.x-left.x)/W*(network792?1.18:1));
+  cv.driver793=vehicle793?{...vehicle793,width:Math.min(w*.62,h*.60*503/300,4.2*focal/cameraBack792*w/W*(Math.max(28,Math.min(62,Number(store.get('carScale730',44))||44))/44))}:null;
+  if(vehicle793){const contact=project(vehicle793.p);cv.driverYaw789=vehicle793.yaw;RoadCar731.place(cv,contact.x/W,contact.y/H,network792.laneWidth*focal/cameraBack792/W);}
+  else RoadCar731.place(cv,(left.x+right.x)/(2*W),(left.y+right.y)/(2*H),(right.x-left.x)/W*(network792?1.18:1));
   c.setTransform(1,0,0,1,0,0);
  }
  function setEnabled(v){store.set('driver728On',!!v);smooth=null;RoadFX718.frames.clear();render();RoadLoop725.invalidate();}
@@ -217,6 +221,6 @@
  function loadGPX(xml){const points=parseGPX(xml);store.set('driver728GPX',points);gpxRaw=null;gpxCache=null;store.set('driver728On',true);setSource('gpx');toast(points.length+' points GPX chargés sur le poste.');return points.length;}
  function clearGPX(){store.set('driver728GPX',null);gpxRaw=null;gpxCache=null;setSource('gps');}
  window.Driver728={mappedRings,roundabout,lastRoundabout:null,VERSION,enabled,mode,setEnabled,setSource,parseGPX,loadGPX,clearGPX,makePath,nearest,geoPath,connectedGeometry,sample,draw,preview:false};
- const resize789=RoadCar731.resize;RoadCar731.resize=function(cv){resize789.call(this,cv);const car=cv.parentNode?.querySelector('[data-car360]');if(!car||!Number.isFinite(cv.driverYaw789)||(typeof carDrag!=='undefined'&&carDrag))return;const index=12+Math.round(cv.driverYaw789/15);car.style.backgroundPosition=(index/23*100).toFixed(3)+'% 0';};
+ const resize789=RoadCar731.resize;RoadCar731.resize=function(cv){resize789.call(this,cv);const car=cv.parentNode?.querySelector('[data-car360]');if(car&&window.Vehicle793&&(!cv.driver793||(typeof carDrag!=='undefined'&&carDrag)))Vehicle793.sprite(car,null);if(!car||!Number.isFinite(cv.driverYaw789)||(typeof carDrag!=='undefined'&&carDrag))return;const index=12+Math.round(cv.driverYaw789/15);car.style.backgroundPosition=(index/23*100).toFixed(3)+'% 0';if(window.Vehicle793)Vehicle793.sprite(car,cv.driver793);};
  RoadDecor721.draw=draw;
 })();

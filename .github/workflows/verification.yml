@@ -66,7 +66,7 @@ jobs:
         if: hashFiles('compagnon/AndroidManifest.xml') != ''
         run: bash outils/construire_masque.sh "$RUNNER_TEMP/masque"
 
-  apercus792:
+  apercus793:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -75,12 +75,15 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix tests --ignore-scripts
-      - name: Rendre les nouveaux décors GPS 7.92
-        run: R792_PRINT_IMAGES=1 WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render792.cjs
-      - name: Joindre les aperçus 7.92
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: details-gps-7.92
-          path: ${{ runner.temp }}/widget-qa/details792
+          ref: v7.92
+          path: baseline792
+      - name: Comparer les virages avant et après
+        run: BASELINE793="$GITHUB_WORKSPACE/baseline792" TURNS793_OUT="$RUNNER_TEMP/turns793" node tests/render793.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: virages-7.93
+          path: ${{ runner.temp }}/turns793
           if-no-files-found: error
           retention-days: 14

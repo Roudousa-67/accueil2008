@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.92';
+const APP_VERSION = '7.93';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.93','Décembre 2026',['Voiture : trajectoires arrondies dans les virages et raccord continu au changement de rue','Orientation de la carrosserie indépendante de la caméra, vues interpolées et roues ancrées au sol','Gabarit stable dans les virages ; contrôle des trajectoires sur la chaussée']],
  ['7.92','Décembre 2026',['Carte du réseau routier en perspective : carrefours, ruelles et largeurs adaptées, voiture sur la voie suivie','Quartier meublé autour des rues, caméra relevée et réorientation progressive, passages piétons et passages à niveau cartographiés','Quatre saisons, arbres fleuris, pluie selon son intensité, reflets, neige sur toits et bordures']],
  ['7.91','Décembre 2026',['Bretelles et ponts cartographiés dans la vue GPS ; glissières ouvertes à la sortie puis reprises','Champs sans arbres au milieu : cultures saisonnières, tracteurs, épouvantails et corbeaux','Forêt dense : roches, falaises, rondins et chemins ; maisons en volumes aux murs verticaux']],
  ['7.90','Décembre 2026',['Vue GPS plus vivante : façades régionales, tours, commerces et équipements urbains des deux côtés','Arbres, massifs, bancs, éclairage, piétons illustratifs et parkings ; champs, fermes et lisières selon le contexte','Placement stable du décor avec dégagement des voies, couronnes et sorties de ronds-points']],
@@ -346,8 +347,8 @@ window.RoadCar731 = {
     // À 44, la carrosserie occupe 56 % de la voie (~1,9 m pour une voie de 3,5 m).
     // Le curseur ajuste ce gabarit ; les marges transparentes ne comptent pas comme voiture.
     const bodyFraction = Math.min(.79, .56*scale/.44);
-    const width = Math.min(w*scale, h*.60*503/300, w*laneWidth*bodyFraction/(turning ? .99 : .51));
-    const groundOffset = width*300/503*(1-259/300);
+    const width = (!carDrag&&cv.driver793?.width)||Math.min(w*scale, h*.60*503/300, w*laneWidth*bodyFraction/(turning ? .99 : .51));
+    const groundOffset = width*300/503*(1-((!carDrag&&cv.driver793?.groundPixel)||259)/300);
     car.style.left = (x*100)+'%';
     car.style.bottom = Math.max(0, (1-y)*h-groundOffset)+'px';
     car.style.width = width+'px';
