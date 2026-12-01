@@ -54,7 +54,7 @@
   const C=window.City768;if(!C||!['building','service'].includes(o.type)||o.asset==='rural')return false;
   const {polygon,line,local}=tools(a),P=local(o),L=Math.min(12,o.width)*.5,B=Math.min(8,o.width*.7)*.5,H=o.height,base=H*.82;
   const atlas=C.A[o.asset],r=C.RECT[o.asset]?.[o.index],side=Math.sign(o.k),front=-side*B;
-  const axis=a.path.pose(o.v),toward={x:a.ego.x-axis.hx*10-o.p.x,y:a.ego.y-axis.hy*10-o.p.y},along=toward.x*axis.hx+toward.y*axis.hy,across=toward.x*axis.hy-toward.y*axis.hx;
+  const axis=a.path.pose(o.v),toward={x:a.ego.x-a.ego.hx*10-o.p.x,y:a.ego.y-a.ego.hy*10-o.p.y},along=toward.x*axis.hx+toward.y*axis.hy,across=toward.x*axis.hy-toward.y*axis.hx;
   const faces=[];
   for(const sign of [-1,1]){
    if(sign*across>0)faces.push([P(-L,sign*B,base),P(L,sign*B,base),P(L,sign*B),P(-L,sign*B)]);
@@ -77,7 +77,7 @@
    polygon([P(-L,B,base),P(L,B,base),P(L,0,H),P(-L,0,H)],a.night?'#443e3d':'#876554');
    polygon([P(-L,-B,base),P(-L,B,base),P(-L,0,H)],a.night?'#495250':'#d0c1a6');
   }else polygon([P(-L,-B,base),P(L,-B,base),P(L,B,base),P(-L,B,base)],a.night?'#5a6670':'#aeb4ac');
-  if(o.type==='service'){
+  if(o.type==='service'&&-side*across>0){
    const label=['COMMERCES','CINÉMA','MAIRIE','MÉTRO'][o.index],ps=[P(-L,front-.02,base*.28),P(L,front-.02,base*.28),P(L,front-.02,base*.1),P(-L,front-.02,base*.1)];
    polygon(ps,a.night?'#254654':'#42697b');const p=a.project(P(0,front-.04,base*.16),base*.16),ends=[a.project(ps[0],ps[0].h),a.project(ps[1],ps[1].h)];
    if(p&&ends.every(Boolean)){const width=Math.hypot(ends[1].x-ends[0].x,ends[1].y-ends[0].y);if(width>22){a.c.save();a.c.font='600 '+Math.max(5,Math.min(16,width/label.length*1.4))+'px sans-serif';a.c.fillStyle='#f6e8c5';a.c.textAlign='center';a.c.fillText(label,p.x,p.y,width*.9);a.c.restore();}}

@@ -25,5 +25,6 @@ const common=['perf725-core.js','car3d.js','app.js','v4.js','home5.js','v47.js',
  const onBridge={id:1,tags:{highway:'secondary',bridge:'yes',layer:'1'},geometry:[p(0,-30),p(0,140)]};set([onBridge],'campagne');save('Sur_le_pont_791.png','La route passe sur le pont : tablier et garde-corps latéraux');
  set([straight,{id:5,tags:{highway:'secondary',bridge:'yes',layer:'1'},geometry:[p(-100,55),p(100,55)]}],'campagne');save('Sous_le_pont_791.png','La route passe sous le pont : ouverture libre entre les appuis');
  const curve=[p(0,-100),...Array.from({length:50},(_,i)=>{const a=i/49*Math.PI/2;return p(-45*(1-Math.cos(a)),45*Math.sin(a));}),p(-200,45)];set([{id:1,tags:{highway:'residential'},geometry:curve}],'ville',-13.18,31.82,315);save('Ville_virage_791.png','Maisons en volumes, murs verticaux et orientation dans le virage');
+ run("roadKind=()=>({night:true,wx:'soleil'})");save('Ville_nuit_791.png','Façades en volumes et éclairage de nuit');
  assert(Math.abs(cv.driverYaw789)>1,'virage réellement utilisé par le moteur');assert(w.Detail791.lastBuildings.length>0);assert(w.Detail791.lastBuildings.every(b=>b.vertical));assert.equal(t.errors.length,0,t.errors.join('\n'));t.dom.window.close();console.log('OK 7 rendus 7.91 avec les vrais atlas ; routes actives et murs verticaux contrôlés');
 })().catch(e=>{console.error(e);process.exitCode=1;});
