@@ -61,6 +61,13 @@
    const connected=rings.map(w=>({w,i:w.geometry.slice(0,-1).findIndex(p=>near(end,p))})).filter(x=>x.i>=0);
    if(connected.length===1){const {w,i}=connected[0],g=w.geometry.slice(0,-1),rotated=g.slice(i).concat(g.slice(0,i));rotated.push(rotated[0]);points.push(...rotated.slice(1));return points;}
    // At a fork we do not guess which exit Waze will take.
+   // Une continuation principale unique et une bretelle ne coupent pas la vue avant la sortie.
+   // Le GPS choisira ensuite la bretelle si la voiture l'emprunte.
+   if(candidates.length>1&&/^(motorway|trunk)$/.test(match.tags?.highway)){
+    const main=candidates.filter(x=>cache.find(w=>w.id===x.id)?.tags?.highway===match.tags.highway);
+    const others=candidates.filter(x=>!main.includes(x));
+    if(main.length===1&&others.every(x=>/^(motorway_link|trunk_link)$/.test(cache.find(w=>w.id===x.id)?.tags?.highway)))candidates.splice(0,candidates.length,main[0]);
+   }
    if(candidates.length!==1)break;
    const candidate=candidates[0];seen.add(candidate.id);points.push(...candidate.g.slice(1));
    if(near(candidate.g[0],candidate.g[candidate.g.length-1]))break;
@@ -135,7 +142,8 @@
   const point=(v,k,height=0)=>project(offset(clamp(v,0,path.total),k),height),far=Math.min(path.total-.1,s+220),near=Math.max(0,s-6);
   const patch=(a,b,k0,k1,col)=>polygon(c,[point(a,k0),point(a,k1),point(b,k1),point(b,k0)],col);
   // Fields, pavements and carriageways use the same curved ground projection.
-  if(scene==='campagne'||highway){for(let v=Math.floor(far/60)*60;v>=near-60;v-=60)for(const side of [-1,1]){
+  if(window.Detail791)Detail791.fields({c,point,far,s,night,focal,scene,W});
+  else if(scene==='campagne'||highway){for(let v=Math.floor(far/60)*60;v>=near-60;v-=60)for(const side of [-1,1]){
    const a=Math.max(near,v),b=Math.min(far,v+55);if(a>=b)continue;const stage=((Math.floor(v/60)+(side===1?1:0))%4+4)%4,k0=side*(highway?15:7),k1=side*50;
    patch(a,b,k0,k1,night?['#3b332c','#37482f','#3d5131','#4c5032'][stage]:['#9c7f58','#8b985b','#73914a','#b0a25a'][stage]);
    for(let j=0;j<18;j++){const k=k0+(k1-k0)*j/18;stroke(c,[point(a,k),point(b,k)],night?'#192b2244':'#6a593f77',.8);}
@@ -149,6 +157,8 @@
    }
    ground(ring.outer,night?'#26313b':'#6d7b79');
   }
+  const api791={c,point,project,ground,path,s,far,ring,scene,night,W,focal,T,ego,kind:state.kind};
+  if(window.Works791)Works791.ground(api791);
   for(let v=far;v>near;v-=2){const a=Math.max(near,v-2.12);patch(a,v,-5.4,1.8,night?'#26313b':'#6d7b79');if(highway){patch(a,v,-13.2,-6.2,night?'#26313b':'#6d7b79');patch(a,v,-6.2,-5.4,night?'#3b4b38':'#8a9e74');}if(state.band)patch(a,v,-.6,.6,night?'#7452c6':'#8257dc');}
   if(ring){
    ground(ring.inner,night?'#364936':'#7f9b61');
@@ -159,8 +169,9 @@
   const edges=highway?[-13.2,-6.2,-5.4,1.8]:[-5.4,1.8];
   for(const k of edges){const pts=[];for(let v=near;v<=far;v+=2)pts.push(point(v,k));stroke(c,pts,night?'#c1cdb7':'#e5ead7',1.7);}
   for(let v=Math.floor(near/9)*9;v<far-4;v+=9)for(const k of highway?[-9.7,-1.8]:[-1.8])stroke(c,[point(v,k),point(v+3,k)],night?'#c4cdb5':'#e8ebd9',1.4);
-  if(highway)for(const k of [-13.6,-5.8,2.3]){const rail=[];for(let v=near;v<far;v+=3)rail.push(point(v,k,.7));stroke(c,rail,night?'#84959e':'#b9c7c5',2);for(let v=Math.floor(near/8)*8;v<far;v+=8)stroke(c,[point(v,k),point(v,k,.8)],'#82969a',1);}
-  if(window.Roadside790)Roadside790.draw({c,point,project,ground,path,s,far,ring,scene,night,W,focal,T});
+  if(window.Works791)Works791.edges(api791);
+  else if(highway)for(const k of [-13.6,-5.8,2.3]){const rail=[];for(let v=near;v<far;v+=3)rail.push(point(v,k,.7));stroke(c,rail,night?'#84959e':'#b9c7c5',2);for(let v=Math.floor(near/8)*8;v<far;v+=8)stroke(c,[point(v,k),point(v,k,.8)],'#82969a',1);}
+  if(window.Roadside790)Roadside790.draw(api791);
   else {
   // Illustrative roadside scenery. Its locations are not actual buildings or hazards.
   for(let v=Math.floor(far/30)*30;v>near;v-=30)for(const side of [-1,1]){
