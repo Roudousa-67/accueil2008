@@ -20,6 +20,8 @@ jobs:
           WIDGET_QA: ${{ runner.temp }}/widget-qa
       - name: Contrôler visuellement le widget 7.28
         run: NODE_PATH="$GITHUB_WORKSPACE/tests/node_modules" WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render728.cjs
+      - name: Rendre les nouveaux décors GPS 7.91
+        run: WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render791.cjs
       - name: Joindre les captures du rendu réel
         if: always()
         uses: actions/upload-artifact@v4
