@@ -15,8 +15,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --prefix tests --ignore-scripts
-      - name: Rendre les nouveaux décors GPS 7.91
-        run: R791_PRINT_IMAGES=1 WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render791.cjs
       - run: npm test --prefix tests
         env:
           WIDGET_QA: ${{ runner.temp }}/widget-qa
@@ -67,3 +65,22 @@ jobs:
       - name: Construire l'appli compagnon (sans signature)
         if: hashFiles('compagnon/AndroidManifest.xml') != ''
         run: bash outils/construire_masque.sh "$RUNNER_TEMP/masque"
+
+  apercus791:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix tests --ignore-scripts
+      - name: Rendre les nouveaux décors GPS 7.91
+        run: R791_PRINT_IMAGES=1 WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render791.cjs
+      - name: Joindre les aperçus 7.91
+        uses: actions/upload-artifact@v4
+        with:
+          name: details-gps-7.91
+          path: ${{ runner.temp }}/widget-qa/details791
+          if-no-files-found: error
+          retention-days: 14
