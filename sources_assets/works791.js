@@ -61,7 +61,7 @@
  }
  function edges(a,data=network(a)){
   if(a.scene==='autoroute'){
-   for(const k of [-13.6,-5.8,2.4]){
+   if(!a.map792)for(const k of [-13.6,-5.8,2.4]){
     let strip=[];for(let v=Math.max(0,a.s-6);v<=a.far;v+=3){
      if(guardOpen(data,v,k)){if(strip.length>1)rail(a,strip);strip=[];continue;}
      const p=a.path.pose(v);strip.push({x:p.x+p.hy*k,y:p.y-p.hx*k});
@@ -81,7 +81,7 @@
   const {polygon,line}=Detail791.tools(a);
   for(const deck of data.decks){
    const start=Math.max(deck.start,a.s-6),end=Math.min(deck.end,a.far);if(end<=start)continue;
-   const sides=a.scene==='autoroute'?[-13.8,2.6]:[-5.9,2.3];
+   const sides=a.map792?[-a.network792.width/2-.4,a.network792.width/2+.4]:a.scene==='autoroute'?[-13.8,2.6]:[-5.9,2.3];
    for(const k of sides){let ps=[];for(let v=start;v<=end;v+=2){const p=a.path.pose(v);ps.push({x:p.x+p.hy*k,y:p.y-p.hx*k});}const p=a.path.pose(end);ps.push({x:p.x+p.hy*k,y:p.y-p.hx*k});rail(a,ps);
     for(let i=1;i<ps.length;i++)polygon([{...ps[i-1],h:-.65},{...ps[i],h:-.65},{...ps[i],h:.18},{...ps[i-1],h:.18}],a.night?'#52616a':'#b8bdb2');
    }

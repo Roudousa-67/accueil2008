@@ -66,7 +66,7 @@ jobs:
         if: hashFiles('compagnon/AndroidManifest.xml') != ''
         run: bash outils/construire_masque.sh "$RUNNER_TEMP/masque"
 
-  apercus791:
+  apercus792:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -75,12 +75,12 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix tests --ignore-scripts
-      - name: Rendre les nouveaux décors GPS 7.91
-        run: R791_PRINT_IMAGES=1 WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render791.cjs
-      - name: Joindre les aperçus 7.91
+      - name: Rendre les nouveaux décors GPS 7.92
+        run: R792_PRINT_IMAGES=1 WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render792.cjs
+      - name: Joindre les aperçus 7.92
         uses: actions/upload-artifact@v4
         with:
-          name: details-gps-7.91
-          path: ${{ runner.temp }}/widget-qa/details791
+          name: details-gps-7.92
+          path: ${{ runner.temp }}/widget-qa/details792
           if-no-files-found: error
           retention-days: 14
