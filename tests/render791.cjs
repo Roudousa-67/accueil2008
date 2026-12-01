@@ -19,7 +19,7 @@ const common=['perf725-core.js','car3d.js','app.js','v4.js','home5.js','v47.js',
  }
  set([straight],'campagne');save('Campagne_791.png','Cultures d’été, bordures arborées, tracteur et épouvantail');
  run("store.set('season730','automne')");save('Recolte_791.png','Après la récolte : chaumes et corbeaux animés');
- run("store.set('season730','ete')");set([straight],'foret',0,140);save('Foret_791.png','Lisière dense, rochers, rondins et chemin forestier');
+ run("store.set('season730','ete')");set([straight],'foret',0,160);save('Foret_791.png','Lisière dense, rochers, rondins et chemin forestier');
  const main={id:1,tags:{highway:'motorway'},geometry:[p(0,-100),p(0,65)]},next={id:2,tags:{highway:'motorway'},geometry:[p(0,65),p(0,700)]},ramp={id:3,tags:{highway:'motorway_link',oneway:'yes'},geometry:[p(0,65),p(8,82),p(25,106),p(60,130),p(95,136)]},bridge={id:4,tags:{railway:'rail',bridge:'yes',layer:'1'},geometry:[p(-110,160),p(110,160)]};
  set([main,next,ramp,bridge],'autoroute');save('Sortie_pont_791.png','Bretelle cartographiée, glissières reprises après la sortie, pont au-dessus');
  assert.equal(w.Works791.network({path:w.Driver728.sample(T).path,kind:'gps',scene:'autoroute'}).ramps.length,1);

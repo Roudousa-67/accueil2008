@@ -50,6 +50,26 @@
    }
   }
  }
+ const serviceTextures=new Map();
+ function serviceTexture(index,night,front){
+  const key=[index,night,front].join('|');if(serviceTextures.has(key))return serviceTextures.get(key);
+  const cv=document.createElement('canvas');cv.width=320;cv.height=256;const c=cv.getContext('2d');if(!c)return null;
+  c.fillStyle=night?'#354951':index===1?'#baad8d':'#d2c9b2';c.fillRect(0,0,320,256);
+  c.fillStyle=night?'#687477':'#e0d8c2';c.fillRect(0,0,320,13);c.fillRect(0,21,320,5);
+  for(let col=0;col<5;col++)for(let row=0;row<3;row++){
+   const x=14+col*61,y=40+row*68;c.fillStyle=night?(col+row)%3?'#d1b879':'#273b48':'#7698a2';c.fillRect(x,y,47,51);
+   c.fillStyle=night?'#677878':'#e4dbc6';c.fillRect(x+22,y,3,51);c.fillRect(x,y+24,47,3);
+  }
+  if(front){
+   c.fillStyle=night?'#243b4c':index===1?'#8a6e4b':'#426777';c.fillRect(2,70,316,52);
+   c.fillStyle='#efe1b7';c.font='bold 29px sans-serif';c.textAlign='center';c.fillText(['COMMERCES','CINÉMA','MAIRIE','MÉTRO'][index],160,105,300);
+   if(index===1)for(let x=8;x<320;x+=14)for(const y of [74,117]){c.fillStyle=night?'#ffe9a8':'#e3c88c';c.beginPath();c.arc(x,y,2,0,7);c.fill();}
+   c.fillStyle=night?'#243e4d':'#426c7c';c.fillRect(107,145,106,108);
+   c.fillStyle='#c2b9a2';c.fillRect(158,145,4,108);c.fillRect(110,197,100,3);
+   for(const x of [25,237]){c.fillStyle=night?'#b18c64':'#c3a482';c.fillRect(x,142,58,87);c.fillStyle=night?'#496674':'#5f8593';c.fillRect(x+5,147,48,59);c.fillStyle='#e2d4b0';c.beginPath();c.arc(x+29,169,10,0,7);c.fill();c.fillRect(x+13,211,32,5);}
+  }
+  serviceTextures.set(key,cv);return cv;
+ }
  function building(a,o){
   const C=window.City768;if(!C||!['building','service'].includes(o.type)||o.asset==='rural')return false;
   const {polygon,line,local}=tools(a),P=local(o),L=Math.min(12,o.width)*.5,B=Math.min(8,o.width*.7)*.5,H=o.height,base=H*.82;
@@ -69,7 +89,11 @@
    const pp=face.map(p=>a.project(p,p.h));if(pp.some(p=>!p))continue;
    vertical=vertical&&Math.abs(pp[0].x-pp[3].x)<1e-6&&Math.abs(pp[1].x-pp[2].x)<1e-6;
    // Une fenêtre de façade, sans toit ni perspective extérieure déjà cuite dans le sprite.
-   if(image&&r&&C.on())C.textureQuad(a.c,image,[r[0]+r[2]*.13,r[1]+r[3]*.34,r[2]*.53,r[3]*.57],pp,2);
+   const quad=pp[0].x>pp[1].x?[pp[1],pp[0],pp[3],pp[2]]:pp;
+   if(o.type==='service'&&C.on()){
+    const frontFace=face.every(p=>Math.abs((p.x-o.p.x)*axis.hy-(p.y-o.p.y)*axis.hx-front)<.01),im=serviceTexture(o.index,a.night,frontFace);
+    if(im)C.textureQuad(a.c,im,[0,0,320,256],quad,2);
+   }else if(image&&r&&C.on())C.textureQuad(a.c,image,[r[0]+r[2]*.13,r[1]+r[3]*.34,r[2]*.53,r[3]*.57],quad,2);
    line([face[0],face[1]],a.night?'#72828c':'#eee5d1',1);
   }
   if(a.scene==='village'||o.height<14){
@@ -77,7 +101,7 @@
    polygon([P(-L,B,base),P(L,B,base),P(L,0,H),P(-L,0,H)],a.night?'#443e3d':'#876554');
    polygon([P(-L,-B,base),P(-L,B,base),P(-L,0,H)],a.night?'#495250':'#d0c1a6');
   }else polygon([P(-L,-B,base),P(L,-B,base),P(L,B,base),P(-L,B,base)],a.night?'#5a6670':'#aeb4ac');
-  if(o.type==='service'&&-side*across>0){
+  if(o.type==='service'&&-side*across>0&&!C.on()){
    const label=['COMMERCES','CINÉMA','MAIRIE','MÉTRO'][o.index],ps=[P(-L,front-.02,base*.28),P(L,front-.02,base*.28),P(L,front-.02,base*.1),P(-L,front-.02,base*.1)];
    polygon(ps,a.night?'#254654':'#42697b');const p=a.project(P(0,front-.04,base*.16),base*.16),ends=[a.project(ps[0],ps[0].h),a.project(ps[1],ps[1].h)];
    if(p&&ends.every(Boolean)){const width=Math.hypot(ends[1].x-ends[0].x,ends[1].y-ends[0].y);if(width>22){a.c.save();a.c.font='600 '+Math.max(5,Math.min(16,width/label.length*1.4))+'px sans-serif';a.c.fillStyle='#f6e8c5';a.c.textAlign='center';a.c.fillText(label,p.x,p.y,width*.9);a.c.restore();}}
