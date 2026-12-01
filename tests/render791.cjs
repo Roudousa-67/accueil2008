@@ -15,10 +15,11 @@ const common=['perf725-core.js','car3d.js','app.js','v4.js','home5.js','v47.js',
  function save(file,label){draw();const canvas=createCanvas(960,542),c=canvas.getContext('2d');c.fillStyle='#10212b';c.fillRect(0,0,960,542);c.drawImage(t.canvasMap.get(cv).canvas,0,0,960,480);
   const car=cv.parentNode.querySelector('[data-car360]');if(car){const cw=parseFloat(car.style.width),ch=cw*300/503,cx=parseFloat(car.style.left)*9.6,bottom=parseFloat(car.style.bottom)*(car.style.bottom.endsWith('%')?4.8:1),index=Math.round(parseFloat(car.style.backgroundPosition)/100*23);c.drawImage(sprite,503*index,0,503,300,cx-cw/2,480-bottom-ch,cw,ch);}
   c.fillStyle='#e7efef';c.font='600 19px sans-serif';c.fillText(label,18,506);c.fillStyle='#a6bbc1';c.font='14px sans-serif';c.fillText('Moteur 7.91 — GPS et géométrie simulés ; décors illustratifs, pas une capture de ton autoradio.',18,529);const bytes=canvas.toBuffer('image/png');assert(bytes.length>20000);fs.writeFileSync(path.join(out,file),bytes);
+  if(process.env.R791_PRINT_IMAGES==='1'){const small=createCanvas(480,271);small.getContext('2d').drawImage(canvas,0,0,480,271);console.log('R791_IMAGE '+file+' '+small.toBuffer('image/jpeg',72).toString('base64'));}
  }
  set([straight],'campagne');save('Campagne_791.png','Cultures d’été, bordures arborées, tracteur et épouvantail');
  run("store.set('season730','automne')");save('Recolte_791.png','Après la récolte : chaumes et corbeaux animés');
- run("store.set('season730','ete')");set([straight],'foret',0,35);save('Foret_791.png','Lisière dense, rochers, rondins et chemin forestier');
+ run("store.set('season730','ete')");set([straight],'foret',0,140);save('Foret_791.png','Lisière dense, rochers, rondins et chemin forestier');
  const main={id:1,tags:{highway:'motorway'},geometry:[p(0,-100),p(0,65)]},next={id:2,tags:{highway:'motorway'},geometry:[p(0,65),p(0,700)]},ramp={id:3,tags:{highway:'motorway_link',oneway:'yes'},geometry:[p(0,65),p(8,82),p(25,106),p(60,130),p(95,136)]},bridge={id:4,tags:{railway:'rail',bridge:'yes',layer:'1'},geometry:[p(-110,160),p(110,160)]};
  set([main,next,ramp,bridge],'autoroute');save('Sortie_pont_791.png','Bretelle cartographiée, glissières reprises après la sortie, pont au-dessus');
  assert.equal(w.Works791.network({path:w.Driver728.sample(T).path,kind:'gps',scene:'autoroute'}).ramps.length,1);
@@ -26,5 +27,5 @@ const common=['perf725-core.js','car3d.js','app.js','v4.js','home5.js','v47.js',
  set([straight,{id:5,tags:{highway:'secondary',bridge:'yes',layer:'1'},geometry:[p(-100,55),p(100,55)]}],'campagne');save('Sous_le_pont_791.png','La route passe sous le pont : ouverture libre entre les appuis');
  const curve=[p(0,-100),...Array.from({length:50},(_,i)=>{const a=i/49*Math.PI/2;return p(-45*(1-Math.cos(a)),45*Math.sin(a));}),p(-200,45)];set([{id:1,tags:{highway:'residential'},geometry:curve}],'ville',-13.18,31.82,315);save('Ville_virage_791.png','Maisons en volumes, murs verticaux et orientation dans le virage');
  run("roadKind=()=>({night:true,wx:'soleil'})");save('Ville_nuit_791.png','Façades en volumes et éclairage de nuit');
- assert(Math.abs(cv.driverYaw789)>1,'virage réellement utilisé par le moteur');assert(w.Detail791.lastBuildings.length>0);assert(w.Detail791.lastBuildings.every(b=>b.vertical));assert.equal(t.errors.length,0,t.errors.join('\n'));t.dom.window.close();console.log('OK 7 rendus 7.91 avec les vrais atlas ; routes actives et murs verticaux contrôlés');
+ assert(Math.abs(cv.driverYaw789)>1,'virage réellement utilisé par le moteur');assert(w.Detail791.lastBuildings.length>0);assert(w.Detail791.lastBuildings.every(b=>b.vertical));assert.equal(t.errors.length,0,t.errors.join('\n'));t.dom.window.close();console.log('OK 8 rendus 7.91 avec les vrais atlas ; routes actives et murs verticaux contrôlés');
 })().catch(e=>{console.error(e);process.exitCode=1;});
