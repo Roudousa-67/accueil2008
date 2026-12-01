@@ -26,6 +26,8 @@
   }
   for(let n=Math.floor(start/20);n*20<end;n++)for(const side of [-1,1]){
    const v=n*20+5,id=n*7+(side>0?3:0),r=rand(id);
+   // Le tracé d'un anneau contient parfois un tour supplémentaire : un seul décor par lieu.
+   const first=Driver728.nearest(path,path.at(v));if(first&&first.s<v-1)continue;
    if(urban){
     let style=C?.frontageStyle(C.profile(scene),id)||{asset:'architecture',index:1,height:305};
     if(scene==='village'&&profile&&window.Regions777?.on())style={...Regions777.ref(profile),height:285};

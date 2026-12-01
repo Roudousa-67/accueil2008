@@ -16,6 +16,8 @@ for(const o of R.layout({...base,ring})){
 }
 const curve=D.makePath(Array.from({length:81},(_,i)=>({x:35*Math.cos(i/80*Math.PI),y:35*Math.sin(i/80*Math.PI)})),'hairpin');
 for(const o of R.layout({...base,path:curve,s:0}))assert(D.nearest(curve,o.p).distance>=o.radius+2.4,'ne pas déborder sur le retour d’un virage');
+const loop=Array.from({length:65},(_,i)=>({x:60*Math.cos(i/64*Math.PI*2),y:60*Math.sin(i/64*Math.PI*2)}));const twice=D.makePath(loop.concat(loop.slice(1)),'twice');
+assert(R.layout({...base,path:twice,s:200}).every(o=>o.v<twice.total/2+15),'pas de deuxième rangée superposée au tour suivant');
 run("store.set('urban780',false)");assert(!R.layout(base).some(o=>o.type==='service'));run("store.set('urban780',true)");
 const cv=w.document.querySelector('canvas[data-road]');Object.defineProperty(cv,'clientWidth',{value:960});Object.defineProperty(cv,'clientHeight',{value:480});
 const p=(x,y)=>({lat:48.58+y/111320,lon:7.74+x/(111320*Math.cos(48.58*Math.PI/180))});w.__roads=[{id:7,tags:{highway:'residential'},geometry:[p(0,-100),p(0,600)]}];
