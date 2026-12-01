@@ -1,6 +1,6 @@
 {
-  "version": "7.89",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.89/Accueil2008GT_v7.89.apk",
-  "sha256": "aeac4696845246b8356290dcc785072c0b830ee1e91af5d3ab02d0f4523cc84a",
-  "notes": "Vue conducteur GPS en perspective : ronds-points cartographiés avec anneau, îlot et branches ; raccord de l’approche, voiture sur la couronne et orientation dans les virages. Arbres illustrés réutilisés. Aucun choix de sortie Waze prédit. Jeux et module Waze conservés."
+  "version": "7.90",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.90/Accueil2008GT_v7.90.apk",
+  "sha256": "b69c774ac168db0206fd9927451b8b2eb4b8a1b08361a6f62717781faea3330a",
+  "notes": "Vue GPS enrichie : façades régionales, tours, commerces, parkings, arbres, mobilier et piétons illustratifs. Décors adaptés à la ville, au village, à la campagne, à la forêt et à l’autoroute, avec placement stable et voies dégagées. Géométrie routière selon les données disponibles ; bâtiments décoratifs. Jeux et module Waze conservés."
 }
