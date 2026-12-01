@@ -1,6 +1,6 @@
 {
-  "version": "7.92",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.92/Accueil2008GT_v7.92.apk",
-  "sha256": "cea97707746929952c6af89647fcca2f8155360d618dcef086cd159820eba810",
-  "notes": "Réseau des rues en perspective : carrefours et ruelles, largeur des voies, suivi GPS, caméra relevée et quartier décoré. Passages piétons et passages à niveau cartographiés. Quatre saisons, pluie variable, reflets et neige sur les toits et bordures. Décors et météo illustratifs ; aucun état de barrière en direct. Module Waze conservé."
+  "version": "7.93",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.93/Accueil2008GT_v7.93.apk",
+  "sha256": "ca6a8c14ba1ae7298071f4b6d699788b000a1b090b162c6b12afaf1692c760c5",
+  "notes": "Widget route : « Vue 3D réelle » en option (Réglages › Widgets › Vue voiture et route › Vue du widget) : la carte OpenStreetMap avec les vrais immeubles en 3D, caméra derrière la voiture. Retour tout seul à la vue habituelle si la carte ne charge pas."
 }

@@ -1,6 +1,6 @@
 {
   "version": "7.93",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.93/Accueil2008GT_v7.93.apk",
-  "sha256": "",
+  "sha256": "ca6a8c14ba1ae7298071f4b6d699788b000a1b090b162c6b12afaf1692c760c5",
   "notes": "Widget route : « Vue 3D réelle » en option (Réglages › Widgets › Vue voiture et route › Vue du widget) : la carte OpenStreetMap avec les vrais immeubles en 3D, caméra derrière la voiture. Retour tout seul à la vue habituelle si la carte ne charge pas."
 }
