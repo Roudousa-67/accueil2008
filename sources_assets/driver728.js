@@ -205,6 +205,7 @@
   if(night){const g=c.createRadialGradient(W*.5,H*.68,5,W*.5,H*.68,165);g.addColorStop(0,'#fff0b92b');g.addColorStop(1,'#fff0b900');c.fillStyle=g;c.fillRect(W*.5-180,H*.33,360,H*.67);}
   if(window.Season792)Season792.foreground({...api791,H,hz});
   else if(/^(pluie|orage|neige)$/.test(kind.wx))for(let i=0;i<65;i++){const x=random(i+33)*W,y=((random(i+71)*H+T*(kind.wx==='neige'?13:180))%H);if(kind.wx==='neige'){c.fillStyle='#f2f3eaaa';c.beginPath();c.arc(x,y,1+random(i)*1.8,0,7);c.fill();}else stroke(c,[{x,y},{x:x-3,y:y+10+random(i)*7}],'#d4e6ef77',1);}
+  if(network792){c.save();c.font='10px sans-serif';c.textAlign='left';c.fillStyle=night?'#dae5e2':'#365650';c.fillText('© OpenStreetMap',8,H-6);c.restore();}
   // The lane around the ego position is 3.6 m wide at its contact point.
   const left=point(s,network792?lane792-network792.laneWidth/2:-1.8),right=point(s,network792?lane792+network792.laneWidth/2:1.8);
   const ahead=path.pose(Math.min(path.total,s+9)),bend=Math.atan2(ahead.hx*ego.hy-ahead.hy*ego.hx,ahead.hx*ego.hx+ahead.hy*ego.hy);cv.driverYaw789=clamp(bend*180/Math.PI,network792?-55:-20,network792?55:20);
