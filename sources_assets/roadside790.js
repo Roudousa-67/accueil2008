@@ -74,11 +74,12 @@
   cache={key,ref,at,items};return items;
  }
  function draw(a){
-  const {c,point,project,night,scene,s,far,W,focal,ground}=a,C=window.City768,urban=scene==='ville'||scene==='village',items=layout(a),season=store.get('season730','auto'),month=new Date().getMonth();
+  const networkLots=window.Network792?Network792.scenery(a):null;
+  const {c,point,project,night,scene,s,far,W,focal,ground}=a,C=window.City768,urban=scene==='ville'||scene==='village',items=networkLots||layout(a),season=store.get('season730','auto'),month=new Date().getMonth();
   const winter=season==='hiver'||season==='auto'&&(month===11||month<2),autumn=season==='automne'||season==='auto'&&month>=8&&month<=10;
   if(window.Detail791){Detail791.lastBuildings=[];Detail791.forestPaths(a,items);}
-  const extraObjects=window.Works791?Works791.objects(a):[];
-  const visible=items.concat(extraObjects).map(o=>({...o,foot:project(o.p)})).filter(o=>o.v>s-8&&o.v<far&&o.foot&&o.foot.z>7).sort((a,b)=>b.foot.z-a.foot.z);
+  const extraObjects=(window.Works791?Works791.objects(a):[]).concat(window.Network792?Network792.objects(a):[]);
+  const visible=items.concat(extraObjects).map(o=>({...o,foot:project(o.p)})).filter(o=>o.foot&&o.foot.z>7&&(o.network?o.foot.z<270:o.v>s-8&&o.v<far)).sort((a,b)=>b.foot.z-a.foot.z);
   const poly=(ps,col)=>{if(ps.some(p=>!p))return;c.fillStyle=col;c.beginPath();ps.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fill();};
   const line=(ps,col,w)=>{if(ps.some(p=>!p))return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();ps.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();};
   function box(o,l,w,h,col){const P=(v,k,y=0)=>point(o.v+v,o.k+k,y),half=l/2;
@@ -87,13 +88,14 @@
    poly([P(-half,-w/2,h),P(half,-w/2,h),P(half,w/2,h),P(-half,w/2,h)],night?'#455b60':'#bec9be');
   }
   for(const o of visible){const {foot,height,type,id}=o,q=focal/foot.z;if(foot.x< -o.width*q||foot.x>W+o.width*q)continue;
+   if(window.Network792&&Network792.drawObject(a,o))continue;
    if(window.Works791&&type==='overpass'){Works791.overpass(a,o);continue;}
    if(window.Detail791&&(Detail791.building(a,o)||Detail791.extra(a,o)))continue;
    // Ombre douce au pied des objets, sans rectangle d'arrière-plan dans les atlas.
    if(type!=='parking'){c.fillStyle=night?'#091b2340':'#294b3835';c.beginPath();c.ellipse(foot.x,foot.y,Math.max(1,o.width*q*.48),Math.max(.7,q*.22),0,0,Math.PI*2);c.fill();}
    if(type==='building'||type==='service'||type==='tree'){
     const asset=type==='tree'?'trees':o.asset,index=type==='tree'?(scene==='foret'&&mod(id,3)===1?3:winter?2:autumn?1:0):o.index;
-    if(C?.on()&&C.A[asset]?.ready&&C.stamp({c,night,W},asset,index,foot.x,foot.y,height*q,false))continue;
+    if(C?.on()&&C.A[asset]?.ready&&C.stamp({c,night,W},asset,index,foot.x,foot.y,height*q,false)){if(type==='tree'&&window.Season792)Season792.tree(a,o,foot,height*q);continue;}
     if(type==='tree'){line([foot,{x:foot.x,y:foot.y-height*q}],night?'#605545':'#796349',Math.max(1,q*.3));c.fillStyle=night?'#284633':autumn?'#ba8645':'#59824b';c.beginPath();c.ellipse(foot.x,foot.y-height*q*.66,o.width*q*.45,height*q*.42,0,0,7);c.fill();}
     else {box(o,Math.min(7,o.width),o.width,height,night?'#394f5a':'#d0c4ae');for(let y=2;y<height-1;y+=3)for(let x=-1;x<=1;x++){c.fillStyle=night&&mod(id+x+Math.floor(y),3)?'#eed49d':'#597f8d';c.fillRect(foot.x+x*q*1.7-q*.45,foot.y-y*q,q*.9,q*1.4);}}
    }else if(type==='lamp'){

@@ -83,8 +83,8 @@ window.Road723 = {
   this.attempt=Date.now();const p={lat:loc.lat,lon:loc.lon},at=`${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
   // 7.36 : en ville, 1 km de rues et d'allées de service dépassait souvent le délai
   // (réponse de plusieurs Mo) : plus aucune route reconnue, décor bloqué sur Campagne.
-  // Grands axes sur 1 km, rues résidentielles sur 600 m, voies de service exclues.
-  const q=`[out:json][timeout:13];(way(around:1000,${at})[highway~"^(motorway|motorway_link|trunk|trunk_link|primary|secondary|tertiary|unclassified|road|primary_link|secondary_link|tertiary_link)$"];way(around:600,${at})[highway~"^(residential|living_street)$"];${window.Infrastructure778?Infrastructure778.parts(at):''});out geom;`;
+  // Grands axes sur 1 km et rues sur 600 m ; ruelles et rails limités à 350 m.
+  const q=`[out:json][timeout:13];(way(around:1000,${at})[highway~"^(motorway|motorway_link|trunk|trunk_link|primary|secondary|tertiary|unclassified|road|primary_link|secondary_link|tertiary_link)$"];way(around:600,${at})[highway~"^(residential|living_street)$"];way(around:350,${at})[highway="service"][service!="parking_aisle"];way(around:100,${at})[highway="service"][service="parking_aisle"];way(around:450,${at})[railway~"^(rail|light_rail|tram)$"];node(around:350,${at})[railway~"^(level_crossing|crossing)$"];node(around:350,${at})[highway="crossing"];${window.Infrastructure778?Infrastructure778.parts(at):''});out geom;`;
   let timer;
   this.pending=(async()=>{try{
    const j=await Promise.race([getJSON('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),16500);})]);

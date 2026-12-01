@@ -14,13 +14,13 @@
  function tools(a){
   const {c}=a,world=(p,h=0)=>({...p,h});
   function polygon(ps,col){
-   let out=[],depth=p=>(p.x-a.ego.x)*a.ego.hx+(p.y-a.ego.y)*a.ego.hy+10;
+   let out=[],depth=p=>(p.x-a.ego.x)*a.ego.hx+(p.y-a.ego.y)*a.ego.hy+(a.cameraBack792||10);
    for(let i=0;i<ps.length;i++){const p=ps[i],q=ps[(i+1)%ps.length],z=depth(p),w=depth(q);if(z>=3.01)out.push(p);if((z>=3.01)!==(w>=3.01)){const u=(3.01-z)/(w-z);out.push({x:p.x+(q.x-p.x)*u,y:p.y+(q.y-p.y)*u,h:(p.h||0)+((q.h||0)-(p.h||0))*u});}}
    out=out.map(p=>a.project(p,p.h||0));if(out.length<3)return;c.fillStyle=col;c.beginPath();out.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fill();
   }
   function line(ps,col,width=1){const points=ps.map(p=>a.project(p,p.h||0));c.strokeStyle=col;c.lineWidth=width;let drawing=false;c.beginPath();for(const p of points){if(!p){drawing=false;continue;}if(drawing)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);drawing=true;}c.stroke();}
   function local(o){
-   const axis=a.path.pose(o.v);return (z,k,h=0)=>({x:o.p.x+axis.hx*z+axis.hy*k,y:o.p.y+axis.hy*z-axis.hx*k,h});
+   const axis=(o.axis||a.path.pose(o.v));return (z,k,h=0)=>({x:o.p.x+axis.hx*z+axis.hy*k,y:o.p.y+axis.hy*z-axis.hx*k,h});
   }
   function box(P,z0,z1,k0,k1,h0,h1,col){
    const faces=[
@@ -41,7 +41,7 @@
   const poly=(ps,col)=>{if(ps.some(p=>!p))return;c.fillStyle=col;c.beginPath();ps.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fill();};
   for(let n=Math.floor(far/60);n*60>s-65;n--)for(const side of [-1,1]){
    const z0=Math.max(0,s-6,n*60+2),z1=Math.min(far,n*60+57);if(z0>=z1)continue;const state=crop(n+(side>0?1:0));
-   poly([point(z0,side*start),point(z0,side*60),point(z1,side*60),point(z1,side*start)],night?'#354332':state.soil);
+   poly([point(z0,side*start),point(z0,side*60),point(z1,side*60),point(z1,side*start)],night?'#354332':a.environment792?.snow?'#dce4df':state.soil);
    for(let j=0;j<12;j++){const k=side*(start+(60-start)*(j+.5)/12),p=point(z0,k),q=point(z1,k);if(!p||!q)continue;c.strokeStyle=night?'#28372a':'#75694f66';c.lineWidth=.7;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();}
    if(state.height)for(let z=z0+2;z<z1;z+=7)for(let j=0;j<12;j++){
     const k=side*(start+(60-start)*(j+.5)/12),p=point(z,k),top=point(z,k,state.height);if(!p||!top||p.x<0||p.x>a.W)continue;
@@ -74,7 +74,7 @@
   const C=window.City768;if(!C||!['building','service'].includes(o.type)||o.asset==='rural')return false;
   const {polygon,line,local}=tools(a),P=local(o),L=Math.min(12,o.width)*.5,B=Math.min(8,o.width*.7)*.5,H=o.height,base=H*.82;
   const atlas=C.A[o.asset],r=C.RECT[o.asset]?.[o.index],side=Math.sign(o.k),front=-side*B;
-  const axis=a.path.pose(o.v),toward={x:a.ego.x-a.ego.hx*10-o.p.x,y:a.ego.y-a.ego.hy*10-o.p.y},along=toward.x*axis.hx+toward.y*axis.hy,across=toward.x*axis.hy-toward.y*axis.hx;
+  const axis=(o.axis||a.path.pose(o.v)),toward={x:a.ego.x-a.ego.hx*(a.cameraBack792||10)-o.p.x,y:a.ego.y-a.ego.hy*(a.cameraBack792||10)-o.p.y},along=toward.x*axis.hx+toward.y*axis.hy,across=toward.x*axis.hy-toward.y*axis.hx;
   const faces=[];
   for(const sign of [-1,1]){
    if(sign*across>0)faces.push([P(-L,sign*B,base),P(L,sign*B,base),P(L,sign*B),P(-L,sign*B)]);
@@ -99,14 +99,15 @@
   if(a.scene==='village'||o.height<14){
    polygon([P(-L,-B,base),P(L,-B,base),P(L,0,H),P(-L,0,H)],a.night?'#5c4944':'#ac745b');
    polygon([P(-L,B,base),P(L,B,base),P(L,0,H),P(-L,0,H)],a.night?'#443e3d':'#876554');
+   if(window.Season792){Season792.roof(a,[P(-L,-B,base),P(L,-B,base),P(L,0,H),P(-L,0,H)]);Season792.roof(a,[P(-L,B,base),P(L,B,base),P(L,0,H),P(-L,0,H)]);}
    polygon([P(-L,-B,base),P(-L,B,base),P(-L,0,H)],a.night?'#495250':'#d0c1a6');
-  }else polygon([P(-L,-B,base),P(L,-B,base),P(L,B,base),P(-L,B,base)],a.night?'#5a6670':'#aeb4ac');
+  }else {const roof=[P(-L,-B,base),P(L,-B,base),P(L,B,base),P(-L,B,base)];polygon(roof,a.night?'#5a6670':'#aeb4ac');if(window.Season792)Season792.roof(a,roof);}
   if(o.type==='service'&&-side*across>0&&!C.on()){
    const label=['COMMERCES','CINÉMA','MAIRIE','MÉTRO'][o.index],ps=[P(-L,front-.02,base*.28),P(L,front-.02,base*.28),P(L,front-.02,base*.1),P(-L,front-.02,base*.1)];
    polygon(ps,a.night?'#254654':'#42697b');const p=a.project(P(0,front-.04,base*.16),base*.16),ends=[a.project(ps[0],ps[0].h),a.project(ps[1],ps[1].h)];
    if(p&&ends.every(Boolean)){const width=Math.hypot(ends[1].x-ends[0].x,ends[1].y-ends[0].y);if(width>22){a.c.save();a.c.font='600 '+Math.max(5,Math.min(16,width/label.length*1.4))+'px sans-serif';a.c.fillStyle='#f6e8c5';a.c.textAlign='center';a.c.fillText(label,p.x,p.y,width*.9);a.c.restore();}}
   }
-  Detail791.lastBuildings.push({id:o.id,vertical,axis:a.path.pose(o.v),p:o.p});return true;
+  Detail791.lastBuildings.push({id:o.id,vertical,axis:(o.axis||a.path.pose(o.v)),p:o.p});return true;
  }
  function extra(a,o){
   const {type}=o;if(!['tractor','scarecrow','flock','logs','rock','cliff'].includes(type))return false;
@@ -148,7 +149,7 @@
  function forestPaths(a,items){
   if(a.scene!=='foret')return;const {polygon,local}=tools(a);
   for(const o of items.filter(o=>o.type==='logs'&&o.v>a.s-10&&o.v<a.far)){
-   const side=Math.sign(o.k),axis=a.path.pose(o.v),start={...o,p:{x:axis.x+axis.hy*(side<0?-6:2.6),y:axis.y-axis.hx*(side<0?-6:2.6)}},P=local(start),end=o.k-(side<0?-6:2.6);
+   const side=Math.sign(o.k),axis=(o.axis||a.path.pose(o.v)),start={...o,p:{x:axis.x+axis.hy*(side<0?-6:2.6),y:axis.y-axis.hx*(side<0?-6:2.6)}},P=local(start),end=o.k-(side<0?-6:2.6);
    polygon([P(-1.1,0),P(1.1,0),P(1.8,end),P(-1.8,end)],a.night?'#5f5b48':'#b7a982');
    for(const z of [-.55,.55]){const {line}=tools(a);line([P(z,0),P(z,end)],a.night?'#454e3d':'#8d8a65',1);}
   }
