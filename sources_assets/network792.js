@@ -54,7 +54,7 @@
   const rings=Driver728.mappedRings().filter(r=>layer(r.tags)===currentLayer).map(r=>({points:r.geometry.map(path.project),width:width(r.tags)}));
 
   const selected=roads.find(r=>r.id===Road723.match.id),w=selected?.width||width(Road723.match.tags),oneway=['yes','1','-1'].includes(Road723.match.tags?.oneway)||/^(roundabout|circular)$/.test(Road723.match.tags?.junction);
-  const model={roads,rails,rings,junctions,crossings,walks,width:w,laneOffset:oneway||w<4.8?0:w/4,laneWidth:oneway||w<4.8?Math.min(3.6,w):w/2,at,currentLayer};
+  const model={roads,rails,rings,junctions,crossings,walks,width:w,laneOffset:oneway||w<4.8?0:w/4,laneWidth:oneway||w<4.8?Math.min(3.6,w):Math.min(3.6,w/2),at,currentLayer};
   cached={signature,ref:Road723.cache,model};return model;
  }
  function side(a,b,k){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;return [{x:a.x+dy/L*k,y:a.y-dx/L*k},{x:b.x+dy/L*k,y:b.y-dx/L*k}];}
