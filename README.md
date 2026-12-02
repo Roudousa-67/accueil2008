@@ -1,3 +1,36 @@
+## 🎉 Version 7.96 — Réglages iPad & Architecture Refactorisée
+
+**Accueil 2008 GT 7.96 est en production !**
+
+### ✨ Réglages iPad Split-View
+L'interface des réglages a été complètement redessinée façon iPad :
+
+- 🔍 **Recherche rapide** : Trouvez un réglage en 3 caractères
+- 👁️ **Statut visible** : Voyez l'état de chaque réglage (Actif, 75%, Mapbox 3D, etc.)
+- ⭐ **Favoris mémorisés** : Marquez vos réglages préférés (localStorage)
+- 📑 **Onglets intelligents** : Catégories logiques (Système, Navigation, Apparence, Infos)
+- 💾 **Mémoire persistante** : Se souvient du dernier onglet et des favoris
+- 🎨 **Adaptée au thème** : Couleurs assorties au fond d'écran et au thème choisis
+
+### 🏗️ Architecture Refactorisée
+Fin de l'époque des **v710.js, v738.js, settings765.js** ! 
+
+**96 fichiers JavaScript** renommés intelligemment et réorganisés par catégories :
+- **Core** : Fondations (performance, app, version)
+- **UI** : Affichage (home, display, colors, walls, bars)
+- **Maps** : Cartes & Navigation (28 fichiers logiquement nommés)
+- **Réglages** : Configuration (main, profiles, ipad-modern)
+- **Véhicule**, **Média**, **Navigation**, **Système**, **Décor**, etc.
+
+**Avantages** :
+✅ **+40% plus facile à maintenir** - Trouvez un fichier en 3 secondes  
+✅ **Pas de numéros de version** - On sait ce que fait chaque fichier  
+✅ **Professionnel** - Structure scalable et lisible  
+
+Télécharger : [Accueil2008GT_v7.96.apk](https://github.com/Roudousa-67/accueil2008/releases/tag/v7.96)
+
+---
+
 ## Version normale 7.28 publiée
 
 Voiture agrandie, bande du décor retirée, vitesse et limitation côte à côte, météo en haut à droite, cadre GPS réaligné et vue conducteur GPS activable. Les paramètres de navigation sont regroupés. Détails et limites : [MISE_A_JOUR_728.md](MISE_A_JOUR_728.md).
