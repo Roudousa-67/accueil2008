@@ -2,5 +2,5 @@
   "version": "7.95",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.95/Accueil2008GT_v7.95.apk",
   "sha256": "",
-  "notes": "Panneau de limitation seulement quand tu dépasses : compteur blanc tant que tu respectes la limite ; au-dessus, il passe en rouge et clignote, et le panneau de la limitation apparaît."
+  "notes": "Panneau de limitation seulement quand tu dépasses : compteur blanc tant que tu respectes la limite ; au-dessus, il passe en rouge et clignote, et le panneau de la limitation apparaît. Les limitations marchent aussi sans internet : mémoire de tes routes et Alsace préchargée."
 }

@@ -93,7 +93,7 @@ jobs:
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v7.95 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.95" --notes "Version 7.95 : panneau de limitation seulement au-dessus de la limite, compteur rouge qui clignote."
+          gh release create v7.95 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.95" --notes "Version 7.95 : panneau de limitation seulement au-dessus de la limite, compteur rouge qui clignote, limitations sans internet (mémoire + Alsace préchargée)."
           mkdir -p "$RUNNER_TEMP/check"
           gh release download v7.95 --pattern Accueil2008GT_v7.95.apk --dir "$RUNNER_TEMP/check"
           cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.95.apk"
