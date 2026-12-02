@@ -3,8 +3,10 @@ package fr.gtline.bouclier;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -66,13 +68,42 @@ final class Filtre {
         "youtube.googleapis.com", "www.youtube-nocookie.com",
     };
 
+    /** Réseaux sociaux bloquables d'un clic : clé → domaines (sous-domaines compris). */
+    static final Map<String, String[]> RESEAUX = new LinkedHashMap<>();
+    static final Map<String, String> NOMS_RESEAUX = new LinkedHashMap<>();
+
+    static {
+        reseau("x", "X (Twitter)", "x.com", "twitter.com", "twimg.com", "t.co", "twttr.com");
+        reseau("reddit", "Reddit", "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com", "reddituploads.com");
+        reseau("telegram", "Telegram", "telegram.org", "telegram.me", "t.me", "telesco.pe", "tdesktop.com", "telegra.ph");
+        reseau("instagram", "Instagram", "instagram.com", "cdninstagram.com", "ig.me", "instagr.am");
+        reseau("tiktok", "TikTok", "tiktok.com", "tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokv.us",
+            "byteoversea.com", "ibytedtos.com", "ibyteimg.com", "musical.ly", "ttwstatic.com");
+        reseau("snapchat", "Snapchat", "snapchat.com", "sc-cdn.net", "snapkit.com", "snap-dev.net", "snapads.com", "sc-static.net");
+    }
+
+    private static void reseau(String cle, String nom, String... domaines) {
+        RESEAUX.put(cle, domaines);
+        NOMS_RESEAUX.put(cle, nom);
+    }
+
     final List<String> amont = new ArrayList<>();
+    private final Set<String> reseauxBloques = new HashSet<>();
     private final boolean rechercheSure;
     private final Set<String> bloques = new HashSet<>();
     private final Set<String> autorises = new HashSet<>();
 
     Filtre(String[] serveurs, boolean rechercheSure, Collection<String> bloques, Collection<String> autorises) {
+        this(serveurs, rechercheSure, bloques, autorises, java.util.Collections.<String>emptySet());
+    }
+
+    Filtre(String[] serveurs, boolean rechercheSure, Collection<String> bloques, Collection<String> autorises,
+           Collection<String> reseaux) {
         for (String s : serveurs) amont.add(s);
+        for (String r : reseaux) {
+            String[] d = RESEAUX.get(r);
+            if (d != null) for (String x : d) reseauxBloques.add(x);
+        }
         this.rechercheSure = rechercheSure;
         for (String b : bloques) {
             String n = nettoyer(b);
@@ -140,6 +171,7 @@ final class Filtre {
     Decision decider(String nom) {
         if (nom == null || nom.isEmpty()) return TRANSMISSION;
         if (dansTableau(nom, TOUJOURS_BLOQUES)) return BLOCAGE;
+        if (dansListe(nom, reseauxBloques)) return BLOCAGE;
         if (dansListe(nom, autorises)) return TRANSMISSION;
         if (dansListe(nom, bloques)) return BLOCAGE;
         if (rechercheSure) {

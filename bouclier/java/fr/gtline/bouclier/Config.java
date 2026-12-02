@@ -1,0 +1,54 @@
+package fr.gtline.bouclier;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/** Photo des réglages. Sert à savoir si une modification affaiblit la protection. Java pur, testable hors Android. */
+final class Config {
+    static final int[] DELAIS = {0, 15, 30, 60, 240};
+
+    String amont = "cloudflare";
+    boolean recherche = true;
+    String bloques = "";
+    String autorises = "";
+    int delai = 30; // minutes d'attente avant de pouvoir affaiblir la protection
+    Set<String> reseaux = new LinkedHashSet<>();
+
+    static Set<String> domaines(String texte) {
+        Set<String> s = new HashSet<>();
+        for (String x : texte.split("[\\s,;]+")) {
+            String n = Filtre.nettoyer(x);
+            if (!n.isEmpty()) s.add(n);
+        }
+        return s;
+    }
+
+    /**
+     * Vrai si passer de ancien à nouveau rend la protection plus faible : délai plus court, SafeSearch coupé,
+     * réseau social débloqué, site retiré de la liste de blocage ou ajouté à la liste autorisée.
+     */
+    static boolean affaiblit(Config ancien, Config nouveau) {
+        if (nouveau.delai < ancien.delai) return true;
+        if (ancien.recherche && !nouveau.recherche) return true;
+        if (!nouveau.reseaux.containsAll(ancien.reseaux)) return true;
+        if (!domaines(nouveau.bloques).containsAll(domaines(ancien.bloques))) return true;
+        return !domaines(ancien.autorises).containsAll(domaines(nouveau.autorises));
+    }
+
+    static String libelleDelai(int minutes) {
+        if (minutes == 0) return "بلا";
+        if (minutes < 60) return minutes + " د";
+        return (minutes / 60) + " سا";
+    }
+
+    static boolean delaiValide(int minutes) {
+        for (int d : DELAIS) if (d == minutes) return true;
+        return false;
+    }
+
+    static Set<String> ensemble(String... valeurs) {
+        return new LinkedHashSet<>(Arrays.asList(valeurs));
+    }
+}

@@ -2,11 +2,13 @@ package fr.gtline.bouclier;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 
 /** Réglages enregistrés sur le téléphone. */
 final class Reglages {
@@ -14,6 +16,9 @@ final class Reglages {
 
     static final String AMONT_CLOUDFLARE = "cloudflare";
     static final String AMONT_CLEANBROWSING = "cleanbrowsing";
+
+    /** Après la fin de l'attente, fenêtre pendant laquelle on peut affaiblir la protection. */
+    static final long FENETRE_MS = 5 * 60 * 1000L;
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("bouclier", Context.MODE_PRIVATE);
@@ -23,39 +28,80 @@ final class Reglages {
         return prefs(c).getBoolean("actif", false);
     }
 
+    /** Active ou coupe la protection ; tient à jour la date du dernier démarrage continu. */
     static void actif(Context c, boolean v) {
-        prefs(c).edit().putBoolean("actif", v).apply();
+        SharedPreferences.Editor e = prefs(c).edit().putBoolean("actif", v);
+        if (!v) e.putLong("depuis", 0);
+        else if (prefs(c).getLong("depuis", 0) == 0) e.putLong("depuis", System.currentTimeMillis());
+        e.apply();
     }
 
-    static String amont(Context c) {
-        return prefs(c).getString("amont", AMONT_CLOUDFLARE);
+    /** Date (ms) depuis laquelle la protection n'a pas été coupée volontairement, ou 0. */
+    static long depuis(Context c) {
+        return prefs(c).getLong("depuis", 0);
     }
 
-    static boolean rechercheSure(Context c) {
-        return prefs(c).getBoolean("recherche", true);
+    static Config config(Context c) {
+        SharedPreferences p = prefs(c);
+        Config k = new Config();
+        k.amont = p.getString("amont", AMONT_CLOUDFLARE);
+        k.recherche = p.getBoolean("recherche", true);
+        k.bloques = p.getString("bloques", "");
+        k.autorises = p.getString("autorises", "");
+        int d = p.getInt("delai", 30);
+        k.delai = Config.delaiValide(d) ? d : 30;
+        k.reseaux = new LinkedHashSet<>(p.getStringSet("reseaux", new LinkedHashSet<String>()));
+        return k;
     }
 
-    static String bloques(Context c) {
-        return prefs(c).getString("bloques", "");
-    }
-
-    static String autorises(Context c) {
-        return prefs(c).getString("autorises", "");
-    }
-
-    static void enregistrer(Context c, String amont, boolean recherche, String bloques, String autorises) {
+    static void enregistrer(Context c, Config k) {
         prefs(c).edit()
-            .putString("amont", amont)
-            .putBoolean("recherche", recherche)
-            .putString("bloques", bloques)
-            .putString("autorises", autorises)
+            .putString("amont", k.amont)
+            .putBoolean("recherche", k.recherche)
+            .putString("bloques", k.bloques)
+            .putString("autorises", k.autorises)
+            .putInt("delai", k.delai)
+            .putStringSet("reseaux", new LinkedHashSet<>(k.reseaux))
             .apply();
     }
 
     static Filtre filtre(Context c) {
-        String[] serveurs = AMONT_CLEANBROWSING.equals(amont(c)) ? Filtre.CLEANBROWSING_FAMILLE : Filtre.CLOUDFLARE_FAMILLE;
-        return new Filtre(serveurs, rechercheSure(c),
-            Arrays.asList(bloques(c).split("[\\s,;]+")), Arrays.asList(autorises(c).split("[\\s,;]+")));
+        Config k = config(c);
+        String[] serveurs = AMONT_CLEANBROWSING.equals(k.amont) ? Filtre.CLEANBROWSING_FAMILLE : Filtre.CLOUDFLARE_FAMILLE;
+        return new Filtre(serveurs, k.recherche, Arrays.asList(k.bloques.split("[\\s,;]+")),
+            Arrays.asList(k.autorises.split("[\\s,;]+")), k.reseaux);
+    }
+
+    // --- Attente avant d'affaiblir la protection ---
+    // Mesurée avec l'horloge depuis le démarrage (SystemClock) : changer l'heure du téléphone ne l'abrège pas,
+    // et un redémarrage la remet à zéro.
+
+    /** Millisecondes restantes, 0 si l'attente est terminée, -1 si aucune attente en cours. */
+    static long attenteRestante(Context c) {
+        long debut = prefs(c).getLong("attente", 0);
+        if (debut == 0) return -1;
+        long maintenant = SystemClock.elapsedRealtime();
+        long duree = config(c).delai * 60_000L;
+        if (maintenant < debut || maintenant > debut + duree + FENETRE_MS) { // redémarrage ou fenêtre expirée
+            annulerAttente(c);
+            return -1;
+        }
+        return Math.max(0, debut + duree - maintenant);
+    }
+
+    /** Millisecondes restantes de la fenêtre d'ouverture, ou 0 si elle n'est pas ouverte. */
+    static long ouvertureRestante(Context c) {
+        if (attenteRestante(c) != 0) return 0;
+        long debut = prefs(c).getLong("attente", 0);
+        return Math.max(0, debut + config(c).delai * 60_000L + FENETRE_MS - SystemClock.elapsedRealtime());
+    }
+
+    static void demarrerAttente(Context c) {
+        prefs(c).edit().putLong("attente", Math.max(1, SystemClock.elapsedRealtime())).apply();
+    }
+
+    static void annulerAttente(Context c) {
+        prefs(c).edit().remove("attente").apply();
     }
 
     // --- Code PIN (stocké haché avec un sel, jamais en clair) ---

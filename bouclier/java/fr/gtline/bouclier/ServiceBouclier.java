@@ -47,6 +47,16 @@ public final class ServiceBouclier extends VpnService implements Runnable {
         "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff",
     };
 
+    /**
+     * Plages d'adresses de Telegram (liste officielle core.telegram.org/resources/cidr.txt). L'appli Telegram se
+     * connecte à ces adresses sans passer par le DNS : pour la bloquer, elles sont envoyées dans le tunnel et jetées.
+     */
+    private static final String[] TELEGRAM = {
+        "91.108.56.0/22", "91.108.4.0/22", "91.108.8.0/22", "91.108.16.0/22", "91.108.12.0/22",
+        "149.154.160.0/20", "91.105.192.0/23", "91.108.20.0/22", "185.76.151.0/24",
+        "2001:b28:f23d::/48", "2001:b28:f23f::/48", "2001:67c:4e8::/48", "2001:b28:f23c::/48", "2a0a:f280::/32",
+    };
+
     static volatile boolean enMarche;
     static final AtomicLong requetes = new AtomicLong();
     static final AtomicLong bloquees = new AtomicLong();
@@ -57,6 +67,7 @@ public final class ServiceBouclier extends VpnService implements Runnable {
     private Thread lecteur;
     private ExecutorService ouvriers;
     private volatile Filtre filtre;
+    private boolean routesTelegram;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -67,6 +78,8 @@ public final class ServiceBouclier extends VpnService implements Runnable {
             return START_NOT_STICKY;
         }
         filtre = Reglages.filtre(this);
+        boolean telegram = Reglages.config(this).reseaux.contains("telegram");
+        if (tunnel != null && telegram != routesTelegram) arreter(); // les routes changent : nouveau tunnel
         if (tunnel == null) demarrer();
         else startForeground(1, notification("الحماية مفعّلة", "المواقع الإباحية محجوبة"));
         return START_STICKY;
@@ -85,6 +98,17 @@ public final class ServiceBouclier extends VpnService implements Runnable {
             for (String ip : RESOLVEURS_V6) b.addRoute(ip, 128);
         } catch (IllegalArgumentException ignore) {
             // IPv6 indisponible : sans effet sur le filtrage DNS
+        }
+        routesTelegram = Reglages.config(this).reseaux.contains("telegram");
+        if (routesTelegram) {
+            for (String plage : TELEGRAM) {
+                int i = plage.indexOf('/');
+                try {
+                    b.addRoute(plage.substring(0, i), Integer.parseInt(plage.substring(i + 1)));
+                } catch (IllegalArgumentException ignore) {
+                    // IPv6 indisponible
+                }
+            }
         }
         b.setBlocking(true);
         if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);

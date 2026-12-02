@@ -15,6 +15,8 @@ public final class TestsBouclier {
 
     public static void main(String[] args) {
         filtre();
+        reseaux();
+        config();
         dns();
         paquet();
         System.out.println(ok + " contrôles réussis");
@@ -47,6 +49,53 @@ public final class TestsBouclier {
         verifier("strict.bing.com".equals(f.decider("www.bing.com").cible), "Bing");
         Filtre sans = new Filtre(Filtre.CLOUDFLARE_FAMILLE, false, Collections.<String>emptyList(), Collections.<String>emptyList());
         verifier(sans.decider("www.google.com").action == Filtre.TRANSMETTRE, "SafeSearch désactivable");
+    }
+
+    private static void reseaux() {
+        Filtre f = new Filtre(Filtre.CLOUDFLARE_FAMILLE, true, Collections.<String>emptyList(),
+            Collections.singletonList("x.com"), Arrays.asList("x", "telegram", "inconnu"));
+        verifier(f.decider("x.com").action == Filtre.BLOQUER, "X bloqué même si autorisé");
+        verifier(f.decider("pbs.twimg.com").action == Filtre.BLOQUER, "images X");
+        verifier(f.decider("t.me").action == Filtre.BLOQUER, "Telegram web");
+        verifier(f.decider("www.reddit.com").action == Filtre.TRANSMETTRE, "Reddit non coché");
+        verifier(f.decider("box.com").action == Filtre.TRANSMETTRE, "pas de faux positif sur x.com");
+        verifier(Filtre.NOMS_RESEAUX.size() == 6 && Filtre.RESEAUX.keySet().equals(Filtre.NOMS_RESEAUX.keySet()), "6 réseaux");
+    }
+
+    private static Config base() {
+        Config k = new Config();
+        k.delai = 30;
+        k.recherche = true;
+        k.bloques = "a.com\nb.com";
+        k.autorises = "ok.org";
+        k.reseaux = Config.ensemble("x", "reddit");
+        return k;
+    }
+
+    private static void config() {
+        verifier(!Config.affaiblit(base(), base()), "rien ne change");
+        Config k = base(); k.delai = 60;
+        verifier(!Config.affaiblit(base(), k), "délai plus long = renforcer");
+        k = base(); k.delai = 15;
+        verifier(Config.affaiblit(base(), k), "délai plus court");
+        k = base(); k.recherche = false;
+        verifier(Config.affaiblit(base(), k), "SafeSearch coupé");
+        k = base(); k.reseaux = Config.ensemble("x");
+        verifier(Config.affaiblit(base(), k), "réseau débloqué");
+        k = base(); k.reseaux = Config.ensemble("x", "reddit", "tiktok");
+        verifier(!Config.affaiblit(base(), k), "réseau ajouté");
+        k = base(); k.bloques = "b.com";
+        verifier(Config.affaiblit(base(), k), "site retiré du blocage");
+        k = base(); k.bloques = "https://A.com/x b.com c.com";
+        verifier(!Config.affaiblit(base(), k), "site ajouté au blocage (URL nettoyée)");
+        k = base(); k.autorises = "ok.org\nnouveau.org";
+        verifier(Config.affaiblit(base(), k), "site autorisé ajouté");
+        k = base(); k.autorises = "";
+        verifier(!Config.affaiblit(base(), k), "autorisation retirée = renforcer");
+        k = base(); k.amont = "cleanbrowsing";
+        verifier(!Config.affaiblit(base(), k), "changer de DNS familial");
+        verifier(Config.delaiValide(240) && !Config.delaiValide(7), "délais permis");
+        verifier(Config.libelleDelai(60).equals("1 سا") && Config.libelleDelai(15).equals("15 د"), "libellés");
     }
 
     private static void dns() {
