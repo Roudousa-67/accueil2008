@@ -1,4 +1,4 @@
-/* 7.96 : Réglages rangés comme sur l'iPad.
+/* 7.96 : Réglages rangés comme sur l'iPad. 7.97 : pages qui vont ensemble regroupées (25 lignes au lieu de 47), doublons retirés.
    Colonne de gauche : ton profil en haut, puis des groupes de lignes, chacune avec son icône de couleur, sans
    sous-menus. À droite : la page choisie, titre centré. Les pages elles-mêmes ne changent pas : SETCATS reste
    tel quel (openSet('GPS et navigation', 'Alerte de vitesse') marche toujours), seul le rangement est nouveau.
@@ -53,38 +53,75 @@
   dot: '<circle cx="12" cy="12" r="4"/>'
  };
  const C = { blue: '#007AFF', green: '#34C759', orange: '#FF9500', red: '#FF3B30', pink: '#FF2D55', indigo: '#5856D6', purple: '#AF52DE', teal: '#30B0C7', gray: '#8E8E93', yellow: '#E0A800' };
- // [rubrique, page, icône, couleur, nom affiché (si différent)]
+ // 7.97 : moins de lignes. Une ligne = une ou plusieurs pages qui vont ensemble, affichées l'une sous l'autre.
+ // [nom affiché, icône, couleur, [[rubrique, page], …]]
+ const G = (label, ic, col, pages) => ({ label, ic, col, pages });
  const ORDER = [
-  [['Véhicule', 'Données CAN', 'plug', 'green', 'Connexion à la voiture (CAN)'], ['Véhicule', 'Apprendre ma voiture', 'car', 'blue'], ['Véhicule', "Applis de l'autoradio", 'grid', 'indigo'], ['Carburant et tickets', 'Transfert depuis le téléphone', 'phone', 'green']],
-  [['GPS et navigation', 'Alerte de vitesse', 'gauge', 'red'], ['GPS et navigation', 'Zones de danger', 'warn', 'orange'], ['GPS et navigation', 'Alertes de la route', 'bell', 'red'], ['Véhicule', 'Alertes', 'bell', 'orange', 'Alertes du véhicule'], ['GPS et navigation', 'Assistant vocal', 'mic', 'pink'], ['Entretien', 'Le point au démarrage', 'play', 'indigo']],
-  [['Accueil et affichage', 'Apparence', 'image', 'teal'], ['Accueil et affichage', 'Nuit, luminosité, pause', 'sun', 'blue'], ['Accueil et affichage', 'Heure et date', 'clock', 'gray'], ['Accueil et affichage', 'Barre du haut', 'topbar', 'gray'], ['Accueil et affichage', "Disposition de l'accueil", 'layout', 'indigo'], ['Accueil et affichage', 'Barre de raccourcis', 'dock', 'blue'], ['Accueil et affichage', 'Toutes les applications', 'grid', 'purple']],
-  [['Widgets', 'Vue voiture et route', 'car', 'blue'], ['Widgets', 'Multimédia', 'music', 'pink'], ['Widgets', 'Pochette et mode concert', 'disc', 'red']],
-  [['GPS et navigation', 'Cadre GPS et alignement', 'frame', 'green'], ['GPS et navigation', 'Vue conducteur', 'eye', 'blue'], ['GPS et navigation', 'Adresses', 'pin', 'red'], ['GPS et navigation', "Panneaux d'autoroute", 'sign', 'blue'], ['GPS et navigation', "Panneaux dans l'image", 'sign', 'green'], ['GPS et navigation', 'Bouchons en direct', 'traffic', 'orange'], ['GPS et navigation', "Cacher Waze hors de l'accueil", 'eyeoff', 'gray']],
-  [['Entretien', 'Rappels', 'wrench', 'gray', "Rappels d'entretien"], ['Véhicule', 'Tension batterie', 'battery', 'green'], ['Carburant et tickets', 'Carburant et stations', 'fuel', 'orange'], ['Trajets', 'Enregistrement des trajets', 'route', 'blue'], ['Trajets', 'Organisation et données', 'layers', 'indigo', 'Trajets : données'], ['Trajets', 'Péages (estimation)', 'euro', 'yellow']],
-  [['Météo', 'Actualisation', 'cloud', 'blue', 'Météo : actualisation'], ['Météo', 'Affichage et vigilance', 'rain', 'teal', 'Météo : vigilance'], ['Météo', 'Météo devant toi', 'nav', 'indigo']],
-  [['Système', 'Autorisations', 'shield', 'blue'], ['Système', 'Sauvegarde', 'backup', 'teal'], ['Système', 'Stockage et nettoyage', 'storage', 'gray'], ['Système', 'Mises à jour', 'download', 'gray'], ['Système', 'Rapport de diagnostic', 'doc', 'gray'], ['Système', "Rechercher l'affichage", 'search', 'gray']],
-  [['Système', 'Nouveautés', 'star', 'pink'], ['Système', 'Nouveautés à tester', 'flask', 'purple'], ['Système', 'Aide et visites guidées', 'help', 'blue'], ['Système', 'À propos', 'info', 'gray']]
+  [G('Ma voiture', 'car', 'blue', [['Véhicule', 'Apprendre ma voiture'], ['Véhicule', 'Données CAN'], ['Véhicule', 'Alertes'], ['Véhicule', 'Tension batterie']]),
+   G("Applis de l'autoradio", 'grid', 'indigo', [['Véhicule', "Applis de l'autoradio"]]),
+   G('Transfert depuis le téléphone', 'phone', 'green', [['Carburant et tickets', 'Transfert depuis le téléphone']])],
+  [G('Alerte de vitesse', 'gauge', 'red', [['GPS et navigation', 'Alerte de vitesse']]),
+   G('Zones de danger et alertes', 'warn', 'orange', [['GPS et navigation', 'Zones de danger'], ['GPS et navigation', 'Alertes de la route']]),
+   G('Assistant vocal', 'mic', 'pink', [['GPS et navigation', 'Assistant vocal']])],
+  [G('Apparence', 'image', 'teal', [['Accueil et affichage', 'Apparence']]),
+   G('Écran, heure et luminosité', 'sun', 'blue', [['Accueil et affichage', 'Nuit, luminosité, pause'], ['Accueil et affichage', 'Heure et date'], ['Accueil et affichage', 'Barre du haut']]),
+   G("Écran d'accueil", 'layout', 'indigo', [['Accueil et affichage', "Disposition de l'accueil"], ['Accueil et affichage', 'Barre de raccourcis'], ['Accueil et affichage', 'Toutes les applications']]),
+   G('Widget route', 'car', 'blue', [['Widgets', 'Vue voiture et route']]),
+   G('Musique', 'music', 'pink', [['Widgets', 'Multimédia'], ['Widgets', 'Pochette et mode concert']])],
+  [G('GPS et Waze', 'nav', 'green', [['GPS et navigation', 'Cadre GPS et alignement'], ['GPS et navigation', "Cacher Waze hors de l'accueil"], ['GPS et navigation', 'Vue conducteur'], ['GPS et navigation', 'Adresses']]),
+   G('Panneaux', 'sign', 'blue', [['GPS et navigation', "Panneaux d'autoroute"], ['GPS et navigation', "Panneaux dans l'image"]]),
+   G('Bouchons en direct', 'traffic', 'orange', [['GPS et navigation', 'Bouchons en direct']])],
+  [G('Carburant et stations', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations']]),
+   G('Trajets et péages', 'route', 'blue', [['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)']]),
+   G('Entretien', 'wrench', 'gray', [['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage']]),
+   G('Météo', 'cloud', 'teal', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
+  [G('Autorisations', 'shield', 'blue', [['Système', 'Autorisations']]),
+   G('Sauvegarde et stockage', 'backup', 'teal', [['Système', 'Sauvegarde'], ['Système', 'Stockage et nettoyage']]),
+   G('Mises à jour', 'download', 'gray', [['Système', 'Mises à jour']]),
+   G('Diagnostic', 'doc', 'gray', [['Système', 'Rapport de diagnostic'], ['Système', "Rechercher l'affichage"]]),
+   G('Fonctions à tester', 'flask', 'purple', [['Système', 'Nouveautés à tester']])],
+  [G('À propos et aide', 'info', 'gray', [['Système', 'À propos'], ['Système', 'Nouveautés'], ['Système', 'Aide et visites guidées']])]
  ];
+ // Titres des parties dans une ligne qui regroupe plusieurs pages (sinon le nom de la page).
+ const PART = { 'Véhicule|Alertes': 'Alertes du véhicule', 'Entretien|Rappels': "Rappels d'entretien", 'Météo|Actualisation': 'Actualisation', "GPS et navigation|Panneaux d'autoroute": 'Panneaux par-dessus l’écran', "GPS et navigation|Panneaux dans l'image": 'Panneaux dans le décor', "Système|Rechercher l'affichage": 'Rechercher l’affichage' };
+ // Doublons et lignes sans réglage retirés : [rubrique|page, début du titre de la ligne]
+ const HIDE = [['Véhicule|Alertes', /^Alerte vitesse au-delà/], ['Accueil et affichage|Barre du haut', /^Changer de profil/]];
  const PROFILE = ['Système', 'Profils'];
  const norm = s => String(s).replace(/[’‘]/g, "'").trim();
  const find = (cat, sub) => { const ci = SETCATS.findIndex(c => norm(c[0]) === norm(cat)); if (ci < 0) return null; const si = SETCATS[ci][1].findIndex(s => norm(s[0]) === norm(sub)); return si < 0 ? null : [ci, si]; };
- // Groupes réels : seulement les pages qui existent, puis toutes celles qui n'ont pas de place prévue.
+ // Lignes réelles : seulement les pages qui existent ; toute page sans place prévue garde sa propre ligne à la fin.
  function groups() {
   const used = new Set(), out = [];
   const pr = find(...PROFILE); if (pr) used.add(pr.join(':'));
   ORDER.forEach(g => {
-   const rows = g.map(([cat, sub, ic, col, label]) => { const k = find(cat, sub); if (!k || used.has(k.join(':'))) return null; used.add(k.join(':')); return { ci: k[0], si: k[1], ic, col: C[col] || col, label: label || SETCATS[k[0]][1][k[1]][0] }; }).filter(Boolean);
+   const rows = g.map(r => { const ks = r.pages.map(([c, s]) => find(c, s)).filter(k => k && !used.has(k.join(':'))); if (!ks.length) return null; ks.forEach(k => used.add(k.join(':'))); return { label: r.label, ic: r.ic, col: C[r.col] || r.col, keys: ks, ci: ks[0][0], si: ks[0][1] }; }).filter(Boolean);
    if (rows.length) out.push(rows);
   });
   const rest = [];
-  SETCATS.forEach(([cn, subs], ci) => subs.forEach(([sn], si) => { if (!used.has(ci + ':' + si)) rest.push({ ci, si, ic: 'dot', col: C.gray, label: subs.length > 1 ? sn : cn }); }));
+  SETCATS.forEach(([cn, subs], ci) => subs.forEach(([sn], si) => { if (!used.has(ci + ':' + si)) rest.push({ label: subs.length > 1 ? sn : cn, ic: 'dot', col: C.gray, keys: [[ci, si]], ci, si }); }));
   if (rest.length) out.push(rest);
   return { profile: pr, groups: out };
+ }
+ const has = (r, ci, si) => r.keys.some(k => k[0] === ci && k[1] === si);
+ const current = Gs => { for (const g of Gs.groups) for (const r of g) if (has(r, setCat, setSub)) return r; return null; };
+ const partBody = (p, ci, si) => {
+  const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0];
+  let html = ''; try { html = SETCATS[ci][1][si][1](p); } catch (e) { html = `<div style="color:#FF6B6B">Erreur : ${esc(e.message)}</div>`; }
+  const hide = HIDE.filter(h => norm(h[0]) === norm(key)); if (!hide.length) return html;
+  const tp = document.createElement('template'); tp.innerHTML = html;
+  tp.content.querySelectorAll('[data-setting-row]').forEach(r => { const t = (r.firstElementChild ? r.firstElementChild.textContent : r.textContent).trim(); if (hide.some(h => h[1].test(t))) r.remove(); });
+  return tp.innerHTML;
+ };
+ function body(p, r) {
+  if (!r) return partBody(p, setCat, setSub);
+  if (r.keys.length === 1) return partBody(p, r.keys[0][0], r.keys[0][1]);
+  return r.keys.map(([ci, si]) => { const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0]; const title = PART[Object.keys(PART).find(k => norm(k) === norm(key))] || SETCATS[ci][1][si][0];
+   return `<div data-part797="${ci}:${si}" style="margin:6px 0 22px"><div style="font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut797);margin:4px 2px 6px">${esc(title)}</div>${partBody(p, ci, si)}</div>`; }).join('');
  }
  const icon = (k, col, size) => `<span style="flex:none;width:${size}px;height:${size}px;border-radius:${Math.round(size * .26)}px;background:${col};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="${Math.round(size * .62)}" height="${Math.round(size * .62)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[k] || I.dot}</svg></span>`;
  const isSel = (ci, si) => ci === setCat && si === setSub;
  function row(p, r) {
-  const sel = isSel(r.ci, r.si);
+  const sel = has(r, setCat, setSub);
   return `<button data-act="scat:${r.ci}:${r.si}" data-ipad796="${r.ci}:${r.si}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:15px;font-weight:500;${sel ? `background:${p.acc};color:${p.onAcc}` : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span><span style="opacity:.45;font-size:20px;line-height:1">›</span></button>`;
  }
  const sep = p => `<div style="height:1px;margin-left:54px;background:${p.mut};opacity:.22"></div>`;
@@ -97,33 +134,34 @@
   html += G.groups.map(g => `<div style="background:${p.card2};border-radius:14px;overflow:hidden;margin-bottom:18px;flex:none">${g.map(r => row(p, r)).join(sep(p))}</div>`).join('');
   return html;
  }
- function label(G) {
-  if (G.profile && isSel(...G.profile)) return 'Profils';
-  for (const g of G.groups) for (const r of g) if (isSel(r.ci, r.si)) return r.label;
-  return safe(() => SETCATS[setCat][1][setSub][0], '');
- }
  const pageSettings0 = window.pageSettings;
  window.pageSettings = function (p) {
   if (window.Settings720 && Settings720.active()) return pageSettings0(p);
-  setCat = Math.min(setCat, SETCATS.length - 1); setSub = Math.min(setSub, SETCATS[setCat][1].length - 1);
-  const G = groups();
-  let body = ''; try { body = SETCATS[setCat][1][setSub][1](p); } catch (e) { body = `<div style="color:#FF6B6B">Erreur : ${esc(e.message)}</div>`; }
+  // 7.97 : une rubrique introuvable (setCat = -1) figeait tout l'écran ; on revient à la première page.
+  if (!(setCat >= 0 && setCat < SETCATS.length)) { setCat = 0; setSub = 0; }
+  if (!(setSub >= 0 && setSub < SETCATS[setCat][1].length)) setSub = 0;
+  const G = groups(), cur = current(G), title = G.profile && isSel(...G.profile) ? 'Profils' : cur ? cur.label : safe(() => SETCATS[setCat][1][setSub][0], '');
+  const html = `<div style="--mut797:${p.mut}">${body(p, cur)}</div>`;
   return pageFrame(p, `${window.Settings720 ? Settings720.toolbar(p) : ''}<div style="display:grid;grid-template-columns:min(340px,34%) minmax(0,1fr);gap:12px;flex:1;min-height:0">
     <div class="scroll" data-settings-scroll="side" style="${card(p, 'padding:12px 10px;display:flex;flex-direction:column')}">${side(p, G)}</div>
-    <div style="${card(p, 'padding:14px 18px;display:flex;flex-direction:column;min-height:0')}"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px"><span></span><div style="font-size:19px;font-weight:700;text-align:center">${esc(label(G))}</div><div style="justify-self:end">${chipBtn(p, 'tab:home', 'Fermer')}</div></div><div class="scroll" data-settings-scroll="body" style="flex:1;min-height:0;padding-right:6px">${body}</div></div></div>`);
+    <div style="${card(p, 'padding:14px 18px;display:flex;flex-direction:column;min-height:0')}"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px"><span></span><div style="font-size:19px;font-weight:700;text-align:center">${esc(title)}</div><div style="justify-self:end">${chipBtn(p, 'tab:home', 'Fermer')}</div></div><div class="scroll" data-settings-scroll="body" style="flex:1;min-height:0;padding-right:6px">${html}</div></div></div>`);
  };
  // La ligne choisie reste visible dans la colonne de gauche.
  let shown = '';
  const reveal = () => safe(() => {
-  const b = document.querySelector(`#screen [data-ipad796="${setCat}:${setSub}"]`), s = b && b.closest('[data-settings-scroll="side"]'); if (!b || !s) return;
+  const G = groups(), r = current(G), b = r && document.querySelector(`#screen [data-ipad796="${r.ci}:${r.si}"]`), s = b && b.closest('[data-settings-scroll="side"]'); if (!b || !s) return;
   const t = b.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop;
   if (t < s.scrollTop || t + b.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, t - 80);
  });
  const r0 = window.render;
  window.render = function () {
   const o = r0.apply(this, arguments);
+  if (typeof tab !== 'undefined' && tab === 'settings') safe(() => {   // bouton d'aide : nom de la ligne, pas de la page du dessous
+   const r = current(groups()); if (!r || r.keys.length < 2) return;
+   document.querySelectorAll('#screen [data-settings-scroll="body"] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim()) && b.childElementCount === 0) b.textContent = 'ⓘ ' + r.label + ' : explications'; });
+  });
   if (typeof tab !== 'undefined' && tab === 'settings') { const k = setCat + ':' + setSub; if (k !== shown) { shown = k; reveal(); setTimeout(reveal, 0); setTimeout(reveal, 120); } } else shown = '';
   return o;
  };
- window.Settings796 = { groups, ORDER };
+ window.Settings796 = { groups, current, ORDER, HIDE };
 })();
