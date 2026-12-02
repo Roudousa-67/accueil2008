@@ -23,16 +23,6 @@ extra.push('lim795.js','speed795.js','settings796.js');
  assert(!run("!!document.querySelector('#screen .v3d793')"),'carte retirée, recréée au prochain passage');
  run("View3D793.attach()");
  assert(run("!!document.querySelector('#screen [data-roadbox] .v3d793')"),'carte recréée');
- // Réglages façon iPad
- run("openSet('GPS et navigation','Alerte de vitesse');tab='settings';render();");
- const tx=run("document.getElementById('screen').textContent");
- assert(tx.includes('Réglages')&&tx.includes('Profils et conducteurs'),'titre et profil en haut');
- assert.equal(run("document.querySelectorAll('#screen [data-ipad796]').length"),run("SETCATS.reduce((a,c)=>a+c[1].length,0)"),'chaque page a sa ligne, une seule fois');
- const sel=run("(()=>{const c=SETCATS.findIndex(x=>x[0]==='GPS et navigation');const s=SETCATS[c][1].findIndex(x=>x[0]==='Alerte de vitesse');return c+':'+s;})()");
- assert(run(`document.querySelector('#screen [data-ipad796="${sel}"]').getAttribute('style').includes('background')`),'ligne choisie surlignée');
- assert(run("document.querySelectorAll('#screen [data-ipad796] svg').length")>=40,'icône de couleur sur chaque ligne');
- run(`act('scat:${sel.split(':')[0]}:0');`);
- assert(run("document.getElementById('screen').textContent").includes('Réglages'),'navigation par les lignes');
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  console.log('Tests 7.96 réussis.');
 })().catch(e=>{console.error(e);process.exit(1);});

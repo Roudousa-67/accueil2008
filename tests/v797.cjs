@@ -1,0 +1,39 @@
+'use strict';
+// 7.97 : réglages regroupés (moins de lignes, doublons retirés) ; fenêtre de mise à jour qui ne bloque plus l'écran.
+const assert=require('node:assert/strict');
+const {make}=require('./regression.cjs');
+const extra=eval(require('fs').readFileSync(__dirname+'/v761.cjs','utf8').match(/const extra=(\[.*?\]);/)[1]);
+extra.splice(extra.indexOf('games761.js')+1,0,'settings764.js','settings765.js','decor766.js','view3d793.js');
+extra.push('lim795.js','speed795.js','settings796.js','maj797.js');
+(async()=>{
+ const t=make({canvas:true,extraScripts:extra}),{run}=t;
+ assert.equal(t.errors.length,0,t.errors.join('\n'));
+ run("store.set('onboard760',1);");
+ // Réglages
+ run("openSet('GPS et navigation','Alerte de vitesse');tab='settings';render();");
+ const pages=run("SETCATS.reduce((a,c)=>a+c[1].length,0)"),rows=run("document.querySelectorAll('#screen [data-ipad796]').length");
+ assert(rows<pages,'moins de lignes que de pages ('+rows+' / '+pages+')');
+ assert.equal(run("Settings796.groups().groups.flat().reduce((a,r)=>a+r.keys.length,0)+(Settings796.groups().profile?1:0)"),pages,'chaque page reste accessible');
+ assert(run("document.getElementById('screen').textContent").includes('Profils et conducteurs'),'profil en haut');
+ const tx=k=>{run(k);return run("document.querySelector('[data-settings-scroll=\"body\"]').textContent");};
+ const veh=tx("openSet('Véhicule','Alertes');render();");
+ assert(!/Alerte vitesse au-delà/.test(veh),'doublon de la marge de vitesse retiré');
+ assert(/Alertes portes, coffre, ceinture/.test(veh),'le reste de la page est gardé');
+ assert(run("[...document.querySelectorAll('#screen [data-ipad796]')].some(b=>b.textContent.includes('Ma voiture')&&b.getAttribute('style').includes('background'))"),'la page du dessous allume sa ligne');
+ assert(run("document.querySelectorAll('#screen [data-part797]').length")>=2,'pages regroupées l’une sous l’autre');
+ assert(!/Changer de profil/.test(tx("openSet('Accueil et affichage','Barre du haut');render();")),'ligne sans réglage retirée');
+ run("setCat=-1;setSub=3;render();");assert(run("document.getElementById('screen').textContent").includes('Réglages'),'rubrique introuvable : pas de blocage');
+ // Fenêtre de mise à jour
+ run(`window.AppFiles721={status:()=>'{"phase":"idle"}',download:()=>'{"phase":"downloading","percent":0}'};Files721.state={phase:'idle'};tab='settings';openSet('Système','Profils');
+  Update720.pending={version:'9.99',notes:'x',apk:'https://github.com/Roudousa-67/accueil2008/releases/download/v9.99/A.apk',sha256:'a'.repeat(64)};render();`);
+ assert(run("!!document.querySelector('[data-update720] [aria-label=\"Fermer\"]')"),'bouton ✕');
+ assert.equal(run("document.querySelector('[data-update720]').dataset.act"),'update720:later','toucher le fond ferme');
+ run("act('update720:download')");
+ assert(!run("!!document.querySelector('[data-update720]')"),'fenêtre fermée après Télécharger');
+ assert(run("document.querySelector('[data-settings-scroll=\"body\"]').textContent").includes('Téléchargement suivi'),'page du téléchargement ouverte');
+ run("Files721.state={phase:'downloading',percent:47};Update720.show();");
+ assert(!run("!!document.querySelector('[data-update720]')"),'pas de fenêtre pendant un téléchargement en cours');
+ run("act('update720:later');render();");
+ assert.equal(t.errors.length,0,t.errors.join('\n'));
+ console.log('Tests 7.97 réussis.');
+})().catch(e=>{console.error(e);process.exit(1);});
