@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.94';
+const APP_VERSION = '7.95';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.95','Décembre 2026',['Panneau de limitation seulement quand tu dépasses : compteur blanc tant que tu respectes la limite ; au-dessus, il passe en rouge et clignote et le panneau de la limitation apparaît (réglable dans GPS et navigation › Alerte de vitesse)']],
  ['7.94','Décembre 2026',['Widget route : nouveau choix « Mapbox 3D » (Widgets › Vue voiture et route › Vue du widget) : vrais volumes, monuments en 3D, éclairage selon l’heure réelle (jour, aube, soir, nuit) et bouchons en direct sur les routes ; clé déjà intégrée','Si Mapbox ne charge pas : 3D OpenStreetMap à la place, puis la vue habituelle']],
  ['7.93','Décembre 2026',['Widget route : « Vue 3D réelle » en option (Widgets › Vue voiture et route › Vue du widget) : la carte OpenStreetMap avec les vrais immeubles en 3D, caméra derrière la voiture ; retour tout seul à la vue habituelle si la carte ne charge pas']],
  ['7.92','Décembre 2026',['Carte du réseau routier en perspective : carrefours, ruelles et largeurs adaptées, voiture sur la voie suivie','Quartier meublé autour des rues, caméra relevée et réorientation progressive, passages piétons et passages à niveau cartographiés','Quatre saisons, arbres fleuris, pluie selon son intensité, reflets, neige sur toits et bordures']],
