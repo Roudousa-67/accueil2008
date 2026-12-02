@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '7.97';
+const APP_VERSION = '7.98';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['7.98','Décembre 2026',['Réglages façon iPad : plein écran, « Retour » et « Accueil » en haut, recherche à gauche, 9 rubriques (Mon accueil, Style, Jour et nuit, Ma voiture, Conduite et sécurité, GPS et navigation, Trajets et carburant, Météo, Système)','À droite : grand titre, parties en majuscules et réglages rangés dans des cartes arrondies']],
  ['7.97','Décembre 2026',['Réglages regroupés : 25 lignes au lieu de 47, les pages qui vont ensemble sur la même ligne (Ma voiture, Écran, heure et luminosité, Musique, Panneaux, Météo…), doublons retirés','Fenêtre « Mise à jour disponible » : bouton ✕, se ferme en touchant le fond, et ne bloque plus l’écran après « Télécharger »']],
  ['7.96','Décembre 2026',['Réglages rangés comme sur l’iPad : ton profil en haut, puis des groupes de lignes avec une icône de couleur, la page choisie à droite','Widget route en Mapbox 3D ou 3D OpenStreetMap : il ne clignote plus (bleu, blanc puis carte en boucle). Si la carte s’arrête quand même, le décor dessiné revient au lieu d’un cadre vide']],
  ['7.95','Décembre 2026',['Panneau de limitation seulement quand tu dépasses : compteur blanc tant que tu respectes la limite ; au-dessus, il passe en rouge et clignote et le panneau de la limitation apparaît','Limitations sans internet : l’autoradio garde en mémoire chaque limite connue sur ta route, et précharge toutes les limitations d’Alsace (une zone toutes les 8 s quand il y a du réseau)','Alerte de vitesse : les options inutiles sont retirées']],

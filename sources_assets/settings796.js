@@ -1,4 +1,6 @@
-/* 7.96 : Réglages rangés comme sur l'iPad. 7.97 : pages qui vont ensemble regroupées (25 lignes au lieu de 47), doublons retirés.
+/* 7.96 : Réglages rangés comme sur l'iPad. 7.97 : pages qui vont ensemble regroupées, doublons retirés.
+   7.98 : façon Cockpit / iPad : plein écran, Retour et Accueil en haut, recherche à gauche, 9 rubriques ; à droite un
+   grand titre, des parties en majuscules et les réglages dans des cartes arrondies.
    Colonne de gauche : ton profil en haut, puis des groupes de lignes, chacune avec son icône de couleur, sans
    sous-menus. À droite : la page choisie, titre centré. Les pages elles-mêmes ne changent pas : SETCATS reste
    tel quel (openSet('GPS et navigation', 'Alerte de vitesse') marche toujours), seul le rangement est nouveau.
@@ -56,40 +58,28 @@
  // 7.97 : moins de lignes. Une ligne = une ou plusieurs pages qui vont ensemble, affichées l'une sous l'autre.
  // [nom affiché, icône, couleur, [[rubrique, page], …]]
  const G = (label, ic, col, pages) => ({ label, ic, col, pages });
+ // 7.98 : 9 rubriques (comme l'iPad et Cockpit). Chaque rubrique montre ses pages l'une sous l'autre, avec un titre de partie.
  const ORDER = [
-  [G('Ma voiture', 'car', 'blue', [['Véhicule', 'Apprendre ma voiture'], ['Véhicule', 'Données CAN'], ['Véhicule', 'Alertes'], ['Véhicule', 'Tension batterie']]),
-   G("Applis de l'autoradio", 'grid', 'indigo', [['Véhicule', "Applis de l'autoradio"]]),
-   G('Transfert depuis le téléphone', 'phone', 'green', [['Carburant et tickets', 'Transfert depuis le téléphone']])],
-  [G('Alerte de vitesse', 'gauge', 'red', [['GPS et navigation', 'Alerte de vitesse']]),
-   G('Zones de danger et alertes', 'warn', 'orange', [['GPS et navigation', 'Zones de danger'], ['GPS et navigation', 'Alertes de la route']]),
-   G('Assistant vocal', 'mic', 'pink', [['GPS et navigation', 'Assistant vocal']])],
-  [G('Apparence', 'image', 'teal', [['Accueil et affichage', 'Apparence']]),
-   G('Écran, heure et luminosité', 'sun', 'blue', [['Accueil et affichage', 'Nuit, luminosité, pause'], ['Accueil et affichage', 'Heure et date'], ['Accueil et affichage', 'Barre du haut']]),
-   G("Écran d'accueil", 'layout', 'indigo', [['Accueil et affichage', "Disposition de l'accueil"], ['Accueil et affichage', 'Barre de raccourcis'], ['Accueil et affichage', 'Toutes les applications']]),
-   G('Widget route', 'car', 'blue', [['Widgets', 'Vue voiture et route']]),
-   G('Musique', 'music', 'pink', [['Widgets', 'Multimédia'], ['Widgets', 'Pochette et mode concert']])],
-  [G('GPS et Waze', 'nav', 'green', [['GPS et navigation', 'Cadre GPS et alignement'], ['GPS et navigation', "Cacher Waze hors de l'accueil"], ['GPS et navigation', 'Vue conducteur'], ['GPS et navigation', 'Adresses']]),
-   G('Panneaux', 'sign', 'blue', [['GPS et navigation', "Panneaux d'autoroute"], ['GPS et navigation', "Panneaux dans l'image"]]),
-   G('Bouchons en direct', 'traffic', 'orange', [['GPS et navigation', 'Bouchons en direct']])],
-  [G('Carburant et stations', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations']]),
-   G('Trajets et péages', 'route', 'blue', [['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)']]),
-   G('Entretien', 'wrench', 'gray', [['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage']]),
-   G('Météo', 'cloud', 'teal', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
-  [G('Autorisations', 'shield', 'blue', [['Système', 'Autorisations']]),
-   G('Sauvegarde et stockage', 'backup', 'teal', [['Système', 'Sauvegarde'], ['Système', 'Stockage et nettoyage']]),
-   G('Mises à jour', 'download', 'gray', [['Système', 'Mises à jour']]),
-   G('Diagnostic', 'doc', 'gray', [['Système', 'Rapport de diagnostic'], ['Système', "Rechercher l'affichage"]]),
-   G('Fonctions à tester', 'flask', 'purple', [['Système', 'Nouveautés à tester']])],
-  [G('À propos et aide', 'info', 'gray', [['Système', 'À propos'], ['Système', 'Nouveautés'], ['Système', 'Aide et visites guidées']])]
+  [G('Mon accueil', 'layout', 'blue', [['Accueil et affichage', "Disposition de l'accueil"], ['Accueil et affichage', 'Barre de raccourcis'], ['Widgets', 'Vue voiture et route'], ['Widgets', 'Multimédia'], ['Widgets', 'Pochette et mode concert'], ['Accueil et affichage', 'Toutes les applications']]),
+   G('Style', 'image', 'pink', [['Accueil et affichage', 'Apparence'], ['Accueil et affichage', 'Heure et date'], ['Accueil et affichage', 'Barre du haut']]),
+   G('Jour et nuit', 'moon', 'indigo', [['Accueil et affichage', 'Nuit, luminosité, pause']])],
+  [G('Ma voiture', 'car', 'teal', [['Véhicule', 'Apprendre ma voiture'], ['Véhicule', 'Données CAN'], ['Véhicule', 'Alertes'], ['Véhicule', 'Tension batterie'], ['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage'], ['Véhicule', "Applis de l'autoradio"]]),
+   G('Conduite et sécurité', 'shield', 'red', [['GPS et navigation', 'Alerte de vitesse'], ['GPS et navigation', 'Zones de danger'], ['GPS et navigation', 'Alertes de la route'], ['GPS et navigation', 'Assistant vocal']]),
+   G('GPS et navigation', 'nav', 'green', [['GPS et navigation', 'Cadre GPS et alignement'], ['GPS et navigation', "Cacher Waze hors de l'accueil"], ['GPS et navigation', 'Vue conducteur'], ['GPS et navigation', 'Adresses'], ['GPS et navigation', "Panneaux d'autoroute"], ['GPS et navigation', "Panneaux dans l'image"], ['GPS et navigation', 'Bouchons en direct']]),
+   G('Trajets et carburant', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations'], ['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)'], ['Carburant et tickets', 'Transfert depuis le téléphone']]),
+   G('Météo', 'cloud', 'blue', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
+  [G('Système', 'gear', 'gray', [['Système', 'Mises à jour'], ['Système', 'Sauvegarde'], ['Système', 'Stockage et nettoyage'], ['Système', 'Autorisations'], ['Système', 'Rapport de diagnostic'], ['Système', "Rechercher l'affichage"], ['Système', 'Nouveautés à tester'], ['Système', 'Aide et visites guidées'], ['Système', 'À propos'], ['Système', 'Nouveautés']])]
  ];
- // Titres des parties dans une ligne qui regroupe plusieurs pages (sinon le nom de la page).
- const PART = { 'Véhicule|Alertes': 'Alertes du véhicule', 'Entretien|Rappels': "Rappels d'entretien", 'Météo|Actualisation': 'Actualisation', "GPS et navigation|Panneaux d'autoroute": 'Panneaux par-dessus l’écran', "GPS et navigation|Panneaux dans l'image": 'Panneaux dans le décor', "Système|Rechercher l'affichage": 'Rechercher l’affichage' };
+ I.moon = '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>';
+ I.gear = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>';
+ // Titres des parties (sinon le nom de la page).
+ const PART = { 'Véhicule|Alertes': 'Alertes du véhicule', 'Entretien|Rappels': "Rappels d'entretien", 'Entretien|Le point au démarrage': 'Le point au démarrage', 'Météo|Actualisation': 'Actualisation', "GPS et navigation|Panneaux d'autoroute": 'Panneaux par-dessus l’écran', "GPS et navigation|Panneaux dans l'image": 'Panneaux dans le décor', "Système|Rechercher l'affichage": 'Rechercher l’affichage', 'Widgets|Vue voiture et route': 'Widget route', 'Widgets|Multimédia': 'Widget musique', 'Accueil et affichage|Nuit, luminosité, pause': 'Nuit, luminosité et pause', 'Système|Nouveautés à tester': 'Fonctions à tester' };
  // Doublons et lignes sans réglage retirés : [rubrique|page, début du titre de la ligne]
  const HIDE = [['Véhicule|Alertes', /^Alerte vitesse au-delà/], ['Accueil et affichage|Barre du haut', /^Changer de profil/]];
  const PROFILE = ['Système', 'Profils'];
  const norm = s => String(s).replace(/[’‘]/g, "'").trim();
  const find = (cat, sub) => { const ci = SETCATS.findIndex(c => norm(c[0]) === norm(cat)); if (ci < 0) return null; const si = SETCATS[ci][1].findIndex(s => norm(s[0]) === norm(sub)); return si < 0 ? null : [ci, si]; };
- // Lignes réelles : seulement les pages qui existent ; toute page sans place prévue garde sa propre ligne à la fin.
+ // Rubriques réelles : seulement les pages qui existent ; une page sans place prévue garde sa propre ligne à la fin.
  function groups() {
   const used = new Set(), out = [];
   const pr = find(...PROFILE); if (pr) used.add(pr.join(':'));
@@ -104,6 +94,7 @@
  }
  const has = (r, ci, si) => r.keys.some(k => k[0] === ci && k[1] === si);
  const current = Gs => { for (const g of Gs.groups) for (const r of g) if (has(r, setCat, setSub)) return r; return null; };
+ const partTitle = (ci, si) => { const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0]; return PART[Object.keys(PART).find(k => norm(k) === norm(key))] || SETCATS[ci][1][si][0]; };
  const partBody = (p, ci, si) => {
   const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0];
   let html = ''; try { html = SETCATS[ci][1][si][1](p); } catch (e) { html = `<div style="color:#FF6B6B">Erreur : ${esc(e.message)}</div>`; }
@@ -112,55 +103,87 @@
   tp.content.querySelectorAll('[data-setting-row]').forEach(r => { const t = (r.firstElementChild ? r.firstElementChild.textContent : r.textContent).trim(); if (hide.some(h => h[1].test(t))) r.remove(); });
   return tp.innerHTML;
  };
+ const head = (p, t) => `<div style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:${p.mut};margin:0 16px 8px">${esc(t)}</div>`;
  function body(p, r) {
   if (!r) return partBody(p, setCat, setSub);
-  if (r.keys.length === 1) return partBody(p, r.keys[0][0], r.keys[0][1]);
-  return r.keys.map(([ci, si]) => { const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0]; const title = PART[Object.keys(PART).find(k => norm(k) === norm(key))] || SETCATS[ci][1][si][0];
-   return `<div data-part797="${ci}:${si}" style="margin:6px 0 22px"><div style="font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut797);margin:4px 2px 6px">${esc(title)}</div>${partBody(p, ci, si)}</div>`; }).join('');
+  if (r.keys.length === 1) return `<div data-part797="${r.ci}:${r.si}">${partBody(p, r.ci, r.si)}</div>`;
+  return r.keys.map(([ci, si]) => `<div data-part797="${ci}:${si}" style="margin:0 0 30px">${head(p, partTitle(ci, si))}${partBody(p, ci, si)}</div>`).join('');
  }
  const icon = (k, col, size) => `<span style="flex:none;width:${size}px;height:${size}px;border-radius:${Math.round(size * .26)}px;background:${col};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="${Math.round(size * .62)}" height="${Math.round(size * .62)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[k] || I.dot}</svg></span>`;
  const isSel = (ci, si) => ci === setCat && si === setSub;
  function row(p, r) {
-  const sel = has(r, setCat, setSub);
-  return `<button data-act="scat:${r.ci}:${r.si}" data-ipad796="${r.ci}:${r.si}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:15px;font-weight:500;${sel ? `background:${p.acc};color:${p.onAcc}` : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span><span style="opacity:.45;font-size:20px;line-height:1">›</span></button>`;
+  const sel = !searchOn() && has(r, setCat, setSub);
+  return `<button data-act="scat:${r.ci}:${r.si}" data-ipad796="${r.ci}:${r.si}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:16px;font-weight:500;${sel ? `background:${p.acc};color:${p.onAcc}` : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span>${sel ? '' : '<span style="opacity:.35;font-size:20px;line-height:1">›</span>'}</button>`;
  }
- const sep = p => `<div style="height:1px;margin-left:54px;background:${p.mut};opacity:.22"></div>`;
+ const sep = p => `<div style="height:1px;margin-left:54px;background:${p.mut};opacity:.2"></div>`;
+ let prevTab = 'home';
+ const searchOn = () => !!(window.Settings720 && safe(() => Settings720.active(), false));
  function side(p, G) {
-  let html = `<div style="font-size:26px;font-weight:700;padding:4px 6px 12px">Réglages</div>`;
+  const link = `color:${p.acc};font-size:17px;font-weight:600;display:flex;align-items:center;gap:6px`;
+  let html = `<div style="display:flex;align-items:center;gap:22px;padding:2px 6px 10px"><button data-act="tab:${prevTab}" style="${link}"><span style="font-size:24px;line-height:1">‹</span>Retour</button><button data-act="tab:home" style="${link}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button><span data-k="clk2" style="margin-left:auto;font-size:15px;color:${p.mut}"></span></div>`;
+  html += `<div style="font-size:32px;font-weight:700;padding:0 6px 10px">Réglages</div>`;
+  html += `<input id="settingsSearch720" type="search" aria-label="Rechercher un réglage" maxlength="160" autocomplete="off" placeholder="Rechercher" value="${esc(safe(() => Settings720.query, ''))}" style="flex:none;height:40px;border-radius:12px;border:0;padding:0 14px;margin:0 0 14px;font-size:16px;background:${p.card2};color:${p.txt}">`;
   if (G.profile) {
    const [ci, si] = G.profile, sel = isSel(ci, si), name = safe(() => profiles()[profIdx()], '') || 'Profil';
-   html += `<button data-act="scat:${ci}:${si}" data-ipad796="${ci}:${si}" style="display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:14px;margin-bottom:18px;text-align:left;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc : p.txt}"><span style="flex:none;width:52px;height:52px;border-radius:50%;background:${sel ? p.onAcc : p.acc};color:${sel ? p.acc : p.onAcc};display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700">${esc(String(name).charAt(0).toUpperCase())}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:13px;opacity:.7">Profils et conducteurs</span></span><span style="opacity:.45;font-size:20px">›</span></button>`;
+   html += `<button data-act="scat:${ci}:${si}" data-ipad796="${ci}:${si}" style="flex:none;display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:14px;margin-bottom:18px;text-align:left;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc : p.txt}"><span style="flex:none;width:56px;height:56px;border-radius:50%;background:${sel ? p.onAcc : p.acc};color:${sel ? p.acc : p.onAcc};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">${esc(String(name).charAt(0).toUpperCase())}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:13px;opacity:.7">Profils et conducteurs</span></span><span style="opacity:.35;font-size:20px">›</span></button>`;
   }
-  html += G.groups.map(g => `<div style="background:${p.card2};border-radius:14px;overflow:hidden;margin-bottom:18px;flex:none">${g.map(r => row(p, r)).join(sep(p))}</div>`).join('');
+  html += G.groups.map(g => `<div style="flex:none;background:${p.card2};border-radius:14px;overflow:hidden;margin-bottom:18px">${g.map(r => row(p, r)).join(sep(p))}</div>`).join('');
   return html;
+ }
+ // Lignes de réglage regroupées dans des cartes arrondies, séparées par un trait fin (comme l'iPad).
+ function cards(p) {
+  const bodyEl = document.querySelector('#screen [data-settings-scroll="body"]'); if (!bodyEl) return;
+  const parents = new Set(); bodyEl.querySelectorAll('[data-setting-row]').forEach(r => parents.add(r.parentElement));
+  parents.forEach(par => {
+   let run = [];
+   const flush = () => {
+    if (!run.length) return;
+    const box = document.createElement('div'); box.setAttribute('data-card798', '');
+    box.style.cssText = `display:block;width:100%;box-sizing:border-box;background:${p.card2};border-radius:14px;padding:0 16px;margin:0 0 14px`;
+    if (run[0].parentElement.style.maxWidth) run[0].parentElement.style.maxWidth = 'none';   // toutes les cartes de la même largeur
+    run[0].parentElement.insertBefore(box, run[0]);
+    run.forEach((r, i) => { r.style.borderBottom = i < run.length - 1 ? `1px solid ${p.light ? '#0000001a' : '#ffffff1a'}` : '0'; r.style.padding = '12px 0'; box.appendChild(r); });
+    run = [];
+   };
+   [...par.children].forEach(ch => { if (ch.hasAttribute('data-setting-row')) run.push(ch); else flush(); });
+   flush();
+  });
  }
  const pageSettings0 = window.pageSettings;
  window.pageSettings = function (p) {
-  if (window.Settings720 && Settings720.active()) return pageSettings0(p);
   // 7.97 : une rubrique introuvable (setCat = -1) figeait tout l'écran ; on revient à la première page.
   if (!(setCat >= 0 && setCat < SETCATS.length)) { setCat = 0; setSub = 0; }
   if (!(setSub >= 0 && setSub < SETCATS[setCat][1].length)) setSub = 0;
-  const G = groups(), cur = current(G), title = G.profile && isSel(...G.profile) ? 'Profils' : cur ? cur.label : safe(() => SETCATS[setCat][1][setSub][0], '');
-  const html = `<div style="--mut797:${p.mut}">${body(p, cur)}</div>`;
-  return pageFrame(p, `${window.Settings720 ? Settings720.toolbar(p) : ''}<div style="display:grid;grid-template-columns:min(340px,34%) minmax(0,1fr);gap:12px;flex:1;min-height:0">
-    <div class="scroll" data-settings-scroll="side" style="${card(p, 'padding:12px 10px;display:flex;flex-direction:column')}">${side(p, G)}</div>
-    <div style="${card(p, 'padding:14px 18px;display:flex;flex-direction:column;min-height:0')}"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px"><span></span><div style="font-size:19px;font-weight:700;text-align:center">${esc(title)}</div><div style="justify-self:end">${chipBtn(p, 'tab:home', 'Fermer')}</div></div><div class="scroll" data-settings-scroll="body" style="flex:1;min-height:0;padding-right:6px">${html}</div></div></div>`);
+  const G = groups(), cur = current(G), searching = !!(window.Settings720 && Settings720.active());
+  const title = searching ? 'Recherche' : G.profile && isSel(...G.profile) ? 'Profils' : cur ? cur.label : safe(() => SETCATS[setCat][1][setSub][0], '');
+  const right = searching ? `<div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:0 28px 20px">${Settings720.results(p)}</div>` : `<div class="scroll" data-settings-scroll="body" style="flex:1;min-height:0;padding:0 28px 30px 28px">${body(p, cur)}</div>`;
+  return `<div data-ipad798 style="position:absolute;inset:0;display:grid;grid-template-columns:min(380px,32%) minmax(0,1fr);background:${p.bgCss || '#000'};color:${p.txt}">
+    <div class="scroll" data-settings-scroll="side" style="display:flex;flex-direction:column;padding:16px 16px 20px;background:${hex7(p.card)};border-right:1px solid ${p.light ? '#0000001a' : '#ffffff14'}">${side(p, G)}</div>
+    <div style="display:flex;flex-direction:column;min-height:0;background:rgba(0,0,0,${p.light ? '.04' : '.3'})"><div style="flex:none;font-size:34px;font-weight:700;padding:22px 28px 14px">${esc(title)}</div>${right}</div></div>`;
  };
- // La ligne choisie reste visible dans la colonne de gauche.
+ // La rubrique choisie reste visible à gauche ; une page ouverte par un lien ou la recherche est montrée à droite.
  let shown = '';
  const reveal = () => safe(() => {
-  const G = groups(), r = current(G), b = r && document.querySelector(`#screen [data-ipad796="${r.ci}:${r.si}"]`), s = b && b.closest('[data-settings-scroll="side"]'); if (!b || !s) return;
-  const t = b.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop;
-  if (t < s.scrollTop || t + b.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, t - 80);
+  const r = current(groups()), b = r && document.querySelector(`#screen [data-ipad796="${r.ci}:${r.si}"]`), s = b && b.closest('[data-settings-scroll="side"]');
+  if (b && s) { const t = b.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop; if (t < s.scrollTop || t + b.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, t - 80); }
+  const part = r && (r.ci !== setCat || r.si !== setSub) && document.querySelector(`#screen [data-part797="${setCat}:${setSub}"]`), bd = document.querySelector('#screen [data-settings-scroll="body"]');
+  if (part && bd) bd.scrollTop = Math.max(0, part.getBoundingClientRect().top - bd.getBoundingClientRect().top + bd.scrollTop - 8);
  });
+ let lastTab = '';
  const r0 = window.render;
  window.render = function () {
+  if (typeof tab !== 'undefined' && tab === 'settings' && lastTab && lastTab !== 'settings') prevTab = lastTab;
   const o = r0.apply(this, arguments);
-  if (typeof tab !== 'undefined' && tab === 'settings') safe(() => {   // bouton d'aide : nom de la ligne, pas de la page du dessous
-   const r = current(groups()); if (!r || r.keys.length < 2) return;
-   document.querySelectorAll('#screen [data-settings-scroll="body"] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim()) && b.childElementCount === 0) b.textContent = 'ⓘ ' + r.label + ' : explications'; });
-  });
-  if (typeof tab !== 'undefined' && tab === 'settings') { const k = setCat + ':' + setSub; if (k !== shown) { shown = k; reveal(); setTimeout(reveal, 0); setTimeout(reveal, 120); } } else shown = '';
+  if (typeof tab !== 'undefined') lastTab = tab;
+  if (typeof tab !== 'undefined' && tab === 'settings') {
+   safe(() => cards(curP || palette()));
+   if (searchOn()) document.querySelectorAll('#screen [data-ipad798] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim())) b.remove(); });
+   safe(() => {   // bouton d'aide : nom de la rubrique, pas de la page du dessous
+    const r = current(groups()); if (!r || r.keys.length < 2) return;
+    document.querySelectorAll('#screen [data-settings-scroll="body"] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim()) && b.childElementCount === 0) b.textContent = 'ⓘ ' + r.label + ' : explications'; });
+   });
+   const k = setCat + ':' + setSub; if (k !== shown) { shown = k; reveal(); setTimeout(reveal, 0); setTimeout(reveal, 120); }
+  } else shown = '';
   return o;
  };
  window.Settings796 = { groups, current, ORDER, HIDE };
