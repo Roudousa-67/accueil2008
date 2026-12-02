@@ -1,8 +1,8 @@
-name: Construire et publier APK 7.96
+name: Construire et publier APK 7.95
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release796.json']
+    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release795.json']
   workflow_dispatch:
 permissions:
   contents: write
@@ -66,51 +66,51 @@ jobs:
               apk.write_bytes(response.read())
           subprocess.run([sys.executable,'outils/restaurer_pont766.py',str(apk),str(root/'pont/classes3.dex')],check=True)
           PY783
-      - name: Construire et signer 7.96
+      - name: Construire et signer 7.95
         env:
           ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
           ACCUEIL_KEY_PASSWORD: ${{ secrets.ACCUEIL_KEY_PASSWORD }}
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
           set -euo pipefail
-          # 7.95 : clé publique Mapbox écrite seulement dans l’APK (jamais dans le dépôt).
-          if [ -n "${MAPBOX_TOKEN:-}" ]; then printf ‘window.MAPBOX_KEY794=%s;\n’ "$(python3 -c ‘import json,os;print(json.dumps(os.environ["MAPBOX_TOKEN"].strip()))’)" > sources_assets/mbxkey794.js; else echo ‘window.MAPBOX_KEY794="";’ > sources_assets/mbxkey794.js; echo "::warning::Secret MAPBOX_TOKEN absent : Mapbox 3D passera sur la 3D OpenStreetMap"; fi
+          # 7.95 : clé publique Mapbox écrite seulement dans l'APK (jamais dans le dépôt).
+          if [ -n "${MAPBOX_TOKEN:-}" ]; then printf 'window.MAPBOX_KEY794=%s;\n' "$(python3 -c 'import json,os;print(json.dumps(os.environ["MAPBOX_TOKEN"].strip()))')" > sources_assets/mbxkey794.js; else echo 'window.MAPBOX_KEY794="";' > sources_assets/mbxkey794.js; echo "::warning::Secret MAPBOX_TOKEN absent : Mapbox 3D passera sur la 3D OpenStreetMap"; fi
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -n "$signer"
-          python3 outils/preparer_apk728.py --version 7.96 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.96.apk"
+          python3 outils/preparer_apk728.py --version 7.95 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.95.apk"
           git checkout -- sources_assets/mbxkey794.js   # 7.95 : la clé reste seulement dans l’APK, le dépôt redevient propre pour l’annonce
       - name: Vérifier les métadonnées et publier le vrai APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Accueil2008GT_v7.96.apk"
+          apk="$RUNNER_TEMP/Accueil2008GT_v7.95.apk"
           aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)"
-          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='166' versionName='7.96'"
+          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='165' versionName='7.95'"
           "$aapt" dump permissions "$apk" | grep -F "android.permission.REQUEST_DELETE_PACKAGES"
           sha256sum "$apk"
-          if gh release view v7.96 >/dev/null 2>&1; then
+          if gh release view v7.95 >/dev/null 2>&1; then
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v7.96 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.96" --notes "Version 7.96 : réglages en split-view style iPad, adaptés à votre thème et couleurs, tous les paramètres accessibles directement."
+          gh release create v7.95 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.95" --notes "Version 7.95 : panneau de limitation seulement au-dessus de la limite, compteur rouge qui clignote, limitations sans internet (mémoire + Alsace préchargée)."
           mkdir -p "$RUNNER_TEMP/check"
-          gh release download v7.96 --pattern Accueil2008GT_v7.96.apk --dir "$RUNNER_TEMP/check"
-          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.96.apk"
+          gh release download v7.95 --pattern Accueil2008GT_v7.95.apk --dir "$RUNNER_TEMP/check"
+          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.95.apk"
       - name: Annoncer uniquement le fichier réellement téléchargeable
         run: |
           python3 - <<'PY'
           import json,hashlib,os,pathlib
-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v7.96.apk'
-          j=json.loads(pathlib.Path('distribution/release796.json').read_text())
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v7.95.apk'
+          j=json.loads(pathlib.Path('distribution/release795.json').read_text())
           j['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-          for name in ('version.json','distribution/release796.json'):
+          for name in ('version.json','distribution/release795.json'):
               pathlib.Path(name).write_text(json.dumps(j,ensure_ascii=False,indent=2)+'\n')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add version.json distribution/release796.json
-          git commit -m 'Annoncer APK 7.96 signé et téléchargé avec empreinte vérifiée'
+          git add version.json distribution/release795.json
+          git commit -m 'Annoncer APK 7.95 signé et téléchargé avec empreinte vérifiée'
           git pull --rebase origin main
           git push origin HEAD:main
       - name: Effacer la copie temporaire de la clé

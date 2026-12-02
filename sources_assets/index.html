@@ -3,10 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#007AFF">
-<meta name="description" content="Lanceur Android pour Peugeot 2008 GT - Interface split-view iPad, réglages intelligents">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23007AFF' width='192' height='192'/><text x='96' y='120' font-size='80' font-weight='bold' fill='white' text-anchor='middle' font-family='system-ui'>A</text></svg>">
 <title>Accueil 2008 GT</title>
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -136,108 +132,88 @@ img[data-icon]:not([src]){visibility:hidden}
   </div>
   <div id="toast"></div>
 </div>
-<!-- === CORE (Fondations) === -->
-<script src="core-performance.js"></script>
-<script src="core-app.js"></script>
-<script src="core-version.js"></script>
-<script src="core-utils.js"></script>
-
-<!-- === UI & AFFICHAGE === -->
-<script src="ui-home.js"></script>
-<script src="ui-display.js"></script>
-<script src="ui-appearance.js"></script>
-<script src="ui-colors.js"></script>
-<script src="ui-walls-system.js"></script>
-<script src="ui-walls-custom.js"></script>
-<script src="ui-status-bar.js"></script>
-<script src="ui-background.js"></script>
-<script src="ui-info-panel.js"></script>
-
-<!-- === VÉHICULE === -->
-<script src="vehicle-3d-model.js"></script>
-<script src="vehicle-decor.js"></script>
-<script src="vehicle-decors-collection.js"></script>
-<script src="vehicle-driver-view.js"></script>
-
-<!-- === VITESSE & LIMITES === -->
-<script src="nav-speed-alert.js"></script>
-<script src="nav-speed-limits.js"></script>
-<script src="nav-3d-view.js"></script>
-
-<!-- === TRAJETS & STATISTIQUES === -->
-<script src="nav-journeys.js"></script>
-<script src="nav-statistics.js"></script>
-<script src="nav-visit-history.js"></script>
-<script src="nav-volumes-data.js"></script>
-
-<!-- === STATIONS & CARBURANT === -->
-<script src="fuel-stations-system.js"></script>
-<script src="fuel-stations-custom.js"></script>
-<script src="fuel-highway-network.js"></script>
-
-<!-- === RÉGLAGES === -->
-<script src="settings-main.js"></script>
-<script src="settings-profiles.js"></script>
-<script src="settings-maintenance.js"></script>
-<script src="settings-ipad-modern.js"></script>
-<script src="settings-organizer.js"></script>
-
-<!-- === CONTENU & MÉDIA === -->
-<script src="media-photos.js"></script>
-<script src="media-tour.js"></script>
-<script src="media-music.js"></script>
-<script src="media-ticket.js"></script>
-<script src="media-ticket-advanced.js"></script>
-<script src="fun-games.js"></script>
-<script src="fun-notes.js"></script>
-
-<!-- === MAINTENANCE & SYSTÈME === -->
-<script src="system-diagnostics.js"></script>
-<script src="system-emergency.js"></script>
-<script src="system-uninstall.js"></script>
-<script src="system-files.js"></script>
-<script src="system-transfer.js"></script>
-
-<!-- === DÉCOR & ENVIRONNEMENT === -->
-<script src="decor-seasons.js"></script>
-<script src="decor-network.js"></script>
-<script src="decor-details.js"></script>
-<script src="decor-construction.js"></script>
-<script src="decor-personalization.js"></script>
-<script src="decor-custom.js"></script>
-
-<!-- === CONFIGURATION === -->
-<script src="config-mapbox-key.js"></script>
-
-<!-- === CARTES & NAVIGATION === -->
+<script src="perf725-core.js"></script>
+<script src="car3d.js"></script>
+<script src="app.js"></script>
+<script src="v4.js"></script>
+<script src="tomtom-config781.js"></script>
+<script src="home5.js"></script>
+<script src="v47.js"></script>
+<script src="v710.js"></script>
+<script src="v711.js"></script>
+<script src="v712.js"></script>
+<script src="v713.js"></script>
+<script src="v718.js"></script>
 <script src="lib/suncalc-1.9.0.js"></script>
-<script src="map-tomtom-config.js"></script>
-<script src="map-regions-data.js"></script>
-<script src="map-regions.js"></script>
-<script src="map-landmarks-data.js"></script>
-<script src="map-landmarks.js"></script>
-<script src="map-monuments-data.js"></script>
-<script src="map-monuments.js"></script>
-<script src="map-openstreetmap.js"></script>
-<script src="map-route-display.js"></script>
-<script src="map-tomtom.js"></script>
-<script src="map-places-data.js"></script>
-<script src="map-road-analysis.js"></script>
-<script src="map-traffic.js"></script>
-<script src="map-heat-data.js"></script>
-<script src="map-city-view.js"></script>
-<script src="map-local-places.js"></script>
-<script src="map-gardens.js"></script>
-<script src="map-forest.js"></script>
-<script src="map-village-view.js"></script>
-<script src="map-urban-areas.js"></script>
-<script src="map-urban-detailed.js"></script>
-<script src="map-infrastructure.js"></script>
-<script src="map-structures.js"></script>
-<script src="map-discovery.js"></script>
-<script src="map-roadside-features.js"></script>
-
-<!-- === LIBRAIRIES === -->
+<script src="v719.js"></script>
+<script src="v720.js"></script>
+<script src="v721.js"></script>
+<script src="decor721.js"></script>
+<script src="files721.js"></script>
+<script src="v723.js"></script>
+<script src="v725.js"></script>
+<script src="traffic730.js"></script>
+<script src="decors726.js"></script>
+<script src="driver728.js"></script>
+<script src="near728.js"></script>
+<script src="v728.js"></script>
+<script src="v730.js"></script>
+<script src="v731.js"></script>
+<script src="v732.js"></script>
+<script src="journeys733.js"></script>
+<script src="v734.js"></script>
+<script src="v737.js"></script>
 <script src="lib/qrcode-generator.js"></script>
+<script src="v738.js"></script>
+<script src="transfer738.js"></script>
+<script src="stations738.js"></script>
+<script src="highway738.js"></script>
+<script src="v740.js"></script>
+<script src="diag738.js"></script>
+<script src="display743.js"></script>
+<script src="v750.js"></script>
+<script src="secours753.js"></script>
+<script src="uninstall753.js"></script>
+<script src="bar754.js"></script>
+<script src="wall755.js"></script>
+<script src="walls760.js"></script><script src="walls761.js"></script>
+<script src="ticket756.js"></script>
+<script src="ticket757.js"></script>
+<script src="music758.js"></script>
+<script src="stats759.js"></script>
+<script src="tour760.js"></script>
+<script src="photo760.js"></script>
+<script src="settings738.js"></script>
+<script src="ranger758.js"></script>
+<script src="apparence760.js"></script><script src="couleurs760.js"></script><script src="osm761.js"></script><script src="route761.js"></script><script src="stations761.js"></script><script src="perso761.js"></script><script src="games761.js"></script><script src="settings764.js"></script><script src="settings765.js"></script><script src="decor766.js"></script>
+<script src="info760.js"></script>
+<script src="keep758.js"></script>
+<script src="tomtom767.js"></script>
+<script src="city768.js"></script>
+<script src="landmarks770.js"></script>
+<script src="places770.js"></script>
+<script src="road772.js"></script>
+<script src="visits772.js"></script>
+<script src="heat772.js"></script>
+<script src="volumes775.js"></script>
+<script src="village774.js"></script>
+<script src="local776.js"></script>
+<script src="gardens776.js"></script>
+<script src="regions777-data.js"></script>
+<script src="regions777.js"></script>
+<script src="forest777.js"></script>
+<script src="landmarks777.js"></script>
+<script src="monuments777-data.js"></script>
+<script src="monuments777.js"></script>
+<script src="urban778.js"></script>
+<script src="infrastructure778.js"></script>
+<script src="structures778.js"></script>
+<script src="discovery779.js"></script>
+<script src="urban780.js"></script>
+<script src="details791.js"></script>
+<script src="works791.js"></script>
+<script src="season792.js"></script>
+<script src="network792.js"></script>
+<script src="roadside790.js"></script><script src="mbxkey794.js"></script><script src="view3d793.js"></script><script src="lim795.js"></script><script src="speed795.js"></script>
 </body>
 </html>

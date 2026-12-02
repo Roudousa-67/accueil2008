@@ -15,7 +15,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --prefix tests --ignore-scripts
-      - run: mkdir -p "$RUNNER_TEMP/widget-qa"
       - run: npm test --prefix tests
         env:
           WIDGET_QA: ${{ runner.temp }}/widget-qa
@@ -76,7 +75,6 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix tests --ignore-scripts
-      - run: mkdir -p "$RUNNER_TEMP/widget-qa"
       - name: Rendre les nouveaux décors GPS 7.92
         run: R792_PRINT_IMAGES=1 WIDGET_QA="$RUNNER_TEMP/widget-qa" node tests/render792.cjs
       - name: Joindre les aperçus 7.92
