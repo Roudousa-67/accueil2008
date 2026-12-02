@@ -1,6 +1,6 @@
 {
   "version": "7.97",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.97/Accueil2008GT_v7.97.apk",
-  "sha256": "",
+  "sha256": "05616f5eb51604a8dbd5d4d4e8a6cd2730e4f03753a58c694bc9840a7f618e75",
   "notes": "Réglages regroupés : 25 lignes au lieu de 47, les pages qui vont ensemble sur la même ligne, doublons retirés. La fenêtre de mise à jour a un bouton ✕, se ferme en touchant le fond et ne bloque plus l’écran après « Télécharger »."
 }
