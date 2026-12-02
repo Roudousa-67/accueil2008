@@ -8,3 +8,5 @@
 - Secours : clé refusée, réseau, plus de 20 s sans chargement ou pas de WebGL 2 → 3D OpenStreetMap (nouvel essai Mapbox après 10 min) ; si elle échoue aussi → vue habituelle.
 - Qui avait choisi « 3D » en 7.93 passe une fois en « Mapbox 3D ».
 Non vérifié sur l'autoradio (Mapbox bloqué dans l'environnement de test) : rendu réel, WebGL 2 sur le K706, fluidité, consommation 4G et nombre de chargements Mapbox.
+
+Publication : l'APK 7.94 a été construit, signé et publié, mais l'étape « Annoncer » a échoué (`git pull --rebase` refusé : `mbxkey794.js` modifié par la construction). `version.json` a été mis à jour à la main avec l'empreinte de l'APK publié (vérifiée : téléchargé depuis la release, clé Mapbox bien présente dans `assets/mbxkey794.js`). À la prochaine version : remettre `sources_assets/mbxkey794.js` (`git checkout -- sources_assets/mbxkey794.js`) juste après la construction dans `publier779.yml`.
