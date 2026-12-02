@@ -19,7 +19,14 @@
  if (store.get('view3d793', 'decor') === '3d' && !store.get('view3d794migr', false)) { store.set('view3d793', 'mapbox'); store.set('view3d794migr', true); }
  const mode = () => store.get('view3d793', 'decor');
  const wanted = () => (!window.Try750 || Try750.on('view3d793')) && (mode() === '3d' || mode() === 'mapbox');
- const gl = v => safe(() => { const c = document.createElement('canvas'); return !!(v === 2 ? c.getContext('webgl2') : (c.getContext('webgl2') || c.getContext('webgl'))); }, false);
+ // 7.96 : test fait une seule fois. Avant, chaque appel (toutes les secondes et à chaque rendu) créait un contexte
+ // WebGL jamais libéré ; Android en garde ~16 et tuait celui de la carte (widget bleu → blanc → carte en boucle).
+ const GLC = {};
+ const gl = v => {
+  if (v in GLC) return GLC[v];
+  GLC[v] = safe(() => { const c = document.createElement('canvas'), x = v === 2 ? c.getContext('webgl2') : (c.getContext('webgl2') || c.getContext('webgl')); safe(() => x && x.getExtension('WEBGL_lose_context').loseContext()); return !!x; }, false);
+  return GLC[v];
+ };
  const mbxOK = () => mode() === 'mapbox' && !!mbxKey() && gl(2) && !(V.mbxFailAt && Date.now() - V.mbxFailAt < 10 * 60000);
  const engineWanted = () => mbxOK() ? 'mapbox' : 'maplibre';
  const libReady = e => e === 'mapbox' ? !!window.mapboxgl : !!window.maplibregl;
@@ -72,6 +79,7 @@
     V.map = new maplibregl.Map({ container: inner, style: V.style || STYLE, center, zoom: 17.2, pitch: 62, bearing: 0, interactive: false, attributionControl: false, fadeDuration: 0, maxPitch: 70 });
    }
    V.map.on('load', () => { V.ok = true; V.loadedAt = Date.now(); V.failed = 0; follow(true); safe(attach); });
+   V.map.on('webglcontextlost', () => { destroy(); });   // jamais de cadre vide : le décor revient, la carte est recréée
    V.map.on('error', e => { const er = (e && e.error) || {}, m = [er.status, er.message].filter(Boolean).join(' '); if (!V.ok || (V.engine === 'mapbox' && /401|403|token|unauthori[sz]ed|forbidden/i.test(m))) fail(m || 'erreur'); });
    const mine = V.map; setTimeout(() => { if (V.map === mine && !V.ok) fail('délai dépassé'); }, 20000);
   } catch (e) { fail(e && e.message); }

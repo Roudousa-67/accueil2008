@@ -73,12 +73,12 @@ jobs:
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
           set -euo pipefail
-          # 7.95 : clé publique Mapbox écrite seulement dans l’APK (jamais dans le dépôt).
-          if [ -n "${MAPBOX_TOKEN:-}" ]; then printf ‘window.MAPBOX_KEY794=%s;\n’ "$(python3 -c ‘import json,os;print(json.dumps(os.environ["MAPBOX_TOKEN"].strip()))’)" > sources_assets/mbxkey794.js; else echo ‘window.MAPBOX_KEY794="";’ > sources_assets/mbxkey794.js; echo "::warning::Secret MAPBOX_TOKEN absent : Mapbox 3D passera sur la 3D OpenStreetMap"; fi
+          # 7.96 : clé publique Mapbox écrite seulement dans l'APK (jamais dans le dépôt).
+          if [ -n "${MAPBOX_TOKEN:-}" ]; then printf 'window.MAPBOX_KEY794=%s;\n' "$(python3 -c 'import json,os;print(json.dumps(os.environ["MAPBOX_TOKEN"].strip()))')" > sources_assets/mbxkey794.js; else echo 'window.MAPBOX_KEY794="";' > sources_assets/mbxkey794.js; echo "::warning::Secret MAPBOX_TOKEN absent : Mapbox 3D passera sur la 3D OpenStreetMap"; fi
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -n "$signer"
           python3 outils/preparer_apk728.py --version 7.96 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v7.96.apk"
-          git checkout -- sources_assets/mbxkey794.js   # 7.95 : la clé reste seulement dans l’APK, le dépôt redevient propre pour l’annonce
+          git checkout -- sources_assets/mbxkey794.js   # 7.96 : la clé reste seulement dans l’APK, le dépôt redevient propre pour l’annonce
       - name: Vérifier les métadonnées et publier le vrai APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -93,7 +93,7 @@ jobs:
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v7.96 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.96" --notes "Version 7.96 : réglages en split-view style iPad, adaptés à votre thème et couleurs, tous les paramètres accessibles directement."
+          gh release create v7.96 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 7.96" --notes "Version 7.96 : réglages rangés comme sur l’iPad, widget route 3D qui ne clignote plus, panneau de limitation seulement quand tu dépasses, limitations sans internet (mémoire + Alsace préchargée)."
           mkdir -p "$RUNNER_TEMP/check"
           gh release download v7.96 --pattern Accueil2008GT_v7.96.apk --dir "$RUNNER_TEMP/check"
           cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v7.96.apk"

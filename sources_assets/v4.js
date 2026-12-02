@@ -9,11 +9,11 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = ‘7.96’;
-const APP_AUTHOR = ‘Roudoussa 67’;
+const APP_VERSION = '7.96';
+const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
- [‘7.96’,’Décembre 2026’,[‘Réglages en split-view style iPad : liste à gauche, détails à droite (Réglages › Accueil et affichage › Réglages iPad split-view)’,’Réglages adaptés au thème : couleurs assorties au fond d\’écran et au thème choisis’,’Tous les réglages de l\’autoradio accessibles directement : luminosité, volume, Wi-Fi, stockage, profils, entretien’]],
- [‘7.95’,’Décembre 2026’,[‘Panneau de limitation seulement quand tu dépasses : compteur blanc tant que tu respectes la limite ; au-dessus, il passe en rouge et clignote et le panneau de la limitation apparaît’,’Limitations sans internet : l’autoradio garde en mémoire chaque limite connue sur ta route, et précharge toutes les limitations d’Alsace (une zone toutes les 8 s quand il y a du réseau)’,’Alerte de vitesse : les options inutiles sont retirées’]],
+ ['7.96','Décembre 2026',['Réglages rangés comme sur l’iPad : ton profil en haut, puis des groupes de lignes avec une icône de couleur, la page choisie à droite','Widget route en Mapbox 3D ou 3D OpenStreetMap : il ne clignote plus (bleu, blanc puis carte en boucle). Si la carte s’arrête quand même, le décor dessiné revient au lieu d’un cadre vide']],
+ ['7.95','Décembre 2026',['Panneau de limitation seulement quand tu dépasses : compteur blanc tant que tu respectes la limite ; au-dessus, il passe en rouge et clignote et le panneau de la limitation apparaît','Limitations sans internet : l’autoradio garde en mémoire chaque limite connue sur ta route, et précharge toutes les limitations d’Alsace (une zone toutes les 8 s quand il y a du réseau)','Alerte de vitesse : les options inutiles sont retirées']],
  ['7.94','Décembre 2026',['Widget route : nouveau choix « Mapbox 3D » (Widgets › Vue voiture et route › Vue du widget) : vrais volumes, monuments en 3D, éclairage selon l’heure réelle (jour, aube, soir, nuit) et bouchons en direct sur les routes ; clé déjà intégrée','Si Mapbox ne charge pas : 3D OpenStreetMap à la place, puis la vue habituelle']],
  ['7.93','Décembre 2026',['Widget route : « Vue 3D réelle » en option (Widgets › Vue voiture et route › Vue du widget) : la carte OpenStreetMap avec les vrais immeubles en 3D, caméra derrière la voiture ; retour tout seul à la vue habituelle si la carte ne charge pas']],
  ['7.92','Décembre 2026',['Carte du réseau routier en perspective : carrefours, ruelles et largeurs adaptées, voiture sur la voie suivie','Quartier meublé autour des rues, caméra relevée et réorientation progressive, passages piétons et passages à niveau cartographiés','Quatre saisons, arbres fleuris, pluie selon son intensité, reflets, neige sur toits et bordures']],
