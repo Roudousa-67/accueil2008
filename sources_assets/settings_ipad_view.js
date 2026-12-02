@@ -209,7 +209,7 @@
   },
   wifi: {
    title: 'Wi-Fi',
-   subtitle: 'Réseau',
+   subtitle: 'Connexion réseau',
    render: (p) => `
     <div class="ipad-row">
      <div class="ipad-row-label">
@@ -223,6 +223,86 @@
      <div class="ipad-row-label">
       <div class="ipad-row-title">Réseau</div>
       <div class="ipad-row-desc">MBUX 71385</div>
+     </div>
+    </div>
+   `
+  },
+  bluetooth: {
+   title: 'Bluetooth',
+   subtitle: 'Appareils sans fil',
+   render: (p) => `
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Bluetooth</div>
+     </div>
+     <button class="ipad-toggle" onclick="this.classList.toggle('on')">
+      <div class="ipad-toggle-circle"></div>
+     </button>
+    </div>
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Appareils appairés</div>
+      <div class="ipad-row-desc">Aucun appareil en ce moment</div>
+     </div>
+    </div>
+   `
+  },
+  wallpapers: {
+   title: 'Fonds d\'écran',
+   subtitle: 'Accueil et lock screen',
+   render: (p) => `
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Fond d'écran actuel</div>
+      <div class="ipad-row-desc">Dégradé bleu</div>
+     </div>
+    </div>
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Fonds disponibles</div>
+      <div class="ipad-row-desc">12 fonds préchargés</div>
+     </div>
+    </div>
+   `
+  },
+  themes: {
+   title: 'Thèmes',
+   subtitle: 'Couleurs et style',
+   render: (p) => `
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Thème actuel</div>
+      <div class="ipad-row-desc">Automatique (jour/nuit)</div>
+     </div>
+    </div>
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Thèmes personnalisés</div>
+      <div class="ipad-row-desc">Créez vos propres thèmes</div>
+     </div>
+    </div>
+   `
+  },
+  about: {
+   title: 'Version et mise à jour',
+   subtitle: 'À propos de cette version',
+   render: (p) => `
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Version</div>
+      <div class="ipad-row-desc">7.96 • Décembre 2026</div>
+     </div>
+    </div>
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Vérifier les mises à jour</div>
+      <div class="ipad-row-desc">Vous avez la dernière version</div>
+     </div>
+    </div>
+    <div class="ipad-row">
+     <div class="ipad-row-label">
+      <div class="ipad-row-title">Réglages iPad split-view</div>
+      <div class="ipad-row-desc">Nouveauté de la 7.96</div>
      </div>
     </div>
    `
@@ -246,18 +326,18 @@
       <div class="ipad-sidebar">
        <div class="ipad-sidebar-items">
         <div class="ipad-section">
-         <div class="ipad-section-title">GPS</div>
-         <div class="ipad-item active" onclick="showDetail(this, 'speed')">
-          <span class="ipad-item-icon">⚠️</span>
-          <span class="ipad-item-name">Alerte vitesse</span>
+         <div class="ipad-section-title">Connexion</div>
+         <div class="ipad-item" onclick="showDetail(this, 'wifi')">
+          <span class="ipad-item-icon">📡</span>
+          <span class="ipad-item-name">Wi-Fi</span>
          </div>
-         <div class="ipad-item" onclick="showDetail(this, 'mapview')">
-          <span class="ipad-item-icon">🗺️</span>
-          <span class="ipad-item-name">Vue widget</span>
+         <div class="ipad-item" onclick="showDetail(this, 'bluetooth')">
+          <span class="ipad-item-icon">🔵</span>
+          <span class="ipad-item-name">Bluetooth</span>
          </div>
         </div>
         <div class="ipad-section">
-         <div class="ipad-section-title">Autoradio</div>
+         <div class="ipad-section-title">Affichage et son</div>
          <div class="ipad-item" onclick="showDetail(this, 'brightness')">
           <span class="ipad-item-icon">☀️</span>
           <span class="ipad-item-name">Luminosité</span>
@@ -266,9 +346,34 @@
           <span class="ipad-item-icon">🔊</span>
           <span class="ipad-item-name">Volume</span>
          </div>
-         <div class="ipad-item" onclick="showDetail(this, 'wifi')">
-          <span class="ipad-item-icon">📡</span>
-          <span class="ipad-item-name">Wi-Fi</span>
+        </div>
+        <div class="ipad-section">
+         <div class="ipad-section-title">Navigation et route</div>
+         <div class="ipad-item active" onclick="showDetail(this, 'speed')">
+          <span class="ipad-item-icon">⚠️</span>
+          <span class="ipad-item-name">Alerte de vitesse</span>
+         </div>
+         <div class="ipad-item" onclick="showDetail(this, 'mapview')">
+          <span class="ipad-item-icon">🗺️</span>
+          <span class="ipad-item-name">Vue du widget</span>
+         </div>
+        </div>
+        <div class="ipad-section">
+         <div class="ipad-section-title">Accueil et apparence</div>
+         <div class="ipad-item" onclick="showDetail(this, 'wallpapers')">
+          <span class="ipad-item-icon">🎨</span>
+          <span class="ipad-item-name">Fonds d'écran</span>
+         </div>
+         <div class="ipad-item" onclick="showDetail(this, 'themes')">
+          <span class="ipad-item-icon">🎭</span>
+          <span class="ipad-item-name">Thèmes</span>
+         </div>
+        </div>
+        <div class="ipad-section">
+         <div class="ipad-section-title">À propos</div>
+         <div class="ipad-item" onclick="showDetail(this, 'about')">
+          <span class="ipad-item-icon">ℹ️</span>
+          <span class="ipad-item-name">Version et mise à jour</span>
          </div>
         </div>
        </div>
