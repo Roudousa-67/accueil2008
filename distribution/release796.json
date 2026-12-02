@@ -1,6 +1,6 @@
 {
   "version": "7.96",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.96/Accueil2008GT_v7.96.apk",
-  "sha256": "",
+  "sha256": "17818fa3d653ec9f925502b13355adc7792587d5cf4d05d8642f2957a7df41a2",
   "notes": "Réglages rangés comme sur l’iPad (profil en haut, groupes avec icônes de couleur). Widget route en 3D : il ne clignote plus. Panneau de limitation seulement quand tu dépasses, et limitations qui marchent sans internet (mémoire de tes routes + Alsace préchargée)."
 }

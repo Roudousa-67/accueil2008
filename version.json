@@ -1,6 +1,6 @@
 {
-  "version": "7.94",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.94/Accueil2008GT_v7.94.apk",
-  "sha256": "9b8e142f396eb68143784080254b83659f7989f377c83838355a6397b5ef37a2",
-  "notes": "Widget route : nouveau choix « Mapbox 3D » (Réglages › Widgets › Vue voiture et route › Vue du widget) : vrais volumes, monuments en 3D, éclairage selon l’heure réelle et bouchons en direct. Si tu avais choisi la 3D, tu passes directement en Mapbox 3D."
+  "version": "7.96",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v7.96/Accueil2008GT_v7.96.apk",
+  "sha256": "17818fa3d653ec9f925502b13355adc7792587d5cf4d05d8642f2957a7df41a2",
+  "notes": "Réglages rangés comme sur l’iPad (profil en haut, groupes avec icônes de couleur). Widget route en 3D : il ne clignote plus. Panneau de limitation seulement quand tu dépasses, et limitations qui marchent sans internet (mémoire de tes routes + Alsace préchargée)."
 }
