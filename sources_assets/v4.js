@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.03';
+const APP_VERSION = '8.04';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.04','Décembre 2026',['Réglages rangés : 16 rubriques claires (Écran d’accueil, Widget route, GPS et Waze, Vitesse et zones de danger, Ma voiture…), chaque rubrique montre la liste de ses pages, « ‹ » pour revenir','Le widget route (36 réglages sur une page) est coupé en 5 pages : Vue et taille, Paysage, Villes et bâtiments, Routes et panneaux, Lieux à visiter','Recherche : chaque réglage est trouvé (pas seulement les pages), la page s’ouvre sur le réglage qui clignote ; bouton ✕ pour effacer']],
  ['8.03','Décembre 2026',['Waze caché aussi sur les pages de l’appli et les autres applis quand il a été ouvert par l’autoradio : écran noir et fenêtre de Waze rangée derrière l’accueil','Réglages : la barre « Retour · Accueil » et le titre ne sont plus écrasés']],
  ['8.02','Décembre 2026',['Écran noir pour cacher Waze aussi quand tu ouvres une autre appli (Radio, Musique, Réglages Android, CarPlay…) : Waze ne reste plus par-dessus, et revient dans son cadre au retour sur l’accueil']],
  ['8.01','Décembre 2026',['Résumé du trajet seulement à la fin : dès que tu coupes le contact (si ta voiture l’envoie), sinon au démarrage suivant. Plus jamais aux feux rouges ni dans les bouchons']],

@@ -55,80 +55,165 @@
   dot: '<circle cx="12" cy="12" r="4"/>'
  };
  const C = { blue: '#007AFF', green: '#34C759', orange: '#FF9500', red: '#FF3B30', pink: '#FF2D55', indigo: '#5856D6', purple: '#AF52DE', teal: '#30B0C7', gray: '#8E8E93', yellow: '#E0A800' };
- // 7.97 : moins de lignes. Une ligne = une ou plusieurs pages qui vont ensemble, affichées l'une sous l'autre.
- // [nom affiché, icône, couleur, [[rubrique, page], …]]
- const G = (label, ic, col, pages) => ({ label, ic, col, pages });
- // 7.98 : 9 rubriques (comme l'iPad et Cockpit). Chaque rubrique montre ses pages l'une sous l'autre, avec un titre de partie.
- const ORDER = [
-  [G('Mon accueil', 'layout', 'blue', [['Accueil et affichage', "Disposition de l'accueil"], ['Accueil et affichage', 'Barre de raccourcis'], ['Widgets', 'Vue voiture et route'], ['Widgets', 'Multimédia'], ['Widgets', 'Pochette et mode concert'], ['Accueil et affichage', 'Toutes les applications']]),
-   G('Style', 'image', 'pink', [['Accueil et affichage', 'Apparence'], ['Accueil et affichage', 'Heure et date'], ['Accueil et affichage', 'Barre du haut']]),
-   G('Jour et nuit', 'moon', 'indigo', [['Accueil et affichage', 'Nuit, luminosité, pause']])],
-  [G('Ma voiture', 'car', 'teal', [['Véhicule', 'Apprendre ma voiture'], ['Véhicule', 'Données CAN'], ['Véhicule', 'Alertes'], ['Véhicule', 'Tension batterie'], ['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage'], ['Véhicule', "Applis de l'autoradio"]]),
-   G('Conduite et sécurité', 'shield', 'red', [['GPS et navigation', 'Alerte de vitesse'], ['GPS et navigation', 'Zones de danger'], ['GPS et navigation', 'Alertes de la route'], ['GPS et navigation', 'Assistant vocal']]),
-   G('GPS et navigation', 'nav', 'green', [['GPS et navigation', 'Cadre GPS et alignement'], ['GPS et navigation', "Cacher Waze hors de l'accueil"], ['GPS et navigation', 'Vue conducteur'], ['GPS et navigation', 'Adresses'], ['GPS et navigation', "Panneaux d'autoroute"], ['GPS et navigation', "Panneaux dans l'image"], ['GPS et navigation', 'Bouchons en direct']]),
-   G('Trajets et carburant', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations'], ['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)'], ['Carburant et tickets', 'Transfert depuis le téléphone']]),
-   G('Météo', 'cloud', 'blue', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
-  [G('Système', 'gear', 'gray', [['Système', 'Mises à jour'], ['Système', 'Sauvegarde'], ['Système', 'Stockage et nettoyage'], ['Système', 'Autorisations'], ['Système', 'Rapport de diagnostic'], ['Système', "Rechercher l'affichage"], ['Système', 'Nouveautés à tester'], ['Système', 'Aide et visites guidées'], ['Système', 'À propos'], ['Système', 'Nouveautés']])]
- ];
  I.moon = '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>';
  I.gear = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>';
- // Titres des parties (sinon le nom de la page).
- const PART = { 'Véhicule|Alertes': 'Alertes du véhicule', 'Entretien|Rappels': "Rappels d'entretien", 'Entretien|Le point au démarrage': 'Le point au démarrage', 'Météo|Actualisation': 'Actualisation', "GPS et navigation|Panneaux d'autoroute": 'Panneaux par-dessus l’écran', "GPS et navigation|Panneaux dans l'image": 'Panneaux dans le décor', "Système|Rechercher l'affichage": 'Rechercher l’affichage', 'Widgets|Vue voiture et route': 'Widget route', 'Widgets|Multimédia': 'Widget musique', 'Accueil et affichage|Nuit, luminosité, pause': 'Nuit, luminosité et pause', 'Système|Nouveautés à tester': 'Fonctions à tester' };
+ // 8.04 : rangement refait. 16 rubriques claires à gauche. Une rubrique de plusieurs pages montre d'abord la liste
+ // de ses pages (comme l'iPad), on en touche une, « ‹ Rubrique » pour revenir. Plus de mur de réglages qui défile.
+ // La grosse page « Vue voiture et route » (36 réglages) est coupée en 5 pages. Recherche : chaque réglage, pas
+ // seulement les pages ; on touche un résultat, la page s'ouvre sur le réglage, qui clignote.
+ const G = (label, ic, col, pages) => ({ label, ic, col, pages });
+ const A = 'Accueil et affichage', N = 'GPS et navigation', V = 'Véhicule', T = 'Système', W = 'Widgets', R = 'Vue voiture et route';
+ // Pages coupées en morceaux : [nom, débuts des titres des réglages]. Le premier morceau garde tout le reste.
+ const SPLIT = { [W + '|' + R]: [
+  ['Vue et taille', []],
+  ['Paysage et heure du jour', [/^Paysage/, /^Transition/, /^Jour, soir/, /^État du décor/, /^Données du décor/, /^Actualisation des données/, /^Actualiser les localités/, /^Arbres/, /^Roches/, /^Quais/, /^Maisons et jardins/]],
+  ['Villes et bâtiments', [/^Bâtiments/, /^Façades/, /^Quartiers/, /^Architecture/, /^Centre de village/, /^Monuments/, /^Transports urbains/]],
+  ['Routes, trafic et panneaux', [/^Panneaux des villes/, /^Trafic réel/, /^Panneau de limitation/, /^Panneau d.entrée/, /^Affichage des bouchons/, /^Ponts et tunnels/, /^Trains/, /^Balises/, /^Véhicule de service/]],
+  ['Lieux à visiter', [/^Lieux à visiter/, /^Carte des lieux/, /^Catalogue/]]
+ ] };
+ const ORDER = [
+  [G('Écran d’accueil', 'layout', 'blue', [[A, "Disposition de l'accueil"], [A, 'Barre de raccourcis'], [A, 'Barre du haut'], [A, 'Toutes les applications']]),
+   G('Apparence', 'image', 'pink', [[A, 'Apparence'], [A, 'Heure et date']]),
+   G('Luminosité et nuit', 'moon', 'indigo', [[A, 'Nuit, luminosité, pause']]),
+   G('Widget route', 'layers', 'teal', SPLIT[W + '|' + R].map(([n]) => [W, R, n])),
+   G('Musique', 'music', 'red', [[W, 'Multimédia'], [W, 'Pochette et mode concert']])],
+  [G('GPS et Waze', 'nav', 'green', [[N, 'Cadre GPS et alignement'], [N, "Cacher Waze hors de l'accueil"], [N, 'Vue conducteur'], [N, 'Adresses']]),
+   G('Vitesse et zones de danger', 'gauge', 'red', [[N, 'Alerte de vitesse'], [N, 'Zones de danger']]),
+   G('Alertes de la route', 'warn', 'orange', [[N, 'Alertes de la route'], [N, 'Bouchons en direct']]),
+   G('Panneaux', 'sign', 'blue', [[N, "Panneaux d'autoroute"], [N, "Panneaux dans l'image"]]),
+   G('Assistant vocal', 'mic', 'purple', [[N, 'Assistant vocal']])],
+  [G('Ma voiture', 'car', 'teal', [[V, 'Apprendre ma voiture'], [V, 'Données CAN'], [V, 'Alertes'], [V, 'Tension batterie'], [V, "Applis de l'autoradio"]]),
+   G('Entretien', 'wrench', 'yellow', [['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage']]),
+   G('Trajets', 'route', 'orange', [['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)']]),
+   G('Carburant et tickets', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations'], ['Carburant et tickets', 'Transfert depuis le téléphone']]),
+   G('Météo', 'cloud', 'blue', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
+  [G('Système', 'gear', 'gray', [[T, 'Mises à jour'], [T, 'Sauvegarde'], [T, 'Stockage et nettoyage'], [T, 'Autorisations']]),
+   G('Aide et dépannage', 'help', 'gray', [[T, 'Aide et visites guidées'], [T, 'Nouveautés'], [T, 'Nouveautés à tester'], [T, 'Rapport de diagnostic'], [T, "Rechercher l'affichage"], [T, 'À propos']])]
+ ];
+ // Noms des pages (sinon le nom d'origine).
+ const PART = { [A + '|Apparence']: 'Thèmes et couleurs', [A + '|Nuit, luminosité, pause']: 'Nuit, luminosité et pause', [W + '|Multimédia']: 'Appli de musique', [V + '|Alertes']: 'Alertes portes, coffre, ceinture', 'Entretien|Rappels': "Rappels d'entretien", [N + "|Panneaux d'autoroute"]: 'Panneaux par-dessus l’écran', [N + "|Panneaux dans l'image"]: 'Panneaux dans le décor', [T + '|Nouveautés à tester']: 'Fonctions à tester', [T + '|Nouveautés']: 'Nouveautés de chaque version', [T + "|Rechercher l'affichage"]: 'Rechercher l’affichage', 'Carburant et tickets|Transfert depuis le téléphone': 'Tickets depuis le téléphone' };
+ // Petite phrase sous le nom quand la page n'a pas de lignes de réglage à citer.
+ const DESC = { [A + '|Apparence']: 'Personnaliser mon écran, fond, couleurs, mes thèmes', [A + '|Toutes les applications']: 'Taille des icônes, grille de toutes les applis', 'Trajets|Organisation et données': 'Conducteurs, rapports et partage, effacer', [T + '|Rapport de diagnostic']: 'Vérifie tout le poste et prépare un rapport', [T + '|Nouveautés']: 'Ce qui a changé à chaque version', [T + '|Aide et visites guidées']: 'Revoir les visites guidées de chaque écran', [T + "|Rechercher l'affichage"]: 'Essais pour cacher Waze, à filmer' };
  // Doublons et lignes sans réglage retirés : [rubrique|page, début du titre de la ligne]
  const HIDE = [['Véhicule|Alertes', /^Alerte vitesse au-delà/], ['Accueil et affichage|Barre du haut', /^Changer de profil/]];
  const PROFILE = ['Système', 'Profils'];
  const norm = s => String(s).replace(/[’‘]/g, "'").trim();
+ const low = s => norm(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
  const find = (cat, sub) => { const ci = SETCATS.findIndex(c => norm(c[0]) === norm(cat)); if (ci < 0) return null; const si = SETCATS[ci][1].findIndex(s => norm(s[0]) === norm(sub)); return si < 0 ? null : [ci, si]; };
- // Rubriques réelles : seulement les pages qui existent ; une page sans place prévue garde sa propre ligne à la fin.
+ const pkey = (ci, si) => SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0];
+ const splitOf = (ci, si) => { const k = norm(pkey(ci, si)); const f = Object.keys(SPLIT).find(x => norm(x) === k); return f ? SPLIT[f] : null; };
+ const rowTitle = r => (r.firstElementChild ? r.firstElementChild.textContent : r.textContent).replace(/\s+/g, ' ').trim();
+ // Rubriques réelles : seulement les pages qui existent ; une page sans place prévue va dans une dernière rubrique.
  function groups() {
   const used = new Set(), out = [];
   const pr = find(...PROFILE); if (pr) used.add(pr.join(':'));
+  let n = 0;
   ORDER.forEach(g => {
-   const rows = g.map(r => { const ks = r.pages.map(([c, s]) => find(c, s)).filter(k => k && !used.has(k.join(':'))); if (!ks.length) return null; ks.forEach(k => used.add(k.join(':'))); return { label: r.label, ic: r.ic, col: C[r.col] || r.col, keys: ks, ci: ks[0][0], si: ks[0][1] }; }).filter(Boolean);
+   const rows = g.map(r => {
+    const ks = r.pages.map(([c, s, part]) => { const f = find(c, s); return f && { ci: f[0], si: f[1], part: part || null }; }).filter(k => k && !used.has(k.ci + ':' + k.si + ':' + (k.part || '')));
+    if (!ks.length) return null; ks.forEach(k => { used.add(k.ci + ':' + k.si + ':' + (k.part || '')); used.add(k.ci + ':' + k.si); });
+    return { id: n++, label: r.label, ic: r.ic, col: C[r.col] || r.col, keys: ks };
+   }).filter(Boolean);
    if (rows.length) out.push(rows);
   });
   const rest = [];
-  SETCATS.forEach(([cn, subs], ci) => subs.forEach(([sn], si) => { if (!used.has(ci + ':' + si)) rest.push({ label: subs.length > 1 ? sn : cn, ic: 'dot', col: C.gray, keys: [[ci, si]], ci, si }); }));
-  if (rest.length) out.push(rest);
+  SETCATS.forEach(([cn, subs], ci) => subs.forEach(([sn], si) => { if (!used.has(ci + ':' + si)) rest.push({ ci, si, part: null }); }));
+  if (rest.length) out.push([{ id: n++, label: 'Autres réglages', ic: 'dot', col: C.gray, keys: rest }]);
   return { profile: pr, groups: out };
  }
- const has = (r, ci, si) => r.keys.some(k => k[0] === ci && k[1] === si);
- const current = Gs => { for (const g of Gs.groups) for (const r of g) if (has(r, setCat, setSub)) return r; return null; };
- const partTitle = (ci, si) => { const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0]; return PART[Object.keys(PART).find(k => norm(k) === norm(key))] || SETCATS[ci][1][si][0]; };
- const partBody = (p, ci, si) => {
-  const key = SETCATS[ci][0] + '|' + SETCATS[ci][1][si][0];
-  let html = ''; try { html = SETCATS[ci][1][si][1](p); } catch (e) { html = `<div style="color:#FF6B6B">Erreur : ${esc(e.message)}</div>`; }
-  const hide = HIDE.filter(h => norm(h[0]) === norm(key)); if (!hide.length) return html;
+ // État : page choisie (setCat, setSub, morceau) et vue « liste des pages » ou « page ».
+ const S = { part: null, list: false, mine: '', seen: '', flash: '' };
+ const kOf = k => k.ci + ':' + k.si + ':' + (k.part || '');
+ const curKey = () => setCat + ':' + setSub + ':' + (S.part || '');
+ const allRows = Gs => Gs.groups.flat();
+ const current = Gs => { const k = curKey(); for (const r of allRows(Gs)) if (r.keys.some(x => kOf(x) === k)) return r; for (const r of allRows(Gs)) if (r.keys.some(x => x.ci === setCat && x.si === setSub)) return r; return null; };
+ const partTitle = k => k.part || PART[Object.keys(PART).find(x => norm(x) === norm(pkey(k.ci, k.si)))] || SETCATS[k.ci][1][k.si][0];
+ // Contenu d'une page (ou d'un morceau de page), doublons retirés.
+ function partBody(p, k) {
+  const key = pkey(k.ci, k.si);
+  let html = ''; try { html = SETCATS[k.ci][1][k.si][1](p); } catch (e) { return `<div style="color:#FF6B6B">Erreur : ${esc(e.message)}</div>`; }
+  const hide = HIDE.filter(h => norm(h[0]) === norm(key)), sp = splitOf(k.ci, k.si);
+  if (!hide.length && !sp) return html;
   const tp = document.createElement('template'); tp.innerHTML = html;
-  tp.content.querySelectorAll('[data-setting-row]').forEach(r => { const t = (r.firstElementChild ? r.firstElementChild.textContent : r.textContent).trim(); if (hide.some(h => h[1].test(t))) r.remove(); });
-  return tp.innerHTML;
- };
- const head = (p, t) => `<div style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:${p.mut};margin:0 16px 8px">${esc(t)}</div>`;
- function body(p, r) {
-  if (!r) return partBody(p, setCat, setSub);
-  if (r.keys.length === 1) return `<div data-part797="${r.ci}:${r.si}">${partBody(p, r.ci, r.si)}</div>`;
-  return r.keys.map(([ci, si]) => `<div data-part797="${ci}:${si}" style="margin:0 0 30px">${head(p, partTitle(ci, si))}${partBody(p, ci, si)}</div>`).join('');
+  const rows = [...tp.content.querySelectorAll('[data-setting-row]')];
+  rows.forEach(r => { if (hide.some(h => h[1].test(rowTitle(r)))) r.remove(); });
+  if (!sp) return tp.innerHTML;
+  const live = rows.filter(r => r.parentNode);
+  const which = r => { const t = rowTitle(r); const i = sp.findIndex(([, res], j) => j > 0 && res.some(x => x.test(t))); return sp[i > 0 ? i : 0][0]; };
+  const want = k.part || sp[0][0];
+  if (want === sp[0][0]) { live.forEach(r => { if (which(r) !== want) r.remove(); }); return tp.innerHTML; }
+  return '<div>' + live.filter(r => which(r) === want).map(r => r.outerHTML).join('') + '</div>';
+ }
+ const countRows = (p, k) => { const t = document.createElement('template'); t.innerHTML = partBody(p, k); return t.content.querySelectorAll('[data-setting-row]').length; };
+ // Sous le nom de chaque page : ses premiers réglages, pour savoir ce qu'il y a dedans sans l'ouvrir.
+ function summary(p, k) {
+  const d = DESC[Object.keys(DESC).find(x => norm(x) === norm(pkey(k.ci, k.si)))]; if (d && !k.part) return d;
+  const t = document.createElement('template'); t.innerHTML = partBody(p, k);
+  const names = [...t.content.querySelectorAll('[data-setting-row]')].map(r => { const f = r.firstElementChild; const b = f && (f.querySelector('b,strong,[style*="font-weight"]') || f.firstElementChild); return ((b || f || r).textContent || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).map(s => s.length > 34 ? s.slice(0, 32) + '…' : s);
+  return names.length ? names.slice(0, 3).join(' · ') + (names.length > 3 ? ' …' : '') : d || '';
  }
  const icon = (k, col, size) => `<span style="flex:none;width:${size}px;height:${size}px;border-radius:${Math.round(size * .26)}px;background:${col};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="${Math.round(size * .62)}" height="${Math.round(size * .62)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${I[k] || I.dot}</svg></span>`;
  const isSel = (ci, si) => ci === setCat && si === setSub;
- function row(p, r) {
-  const sel = !searchOn() && has(r, setCat, setSub);
-  return `<button data-act="scat:${r.ci}:${r.si}" data-ipad796="${r.ci}:${r.si}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:16px;font-weight:500;${sel ? `background:${p.acc};color:${p.onAcc}` : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span>${sel ? '' : '<span style="opacity:.35;font-size:20px;line-height:1">›</span>'}</button>`;
- }
- const sep = p => `<div style="height:1px;margin-left:54px;background:${p.mut};opacity:.2"></div>`;
- let prevTab = 'home';
  const searchOn = () => !!(window.Settings720 && safe(() => Settings720.active(), false));
- function side(p, G) {
+ function row(p, r, cur) {
+  const sel = !searchOn() && cur === r;
+  return `<button data-act="set804:cat:${r.id}" data-ipad796="${r.keys[0].ci}:${r.keys[0].si}" data-row804="${r.id}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:16px;font-weight:500;${sel ? `background:${p.acc};color:${p.onAcc}` : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span>${sel ? '' : '<span style="opacity:.35;font-size:20px;line-height:1">›</span>'}</button>`;
+ }
+ const sep = (p, m) => `<div style="height:1px;margin-left:${m || 54}px;background:${p.mut};opacity:.2"></div>`;
+ let prevTab = 'home';
+ function searchBox(p) {
+  const q = safe(() => Settings720.query, '');
+  return `<div data-search804 style="flex:none;position:relative;margin:0 0 14px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${p.mut}" stroke-width="2.4" stroke-linecap="round" style="position:absolute;left:12px;top:12px;pointer-events:none">${I.search}</svg><input id="settingsSearch720" type="text" enterkeyhint="search" aria-label="Rechercher un réglage" maxlength="160" autocomplete="off" placeholder="Rechercher un réglage" value="${esc(q)}" style="display:block;width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:2px solid ${q ? p.acc : 'transparent'};padding:0 ${q ? 44 : 14}px 0 42px;font-size:17px;background:${p.card2};color:${p.txt};outline:none">${q ? `<button data-act="search720:clear" aria-label="Effacer la recherche" style="position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;background:${p.mut};color:${p.card};font-size:16px;font-weight:700;line-height:32px;text-align:center;padding:0">✕</button>` : ''}</div>`;
+ }
+ function side(p, Gs, cur) {
   const link = `color:${p.acc};font-size:17px;font-weight:600;display:flex;align-items:center;gap:6px`;
   let html = `<div style="flex:none;min-height:34px;display:flex;align-items:center;gap:22px;padding:2px 6px 10px"><button data-act="tab:${prevTab}" style="${link}"><span style="font-size:24px;line-height:1;margin-right:6px">‹</span>Retour</button><button data-act="tab:home" style="${link}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button><span data-k="clk2" style="margin-left:auto;font-size:15px;color:${p.mut}"></span></div>`;
   html += `<div style="flex:none;font-size:32px;font-weight:700;padding:0 6px 10px">Réglages</div>`;
-  html += `<input id="settingsSearch720" type="search" aria-label="Rechercher un réglage" maxlength="160" autocomplete="off" placeholder="Rechercher" value="${esc(safe(() => Settings720.query, ''))}" style="flex:none;height:40px;border-radius:12px;border:0;padding:0 14px;margin:0 0 14px;font-size:16px;background:${p.card2};color:${p.txt}">`;
-  if (G.profile) {
-   const [ci, si] = G.profile, sel = isSel(ci, si), name = safe(() => profiles()[profIdx()], '') || 'Profil';
-   html += `<button data-act="scat:${ci}:${si}" data-ipad796="${ci}:${si}" style="flex:none;display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:14px;margin-bottom:18px;text-align:left;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc : p.txt}"><span style="flex:none;width:56px;height:56px;border-radius:50%;background:${sel ? p.onAcc : p.acc};color:${sel ? p.acc : p.onAcc};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">${esc(String(name).charAt(0).toUpperCase())}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:13px;opacity:.7">Profils et conducteurs</span></span><span style="opacity:.35;font-size:20px">›</span></button>`;
+  html += searchBox(p);
+  if (Gs.profile) {
+   const [ci, si] = Gs.profile, sel = !searchOn() && isSel(ci, si), name = safe(() => profiles()[profIdx()], '') || 'Profil';
+   html += `<button data-act="set804:profile" data-ipad796="${ci}:${si}" style="flex:none;display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:14px;margin-bottom:18px;text-align:left;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc : p.txt}"><span style="flex:none;width:56px;height:56px;border-radius:50%;background:${sel ? p.onAcc : p.acc};color:${sel ? p.acc : p.onAcc};display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700">${esc(String(name).charAt(0).toUpperCase())}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(name)}</span><span style="display:block;font-size:13px;opacity:.7">Profils et conducteurs</span></span><span style="opacity:.35;font-size:20px">›</span></button>`;
   }
-  html += G.groups.map(g => `<div style="flex:none;background:${p.card2};border-radius:14px;overflow:hidden;margin-bottom:18px">${g.map(r => row(p, r)).join(sep(p))}</div>`).join('');
+  html += Gs.groups.map(g => `<div style="flex:none;background:${p.card2};border-radius:14px;overflow:hidden;margin-bottom:18px">${g.map(r => row(p, r, cur)).join(sep(p))}</div>`).join('');
   return html;
+ }
+ // Liste des pages d'une rubrique, comme l'iPad.
+ function listView(p, r) {
+  const ks = r.keys.filter(k => !k.part || countRows(p, k) > 0);
+  return `<div style="font-size:15px;color:${p.mut};margin:0 4px 12px">Touche une page pour l’ouvrir.</div><div data-list804 style="background:${p.card2};border-radius:14px;overflow:hidden">${ks.map(k => `<button data-act="set804:open:${k.ci}:${k.si}:${esc(k.part || '')}" style="display:flex;align-items:center;gap:14px;width:100%;min-height:66px;padding:10px 18px;text-align:left;color:${p.txt}"><span style="flex:1;min-width:0"><span style="display:block;font-size:18px;font-weight:600">${esc(partTitle(k))}</span><span style="display:block;font-size:13.5px;color:${p.mut};margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(summary(p, k))}</span></span><span style="opacity:.4;font-size:24px;line-height:1">›</span></button>`).join(sep(p, 18))}</div>`;
+ }
+ // Recherche : chaque réglage (titre et explication), puis les pages.
+ let IDX = null, idxAt = 0;
+ function index(p) {
+  if (IDX && Date.now() - idxAt < 60000) return IDX;
+  const Gs = groups(), out = [];
+  const where = (ci, si, part) => { for (const r of allRows(Gs)) for (const k of r.keys) if (k.ci === ci && k.si === si && (!part || k.part === part)) return [r, k]; return null; };
+  SETCATS.forEach(([, subs], ci) => subs.forEach((s, si) => {
+   const sp = splitOf(ci, si), parts = sp ? sp.map(x => x[0]) : [null];
+   parts.forEach(part => {
+    const k = { ci, si, part }, w = where(ci, si, part), loc = w ? w[0].label + (w[0].keys.length > 1 ? ' › ' + partTitle(k) : '') : (Gs.profile && Gs.profile[0] === ci && Gs.profile[1] === si ? 'Profils' : partTitle(k));
+    const t = document.createElement('template'); t.innerHTML = partBody(p, k);
+    const rows = [...t.content.querySelectorAll('[data-setting-row]')];
+    out.push({ kind: 'page', k, loc, name: partTitle(k), text: low(partTitle(k) + ' ' + loc + ' ' + (t.content.textContent || '')), test: norm(pkey(ci, si)) === norm(T + '|Nouveautés à tester') });
+    rows.forEach((r, i) => { const f = r.firstElementChild, b = f && (f.querySelector('b,strong') || f.firstElementChild); const name = ((b || f || r).textContent || '').replace(/\s+/g, ' ').trim(), all = rowTitle(r); const desc = all.startsWith(name) ? all.slice(name.length).trim() : ''; if (name) out.push({ kind: 'row', k, i, loc, name, desc, text: low(name + ' ' + all + ' ' + loc), title: low(name), test: norm(pkey(ci, si)) === norm(T + '|Nouveautés à tester') }); });
+   });
+  }));
+  IDX = out; idxAt = Date.now(); return out;
+ }
+ function results(p) {
+  const words = low(safe(() => Settings720.query, '')).split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  const q = words.join(' '), all = (t, w) => w.every(x => t.includes(x));
+  // Titre qui commence par le mot, puis titre qui le contient, puis rubrique ou page, puis l'explication seulement.
+  const rank = it => { const t = it.title || low(it.name); return t.startsWith(q) ? 0 : all(t, words) ? 1 : all(low(it.loc), words) ? 2 : 3; };
+  const hits = index(p).filter(it => words.every(w => it.text.includes(w)));
+  const rows = hits.filter(it => it.kind === 'row').sort((a, b) => (a.test - b.test) || rank(a) - rank(b)).slice(0, 60);
+  const pages = hits.filter(it => it.kind === 'page' && rank(it) < 3 && !it.test).sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  const n = rows.length + pages.length;
+  if (!n) return `<div style="padding:30px 8px;font-size:18px;color:${p.mut}">Rien trouvé pour « ${esc(Settings720.query)} ». Essaie un autre mot (ex. : vitesse, Waze, heure, musique, batterie).</div>`;
+  const item = it => `<button data-act="set804:hit:${it.k.ci}:${it.k.si}:${esc(it.k.part || '')}:${it.kind === 'row' ? it.i : -1}" style="display:block;width:100%;text-align:left;padding:12px 18px;color:${p.txt}"><span style="display:block;font-size:17px;font-weight:600">${esc(it.name)}</span>${it.desc ? `<span style="display:block;font-size:13.5px;color:${p.mut};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.desc)}</span>` : ''}<span style="display:block;font-size:12.5px;color:${p.acc};margin-top:3px">${esc(it.loc)}</span></button>`;
+  const box = (t, list) => list.length ? `<div style="font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:${p.mut};margin:6px 16px 8px">${t}</div><div style="background:${p.card2};border-radius:14px;overflow:hidden;margin-bottom:18px">${list.map(item).join(sep(p, 18))}</div>` : '';
+  return `<div style="font-size:15px;color:${p.mut};margin:0 4px 12px">${n} résultat${n > 1 ? 's' : ''}</div>${box('Pages', pages)}${box('Réglages', rows)}`;
  }
  // Lignes de réglage regroupées dans des cartes arrondies, séparées par un trait fin (comme l'iPad).
  function cards(p) {
@@ -154,37 +239,60 @@
   // 7.97 : une rubrique introuvable (setCat = -1) figeait tout l'écran ; on revient à la première page.
   if (!(setCat >= 0 && setCat < SETCATS.length)) { setCat = 0; setSub = 0; }
   if (!(setSub >= 0 && setSub < SETCATS[setCat][1].length)) setSub = 0;
-  const G = groups(), cur = current(G), searching = !!(window.Settings720 && Settings720.active());
-  const title = searching ? 'Recherche' : G.profile && isSel(...G.profile) ? 'Profils' : cur ? cur.label : safe(() => SETCATS[setCat][1][setSub][0], '');
-  const right = searching ? `<div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:0 28px 20px">${Settings720.results(p)}</div>` : `<div class="scroll" data-settings-scroll="body" style="flex:1;min-height:0;padding:0 28px 30px 28px">${body(p, cur)}</div>`;
-  return `<div data-ipad798 style="position:absolute;inset:0;display:grid;grid-template-columns:min(380px,32%) minmax(0,1fr);background:${p.bgCss || '#000'};color:${p.txt}">
-    <div class="scroll" data-settings-scroll="side" style="display:flex;flex-direction:column;padding:16px 16px 20px;background:${hex7(p.card)};border-right:1px solid ${p.light ? '#0000001a' : '#ffffff14'}">${side(p, G)}</div>
-    <div style="display:flex;flex-direction:column;min-height:0;background:rgba(0,0,0,${p.light ? '.04' : '.3'})"><div style="flex:none;font-size:34px;font-weight:700;padding:22px 28px 14px">${esc(title)}</div>${right}</div></div>`;
+  const sp = splitOf(setCat, setSub); if (!sp) S.part = null; else if (!sp.some(x => x[0] === S.part)) S.part = sp[0][0];
+  // Page changée ailleurs (lien, bouton d'une autre page) : on montre la page elle-même, pas la liste.
+  const key = curKey(); if (key !== S.seen && key !== S.mine) S.list = false; S.seen = key; S.mine = '';
+  const Gs = groups(), cur = current(Gs), searching = searchOn(), isProfile = Gs.profile && isSel(...Gs.profile);
+  const multi = cur && cur.keys.length > 1 && !isProfile, k = { ci: setCat, si: setSub, part: S.part }, showList = multi && S.list;
+  const title = searching ? 'Recherche' : isProfile ? 'Profils' : showList ? cur.label : multi ? partTitle(k) : cur ? cur.label : partTitle(k);
+  const back = !searching && multi && !showList ? `<button data-act="set804:back" style="flex:none;align-self:flex-start;display:flex;align-items:center;gap:4px;color:${p.acc};font-size:17px;font-weight:600;padding:16px 28px 0"><span style="font-size:26px;line-height:1">‹</span>${esc(cur.label)}</button>` : '';
+  const inner = searching ? results(p) : showList ? listView(p, cur) : partBody(p, k);
+  return `<div data-ipad798 style="position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-columns:min(380px,32%) minmax(0,1fr);background:${p.bgCss || '#000'};color:${p.txt}">
+    <div class="scroll" data-settings-scroll="side" style="display:flex;flex-direction:column;padding:16px 16px 20px;background:${hex7(p.card)};border-right:1px solid ${p.light ? '#0000001a' : '#ffffff14'}">${side(p, Gs, cur)}</div>
+    <div style="display:flex;flex-direction:column;min-height:0;background:rgba(0,0,0,${p.light ? '.04' : '.3'})">${back}<div style="flex:none;font-size:34px;font-weight:700;padding:${back ? 4 : 22}px 28px 14px">${esc(title)}</div><div class="scroll" data-settings-scroll="body" style="flex:1;min-height:0;padding:0 28px 30px 28px"><div data-part797="${setCat}:${setSub}">${inner}</div></div></div></div>`;
  };
- // La rubrique choisie reste visible à gauche ; une page ouverte par un lien ou la recherche est montrée à droite.
+ const act0 = window.act;
+ window.act = function (a) {
+  if (typeof a === 'string' && a.startsWith('set804:')) {
+   const x = a.split(':'), Gs = groups();
+   const go = (ci, si, part, list) => { setCat = ci; setSub = si; S.part = part || null; S.list = !!list; S.mine = curKey(); if (window.Settings720) { Settings720.query = ''; Settings720.filter = ''; } tab = 'settings'; };
+   if (x[1] === 'cat') { const r = allRows(Gs).find(y => y.id === Number(x[2])); if (r) { const k = r.keys[0]; go(k.ci, k.si, k.part, r.keys.length > 1); } render(); return; }
+   if (x[1] === 'profile') { if (Gs.profile) go(Gs.profile[0], Gs.profile[1], null, false); render(); return; }
+   if (x[1] === 'open') { go(Number(x[2]), Number(x[3]), x[4] || null, false); render(); return; }
+   if (x[1] === 'back') { S.list = true; S.mine = curKey(); render(); return; }
+   if (x[1] === 'hit') { go(Number(x[2]), Number(x[3]), x[4] || null, false); S.flash = x[5]; render(); return; }
+  }
+  return act0.apply(this, arguments);
+ };
+ // La rubrique choisie reste visible à gauche ; un réglage trouvé par la recherche est montré et clignote.
  let shown = '';
+ // Défilement mémorisé par page et par morceau (sinon la liste reprenait la position de la page).
+ if (window.Settings720) Settings720.key = function () { return [setCat, setSub, S.part || '', S.list ? 'l' : 'p', this.query, this.filter].join('|'); };
  const reveal = () => safe(() => {
-  const r = current(groups()), b = r && document.querySelector(`#screen [data-ipad796="${r.ci}:${r.si}"]`), s = b && b.closest('[data-settings-scroll="side"]');
+  const s = document.querySelector('#screen [data-settings-scroll="side"]'), b = s && s.querySelector(`[data-row804="${safe(() => current(groups()).id, -1)}"]`);
   if (b && s) { const t = b.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop; if (t < s.scrollTop || t + b.offsetHeight > s.scrollTop + s.clientHeight) s.scrollTop = Math.max(0, t - 80); }
-  const part = r && (r.ci !== setCat || r.si !== setSub) && document.querySelector(`#screen [data-part797="${setCat}:${setSub}"]`), bd = document.querySelector('#screen [data-settings-scroll="body"]');
-  if (part && bd) bd.scrollTop = Math.max(0, part.getBoundingClientRect().top - bd.getBoundingClientRect().top + bd.scrollTop - 8);
  });
+ function flash() {
+  const i = Number(S.flash); S.flash = ''; if (!(i >= 0)) return;
+  const bd = document.querySelector('#screen [data-settings-scroll="body"]'), r = bd && bd.querySelectorAll('[data-setting-row]')[i]; if (!r) return;
+  bd.scrollTop = Math.max(0, r.getBoundingClientRect().top - bd.getBoundingClientRect().top + bd.scrollTop - 60);
+  const p = curP || palette(); r.setAttribute('data-flash804', ''); r.style.transition = 'background .4s'; r.style.background = hex7(p.acc) + '55'; r.style.borderRadius = '10px';
+  setTimeout(() => { if (r.isConnected) r.style.background = ''; }, 2200);
+ }
  let lastTab = '';
  const r0 = window.render;
  window.render = function () {
   if (typeof tab !== 'undefined' && tab === 'settings' && lastTab && lastTab !== 'settings') prevTab = lastTab;
+  if (typeof tab !== 'undefined' && tab !== 'settings') { IDX = null; }
   const o = r0.apply(this, arguments);
   if (typeof tab !== 'undefined') lastTab = tab;
   if (typeof tab !== 'undefined' && tab === 'settings') {
    safe(() => cards(curP || palette()));
-   if (searchOn()) document.querySelectorAll('#screen [data-ipad798] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim())) b.remove(); });
-   safe(() => {   // bouton d'aide : nom de la rubrique, pas de la page du dessous
-    const r = current(groups()); if (!r || r.keys.length < 2) return;
-    document.querySelectorAll('#screen [data-settings-scroll="body"] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim()) && b.childElementCount === 0) b.textContent = 'ⓘ ' + r.label + ' : explications'; });
-   });
-   const k = setCat + ':' + setSub; if (k !== shown) { shown = k; reveal(); setTimeout(reveal, 0); setTimeout(reveal, 120); }
+   if (searchOn() || S.list) document.querySelectorAll('#screen [data-ipad798] [data-settings-scroll="body"] button').forEach(b => { if (/ : explications$/.test(b.textContent.trim())) b.remove(); });
+   const k = curKey() + (S.list ? ':l' : ''); if (k !== shown) { shown = k; reveal(); setTimeout(reveal, 0); setTimeout(reveal, 120); }
+   if (S.flash !== '') { const f = S.flash; setTimeout(() => { S.flash = f; flash(); }, 60); S.flash = ''; }
   } else shown = '';
   return o;
  };
- window.Settings796 = { groups, current, ORDER, HIDE };
+ window.Settings796 = { groups, current, ORDER, HIDE, SPLIT, S, index, results, partBody };
 })();
