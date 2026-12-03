@@ -2,25 +2,38 @@ package dz.flash.sor3a;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
-/** Écran principal : autorisations, motif des appels, motif général des messages, accès aux applis. */
+/** Écran principal : interrupteur général, étapes à valider, motifs appels / messages, essai, journal. */
 public class MainActivity extends Activity {
     private SharedPreferences sp;
-    private boolean askedNotif;
-    private TextView status, strengthVal, logView;
-    private Button notifBtn, phoneBtn, batteryBtn;
+    private TextView masterBtn, steps, strengthVal, logView;
+    private Button fixBtn;
+    private Runnable fixAction;
+    private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle b) {
@@ -34,34 +47,33 @@ public class MainActivity extends Activity {
         setContentView(sv);
 
         Ui.title(root, "⚡ فلاش سرعة");
-        Ui.small(root, "كل حاجة تتحكم فيها: المكالمات عندها النمط تاعها، والرسائل عندها النمط تاعها، وكل تطبيق تقدر تعطيه نمط خاص.");
 
-        // ---- Avertissement : flash du système
-        Ui.section(root, "⚠️ مهم: طفّي فلاش النظام");
-        Ui.small(root, "إذا الفلاش يخدم كيما ديما (نفس السرعة) كي يجيك اتصال، معناها فلاش النظام تاع التيليفون هو اللي خدام، ماشي هاد التطبيق. لازم تطفيه باش ما يتداخلوش:\n"
-                + "• Samsung: الإعدادات ← إمكانية الوصول ← إعدادات متقدمة ← إشعار الفلاش\n"
-                + "• Xiaomi/Redmi: الإعدادات ← الإشعارات (ولا تطبيق الهاتف ← الإعدادات) ← فلاش عند الرنين\n"
-                + "• Oppo/Realme/Huawei/Honor: دوّر في الإعدادات على «فلاش» ولا «Flash»");
-        Ui.button(root, "حل إعدادات إمكانية الوصول", v -> {
-            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
+        // ---- Interrupteur général
+        masterBtn = new TextView(this);
+        masterBtn.setGravity(Gravity.CENTER);
+        masterBtn.setTextSize(22);
+        masterBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        masterBtn.setTextColor(Color.WHITE);
+        masterBtn.setOnClickListener(v -> {
+            sp.edit().putBoolean(Prefs.MASTER, !Trigger.master(this)).apply();
+            if (Trigger.master(this)) KeepAliveService.start(this, "écran", true);
+            refreshStatus();
         });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 72));
+        mlp.topMargin = Ui.dp(this, 12);
+        root.addView(masterBtn, mlp);
 
-        // ---- Autorisations
-        Ui.section(root, "🔐 الصلاحيات");
-        status = Ui.small(root, "");
-        notifBtn = Ui.button(root, "فعّل الوصول للإشعارات (الرسائل)", v ->
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        phoneBtn = Ui.button(root, "اسمح بحالة الهاتف (المكالمات)", v ->
-                requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, 1));
-        batteryBtn = Ui.button(root, "ما تخليش البطارية تحبس التطبيق", v -> askBattery());
-        Ui.check(root, "خلّي التطبيق خدام ديما في الخلفية (إشعار صغير دايم) — مستحسن", Prefs.keepAlive(this), (v, on) -> {
-            sp.edit().putBoolean(Prefs.KEEP_ALIVE, on).apply();
-            if (on) KeepAliveService.start(this, "écran"); else KeepAliveService.stop(this);
-        });
-        Ui.small(root, "Xiaomi/Redmi/Oppo/Huawei: زيد فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وفي قائمة التطبيقات المفتوحة قفّلو بالقفل 🔒.");
-        Ui.small(root, "إذا خيار الإشعارات مقفول (Android 13+): معلومات التطبيق ← ⋮ ← «السماح بالإعدادات المقيدة».");
-        Ui.button(root, "معلومات التطبيق", v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:" + getPackageName()))));
+        // ---- Étapes
+        Ui.section(root, "✅ باش يخدم في الخلفية");
+        steps = Ui.text(root, "", 15);
+        fixBtn = Ui.button(root, "", v -> { if (fixAction != null) fixAction.run(); });
+        Ui.small(root, "دير الخطوات وحدة بوحدة: الزر يوريك الخطوة اللي ناقصة. كي يكملو كامل يولي كلش ✅.");
+        Ui.button(root, "🔔 تجربة حقيقية: اضغط وطفّي الشاشة (10 ثواني)", v -> backgroundTest());
+        Ui.small(root, "إذا الفلاش شعل والشاشة مطفية، معناها التطبيق يخدم في الخلفية ✅. إذا لا، شوف «واش صرا» التحت.");
+
+        Ui.small(root, "⚠️ طفّي فلاش النظام تاع التيليفون (Samsung: إمكانية الوصول ← إعدادات متقدمة ← إشعار الفلاش؛ Xiaomi: الإعدادات ← الإشعارات ← فلاش) باش ما يتداخلش.");
+        Ui.small(root, "Xiaomi/Redmi/Oppo/Huawei: فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وفي قائمة التطبيقات المفتوحة قفّلو بالقفل 🔒.");
+        Ui.button(root, "معلومات التطبيق (Autostart، الإعدادات المقيدة…)", v -> openAppInfo());
 
         // ---- Appels
         Ui.section(root, "📞 المكالمات");
@@ -84,7 +96,7 @@ public class MainActivity extends Activity {
 
         // ---- Journal
         Ui.section(root, "🧪 واش صرا (آخر الأحداث)");
-        Ui.small(root, "عيّط لروحك ولا بعث ميساج، ومن بعد ارجع هنا: تشوف واش التطبيق حس بيه ولا لا.");
+        Ui.small(root, "عيّط لروحك ولا بعث ميساج، ومن بعد ارجع هنا وصوّر هاد الجزء.");
         logView = Ui.text(root, "", 13);
         logView.setTextIsSelectable(true);
         LinearLayout lr = Ui.row(root);
@@ -95,6 +107,11 @@ public class MainActivity extends Activity {
         Ui.section(root, "⚙️ عام");
         Ui.check(root, "غير كي تكون الشاشة مطفية", Prefs.screenOffOnly(this),
                 (v, on) -> sp.edit().putBoolean(Prefs.SCREEN_OFF_ONLY, on).apply());
+        Ui.check(root, "خلّي التطبيق خدام ديما في الخلفية (إشعار صغير دايم) — لازم", Prefs.keepAlive(this), (v, on) -> {
+            sp.edit().putBoolean(Prefs.KEEP_ALIVE, on).apply();
+            if (on) KeepAliveService.start(this, "écran", true); else KeepAliveService.stop(this);
+            refreshStatus();
+        });
         int max = Flasher.get(this).maxStrength();
         if (max > 1) {
             strengthVal = Ui.label(root, "");
@@ -105,9 +122,8 @@ public class MainActivity extends Activity {
                 showStrength(max);
             });
             showStrength(max);
-        } else {
-            Ui.small(root, "قوة الضوء: هاد التيليفون ما يخليش نبدلوها (يلزم Android 13 وفلاش يقبل).");
         }
+        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.0");
     }
 
     private void showStrength(int max) {
@@ -118,9 +134,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Trigger.master(this)) KeepAliveService.start(this, "écran", true);
+        h.postDelayed(this::refreshStatus, 400);
         refreshStatus();
         logView.setText(EventLog.read(this));
-        KeepAliveService.start(this, "écran");
     }
 
     @Override
@@ -131,37 +148,82 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (Trigger.master(this)) KeepAliveService.start(this, "écran", true);
         refreshStatus();
     }
 
+    // ---------------------------------------------------------------- état
+
+    private boolean granted(String perm) { return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
+
     private void refreshStatus() {
-        boolean notif = notifAccess();
-        boolean phone = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+        boolean master = Trigger.master(this);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(Ui.dp(this, 18));
+        bg.setColor(master ? Color.rgb(30, 150, 70) : Color.rgb(150, 40, 40));
+        masterBtn.setBackground(bg);
+        masterBtn.setText(master ? "🟢 فلاش التطبيق شاعل\n(اضغط باش تطفيه)" : "🔴 فلاش التطبيق مطفي\n(اضغط باش تشعلو)");
+
+        boolean flash = Flasher.get(this).hasFlash();
+        boolean listener = enabledIn("enabled_notification_listeners", FlashListener.class);
+        boolean access = accessibilityOn();
+        boolean phone = granted(Manifest.permission.READ_PHONE_STATE);
+        boolean cam = granted(Manifest.permission.CAMERA);
+        boolean notifPerm = Build.VERSION.SDK_INT < 33 || granted("android.permission.POST_NOTIFICATIONS");
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         boolean battery = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
-        boolean flash = Flasher.get(this).hasFlash();
-        if (android.os.Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
-                && !askedNotif) {
-            askedNotif = true;
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        boolean service = Prefs.keepAlive(this) && KeepAliveService.isRunning();
+
+        StringBuilder s = new StringBuilder();
+        s.append(flash ? "✅" : "❌").append(" فلاش موجود\n");
+        s.append(phone ? "✅" : "❌").append(" 1. حالة الهاتف (المكالمات)\n");
+        s.append(cam ? "✅" : "❌").append(" 2. الكاميرا (باش يشعل الفلاش في الخلفية)\n");
+        s.append(notifPerm ? "✅" : "❌").append(" 3. الإشعارات (باش تبقى الخدمة)\n");
+        s.append(listener ? "✅" : "❌").append(" 4. الوصول للإشعارات (الرسائل)\n");
+        s.append(access ? "✅" : "➖").append(" 5. إمكانية الوصول (اختياري، أقوى)\n");
+        s.append(battery ? "✅" : "❌").append(" 6. البطارية بلا قيود\n");
+        s.append(service ? "✅" : "❌").append(" 7. الخدمة خدامة")
+                .append(service && KeepAliveService.hasCamera() ? " مع الفلاش" : "");
+        steps.setText(s);
+
+        fixAction = null;
+        String label = null;
+        if (!phone || !cam || !notifPerm) {
+            label = "👉 اسمح بالصلاحيات (1، 2، 3)";
+            fixAction = () -> requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE, Manifest.permission.CAMERA,
+                    "android.permission.POST_NOTIFICATIONS"}, 1);
+        } else if (!listener) {
+            label = "👉 4. فعّل «فلاش سرعة» في الوصول للإشعارات";
+            fixAction = () -> {
+                Toast.makeText(this, "إذا كان مقفول: معلومات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            };
+        } else if (!battery) {
+            label = "👉 6. خلّي البطارية بلا قيود";
+            fixAction = this::askBattery;
+        } else if (!service && Prefs.keepAlive(this)) {
+            label = "👉 7. شغّل الخدمة";
+            fixAction = () -> { KeepAliveService.start(this, "écran", true); h.postDelayed(this::refreshStatus, 500); };
+        } else if (!access) {
+            label = "➕ 5. (اختياري) فعّل «فلاش سرعة» في إمكانية الوصول";
+            fixAction = () -> {
+                Toast.makeText(this, "التطبيقات المثبتة ← فلاش سرعة ← شغّل", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            };
         }
-        status.setText((flash ? "✅ فلاش موجود" : "❌ ما كانش فلاش") + "\n"
-                + (notif ? "✅" : "❌") + " الوصول للإشعارات\n"
-                + (phone ? "✅" : "❌") + " حالة الهاتف\n"
-                + (battery ? "✅" : "⚠️") + " البطارية بلا قيود");
-        notifBtn.setVisibility(notif ? android.view.View.GONE : android.view.View.VISIBLE);
-        phoneBtn.setVisibility(phone ? android.view.View.GONE : android.view.View.VISIBLE);
-        batteryBtn.setVisibility(battery ? android.view.View.GONE : android.view.View.VISIBLE);
+        fixBtn.setVisibility(label == null ? View.GONE : View.VISIBLE);
+        if (label != null) fixBtn.setText(label);
     }
 
-    private boolean notifAccess() {
-        String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+    private boolean enabledIn(String setting, Class<?> cls) {
+        String flat = Settings.Secure.getString(getContentResolver(), setting);
         if (flat == null) return false;
-        ComponentName me = new ComponentName(this, FlashListener.class);
+        ComponentName me = new ComponentName(this, cls);
         for (String s : flat.split(":")) if (me.equals(ComponentName.unflattenFromString(s))) return true;
         return false;
     }
+
+    private boolean accessibilityOn() { return enabledIn(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, FlashAccessibility.class); }
 
     private void askBattery() {
         try {
@@ -169,6 +231,46 @@ public class MainActivity extends Activity {
                     Uri.parse("package:" + getPackageName())));
         } catch (Exception e) {
             startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        }
+    }
+
+    private void openAppInfo() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+    }
+
+    // ---------------------------------------------------------------- essai en arrière-plan
+
+    /** Publie une vraie notification dans 10 s : elle passe par le même chemin qu'un message reçu. */
+    private void backgroundTest() {
+        if (!Trigger.master(this)) { Toast.makeText(this, "شعّل الزر الأخضر الفوق قبل", Toast.LENGTH_LONG).show(); return; }
+        EventLog.add(this, "🔔 التجربة: الإشعار يتبعث بعد 10 ثواني");
+        Toast.makeText(this, "طفّي الشاشة دروك واستنى 10 ثواني…", Toast.LENGTH_LONG).show();
+        final android.content.Context app = getApplicationContext();
+        h.postDelayed(() -> postTest(app), 10_000);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void postTest(android.content.Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel("test", "تجربة", NotificationManager.IMPORTANCE_DEFAULT));
+            b = new Notification.Builder(c, "test");
+        } else {
+            b = new Notification.Builder(c);
+        }
+        Bundle ex = new Bundle();
+        ex.putBoolean(FlashListener.EXTRA_TEST, true);
+        Notification n = b.setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("⚡ تجربة فلاش سرعة")
+                .setContentText("إذا الفلاش شعل، التطبيق يخدم في الخلفية")
+                .setAutoCancel(true)
+                .addExtras(ex)
+                .build();
+        try {
+            nm.notify(7, n);
+        } catch (Exception e) {
+            EventLog.add(c, "⚠️ ما قدرتش نبعث إشعار التجربة: " + e.getClass().getSimpleName());
         }
     }
 }

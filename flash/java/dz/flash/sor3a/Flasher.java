@@ -88,7 +88,6 @@ final class Flasher {
         if (SystemClock.uptimeMillis() >= endAt) { stop(); return; }
         if (!lit) {
             if (!setTorch(true)) {
-                if (!busyLogged) { busyLogged = true; EventLog.add(ctx, "⚠️ الفلاش مشغول (الكاميرا ولا فلاش النظام راهو يستعملو)"); }
                 if (!callMode) { stop(); return; }
                 h.postDelayed(tick, p.on + p.off); // appel : on réessaie
                 return;
@@ -135,7 +134,11 @@ final class Flasher {
             }
             lit = on;
             return true;
-        } catch (Exception e) { // caméra occupée par une autre appli, etc.
+        } catch (Exception e) { // caméra occupée par une autre appli, accès refusé en arrière-plan...
+            if (on && !busyLogged) {
+                busyLogged = true;
+                EventLog.add(ctx, "⚠️ أندرويد رفض يشعل الفلاش: " + e.getClass().getSimpleName() + " " + e.getMessage());
+            }
             lit = false;
             return false;
         }

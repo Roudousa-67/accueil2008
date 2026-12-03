@@ -1,5 +1,7 @@
 # فلاش سرعة (Flash Sor3a)
 
+Version 3.0 : interrupteur général, étapes guidées, essai réel en arrière-plan, service au premier plan de type caméra (flash autorisé en arrière-plan), écoute directe de l’état d’appel, service d’accessibilité facultatif comme deuxième voie.
+
 Version 2.0 : tout se règle séparément.
 
 - **Appels** (téléphone, WhatsApp…) : motif propre (nombre de flashs par salve, durée allumé, durée éteint, pause entre salves), répété jusqu'au décroché ou raccroché, 60 s max.

@@ -9,6 +9,6 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         EventLog.add(c, "🔄 " + (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()) ? "التيليفون تشعل" : "التطبيق تحدّث"));
-        KeepAliveService.start(c, "démarrage");
+        KeepAliveService.start(c, "démarrage", false);
     }
 }
