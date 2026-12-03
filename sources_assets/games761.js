@@ -89,6 +89,7 @@
     if (!m || m.event !== 'message' || P.seen.has(m.id)) continue; P.seen.add(m.id);
     let d = null; try { d = JSON.parse(m.message); } catch (e) { continue; }
     if (!d || typeof d.name !== 'string') continue;
+    safe(() => window.Jeux800Phone && Jeux800Phone.onMessage(d, d.name.slice(0, 20).replace(/[<>]/g, '') || 'Passager'));   // 8.00 : musique proposée
     const name = d.name.slice(0, 20).replace(/[<>]/g, '') || 'Passager', sc = Object.assign({}, store.get('phoneScores751', {}));
     const o = sc[name] || {}; if (Number.isFinite(d.city)) o.city = Math.max(0, Math.min(999, d.city | 0)); if (Array.isArray(d.found)) { o.plates = d.found.length; d.found.slice(0, 120).forEach(c => { if (DEPS.some(x => x[0] === c)) togglePlate(c, name); }); } o.at = Date.now(); sc[name] = o; store.set('phoneScores751', sc);
     if (tab === 'games') render();
