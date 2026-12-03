@@ -1,0 +1,6 @@
+{
+  "version": "8.01",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.01/Accueil2008GT_v8.01.apk",
+  "sha256": "",
+  "notes": "Le résumé du trajet ne s’affiche plus aux feux rouges : il vient à la fin, dès que tu coupes le contact (si ta voiture l’envoie), sinon au démarrage suivant (« Ton dernier trajet »)."
+}

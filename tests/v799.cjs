@@ -19,15 +19,16 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  assert.equal(run("store.get('v3dCar798','m')"),'m','moyenne par défaut');
  // Résumé à l'arrêt
  run("tab='home';render();trk={id:'t1',t0:Date.now()-20*60000,t1:Date.now(),km:12.3,mx:80,from:'Strasbourg',to:''};if(trip)trip.eco={secs:1200,acc:0,brk:2,over:5,rpmSecs:0,rpmHigh:0};curSpeed=()=>({v:0,src:'t'});");
- run("Resume799.R.since=Date.now()-10000;Resume799.tick();");
- assert(!run("!!document.querySelector('[data-resume799]')"),'pas de résumé avant 45 s');
- run("Resume799.R.since=Date.now()-50000;Resume799.tick();");
- assert(run("!!document.querySelector('[data-resume799]')"),'résumé après 45 s d’arrêt');
- assert(/12,3 km/.test(run("document.querySelector('[data-resume799]').textContent")),'distance du trajet');
- run("curSpeed=()=>({v:30,src:'t'});Resume799.tick();");
- assert(!run("!!document.querySelector('[data-resume799]')"),'se ferme quand on repart');
- run("trk.km=14;car={ign:0,ts:Date.now()};curSpeed=()=>({v:0,src:'t'});Resume799.R.since=0;Resume799.tick();Resume799.tick();");
+ run("Resume799.R.since=Date.now()-60000;Resume799.R.savedAt=0;Resume799.tick();");
+ assert(!run("!!document.querySelector('[data-resume799]')"),'8.01 : plus de résumé à un simple arrêt (feu rouge)');
+ assert.equal(run("store.get(Resume799.SNAP,{}).km"),12.3,'trajet gardé en mémoire pour la fin');
+ run("trk.km=14;car={ign:1,ts:Date.now()};Resume799.tick();car={ign:0,ts:Date.now()};Resume799.tick();");
  assert(run("!!document.querySelector('[data-resume799]')"),'contact coupé : résumé tout de suite');
+ assert(/14,0 km/.test(run("document.querySelector('[data-resume799]').textContent")),'distance du trajet');
+ assert.equal(run("store.get(Resume799.SNAP,null)"),null,'pas de second résumé au démarrage');
+ run("act('res799:close');");
+ run("store.set(Resume799.SNAP,{id:'vieux',km:8.5,from:'Colmar',to:'Strasbourg',ms:1800000,cons:5.9,cost:1.2,score:90,notes:[],at:Date.now()-3600000});trk=null;Resume799.show(store.get(Resume799.SNAP),true);");
+ assert(/Ton dernier trajet/.test(run("document.querySelector('[data-resume799]').textContent")),'au démarrage : « Ton dernier trajet »');
  run("act('res799:close');");
  // Musique : dernière écoute retenue
  run("onMedia({pkg:'com.spotify.music',title:'Route de nuit',playing:true},true);");
