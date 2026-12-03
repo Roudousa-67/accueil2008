@@ -2,7 +2,8 @@
    L'autoradio ne reçoit pas la coupure du contact et le Stop & Start coupe aussi le moteur aux feux : le résumé
    s'ouvre quand la voiture est arrêtée depuis 45 s après au moins 1 km, et se ferme tout seul si tu repars.
    Chiffres : parcours en cours (distance, durée, départ), consommation et prix du carburant de l'appli, et le
-   compteur d'éco-conduite du trajet (freinages, accélérations, secondes au-dessus de la limite). */
+   compteur d'éco-conduite du trajet (freinages, accélérations, secondes au-dessus de la limite).
+   Si le boîtier CAN transmet le contact (car.ign), le résumé s'ouvre dès qu'il est coupé. */
 (() => {
  'use strict';
  const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -34,7 +35,9 @@
   if (v != null && v > 8) { R.since = 0; if (R.open && R.auto) { R.open = null; safe(() => render()); } return; }
   if (!t || v == null || v > 2) { R.since = 0; return; }
   if (!R.since) R.since = Date.now();
-  if (Date.now() - R.since < 45000 || R.open) return;
+  // Si le boîtier envoie le contact : résumé dès qu'il est coupé, sans attendre 45 s.
+  const ign = safe(() => (car && Date.now() - car.ts < 5000 && (car.ign === 0 || car.ign === 1)) ? car.ign : null, null);
+  if ((ign !== 0 && Date.now() - R.since < 45000) || R.open) return;
   const km = Number(t.km) || 0, last = R.shownKm[t.id] || 0;
   if (km < 1 || km - last < 1) return;   // au moins 1 km depuis le dernier résumé de ce parcours
   const s = snapshot(); if (!s) return;
