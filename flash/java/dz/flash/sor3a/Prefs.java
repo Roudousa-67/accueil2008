@@ -20,6 +20,8 @@ final class Prefs {
         return c.getApplicationContext().getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
+    static final String KEEP_ALIVE = "keep_alive";
+    static boolean keepAlive(Context c) { return get(c).getBoolean(KEEP_ALIVE, true); }
     static boolean screenOffOnly(Context c) { return get(c).getBoolean(SCREEN_OFF_ONLY, false); }
     static int strength(Context c) { return get(c).getInt(STRENGTH, 0); }
 

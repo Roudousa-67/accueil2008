@@ -33,6 +33,7 @@ final class Flasher {
     private int burstLeft, repeatsLeft;
     private long endAt;
     private Runnable doneCb;
+    private boolean busyLogged;
     private PowerManager.WakeLock wl;
 
     private Flasher(Context c) {
@@ -54,6 +55,7 @@ final class Flasher {
         running = true;
         callMode = call;
         doneCb = onDone;
+        busyLogged = false;
         burstLeft = p.count;
         repeatsLeft = call ? Integer.MAX_VALUE : p.repeats;
         endAt = SystemClock.uptimeMillis() + Prefs.CALL_MAX_MS;
@@ -85,7 +87,12 @@ final class Flasher {
         if (!running) return;
         if (SystemClock.uptimeMillis() >= endAt) { stop(); return; }
         if (!lit) {
-            if (!setTorch(true)) { stop(); return; }
+            if (!setTorch(true)) {
+                if (!busyLogged) { busyLogged = true; EventLog.add(ctx, "⚠️ الفلاش مشغول (الكاميرا ولا فلاش النظام راهو يستعملو)"); }
+                if (!callMode) { stop(); return; }
+                h.postDelayed(tick, p.on + p.off); // appel : on réessaie
+                return;
+            }
             burstLeft--;
             h.postDelayed(tick, p.on);
             return;

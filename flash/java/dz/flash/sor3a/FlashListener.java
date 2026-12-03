@@ -23,12 +23,16 @@ public class FlashListener extends NotificationListenerService {
         boolean call = Notification.CATEGORY_CALL.equals(n.category);
         if (call) {
             // Appel entrant = notification d'appel avec écran plein ; l'appel en cours n'en a pas.
-            boolean incoming = n.fullScreenIntent != null
+            // Appel entrant : pas encore de chronomètre (l'appel en cours en a un) et pas décroché.
+            boolean incoming = !n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false)
                     && !TelephonyManager.EXTRA_STATE_OFFHOOK.equals(Flasher.phoneState);
             Profile prof = Prefs.call(this);
             if (incoming && prof.enabled && !Flasher.blockedByScreen(this)) {
                 callKey = sbn.getKey();
-                if (!f.isCallRunning()) f.play(prof, true, false, null);
+                if (!f.isCallRunning()) {
+                    f.play(prof, true, false, null);
+                    EventLog.add(this, "📞 إشعار مكالمة من " + sbn.getPackageName() + " ← ⚡");
+                }
             } else if (!incoming && f.isCallRunning()) {
                 f.stop();
             }
@@ -49,6 +53,7 @@ public class FlashListener extends NotificationListenerService {
         if (!TelephonyManager.EXTRA_STATE_IDLE.equals(Flasher.phoneState)) return; // pas pendant un appel
         if (Flasher.blockedByScreen(this)) return;
         f.play(prof, false, false, null);
+        EventLog.add(this, "💬 ميساج من " + sbn.getPackageName() + " ← ⚡ " + prof.count + "×" + prof.repeats);
     }
 
     @Override
@@ -63,7 +68,14 @@ public class FlashListener extends NotificationListenerService {
     }
 
     @Override
+    public void onListenerConnected() {
+        EventLog.add(this, "✅ الوصول للإشعارات متصل");
+        KeepAliveService.start(this, "écoute");
+    }
+
+    @Override
     public void onListenerDisconnected() {
+        EventLog.add(this, "❌ الوصول للإشعارات تقطع");
         Flasher.get(this).stop();
     }
 }

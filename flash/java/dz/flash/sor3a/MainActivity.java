@@ -18,7 +18,8 @@ import android.widget.TextView;
 /** Écran principal : autorisations, motif des appels, motif général des messages, accès aux applis. */
 public class MainActivity extends Activity {
     private SharedPreferences sp;
-    private TextView status, strengthVal;
+    private boolean askedNotif;
+    private TextView status, strengthVal, logView;
     private Button notifBtn, phoneBtn, batteryBtn;
 
     @Override
@@ -35,6 +36,16 @@ public class MainActivity extends Activity {
         Ui.title(root, "⚡ فلاش سرعة");
         Ui.small(root, "كل حاجة تتحكم فيها: المكالمات عندها النمط تاعها، والرسائل عندها النمط تاعها، وكل تطبيق تقدر تعطيه نمط خاص.");
 
+        // ---- Avertissement : flash du système
+        Ui.section(root, "⚠️ مهم: طفّي فلاش النظام");
+        Ui.small(root, "إذا الفلاش يخدم كيما ديما (نفس السرعة) كي يجيك اتصال، معناها فلاش النظام تاع التيليفون هو اللي خدام، ماشي هاد التطبيق. لازم تطفيه باش ما يتداخلوش:\n"
+                + "• Samsung: الإعدادات ← إمكانية الوصول ← إعدادات متقدمة ← إشعار الفلاش\n"
+                + "• Xiaomi/Redmi: الإعدادات ← الإشعارات (ولا تطبيق الهاتف ← الإعدادات) ← فلاش عند الرنين\n"
+                + "• Oppo/Realme/Huawei/Honor: دوّر في الإعدادات على «فلاش» ولا «Flash»");
+        Ui.button(root, "حل إعدادات إمكانية الوصول", v -> {
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
+        });
+
         // ---- Autorisations
         Ui.section(root, "🔐 الصلاحيات");
         status = Ui.small(root, "");
@@ -43,6 +54,11 @@ public class MainActivity extends Activity {
         phoneBtn = Ui.button(root, "اسمح بحالة الهاتف (المكالمات)", v ->
                 requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, 1));
         batteryBtn = Ui.button(root, "ما تخليش البطارية تحبس التطبيق", v -> askBattery());
+        Ui.check(root, "خلّي التطبيق خدام ديما في الخلفية (إشعار صغير دايم) — مستحسن", Prefs.keepAlive(this), (v, on) -> {
+            sp.edit().putBoolean(Prefs.KEEP_ALIVE, on).apply();
+            if (on) KeepAliveService.start(this, "écran"); else KeepAliveService.stop(this);
+        });
+        Ui.small(root, "Xiaomi/Redmi/Oppo/Huawei: زيد فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وفي قائمة التطبيقات المفتوحة قفّلو بالقفل 🔒.");
         Ui.small(root, "إذا خيار الإشعارات مقفول (Android 13+): معلومات التطبيق ← ⋮ ← «السماح بالإعدادات المقيدة».");
         Ui.button(root, "معلومات التطبيق", v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + getPackageName()))));
@@ -65,6 +81,15 @@ public class MainActivity extends Activity {
         Ui.section(root, "📱 التطبيقات");
         Ui.small(root, "اختار شكون يشعل الفلاش (سناب شات، SMS، واتساب، إنستغرام…) وعطي لكل واحد النمط تاعو.");
         Ui.button(root, "اختار التطبيقات ونمط كل واحد ←", v -> startActivity(new Intent(this, AppsActivity.class)));
+
+        // ---- Journal
+        Ui.section(root, "🧪 واش صرا (آخر الأحداث)");
+        Ui.small(root, "عيّط لروحك ولا بعث ميساج، ومن بعد ارجع هنا: تشوف واش التطبيق حس بيه ولا لا.");
+        logView = Ui.text(root, "", 13);
+        logView.setTextIsSelectable(true);
+        LinearLayout lr = Ui.row(root);
+        Ui.chip(lr, "حدّث", v -> logView.setText(EventLog.read(this)));
+        Ui.chip(lr, "امسح", v -> { EventLog.clear(this); logView.setText(EventLog.read(this)); });
 
         // ---- Général
         Ui.section(root, "⚙️ عام");
@@ -94,6 +119,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshStatus();
+        logView.setText(EventLog.read(this));
+        KeepAliveService.start(this, "écran");
     }
 
     @Override
@@ -113,6 +140,12 @@ public class MainActivity extends Activity {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         boolean battery = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
         boolean flash = Flasher.get(this).hasFlash();
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+                && !askedNotif) {
+            askedNotif = true;
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        }
         status.setText((flash ? "✅ فلاش موجود" : "❌ ما كانش فلاش") + "\n"
                 + (notif ? "✅" : "❌") + " الوصول للإشعارات\n"
                 + (phone ? "✅" : "❌") + " حالة الهاتف\n"
