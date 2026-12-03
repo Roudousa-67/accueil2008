@@ -52,7 +52,18 @@
   notice('Vue 3D indisponible (' + (navigator.onLine === false ? 'pas de réseau' : 'carte non chargée') + ') : vue habituelle.');
   destroy(); safe(() => render());
  }
- function destroy() { safe(() => V.map && V.map.remove()); V.map = null; if (V.el) V.el.remove(); V.el = null; V.ok = false; V.engine = ''; document.querySelectorAll('#screen canvas[data-road]').forEach(c => { c.style.visibility = ''; }); }
+ function destroy() { safe(() => V.map && V.map.remove()); V.map = null; if (V.el) V.el.remove(); V.el = null; V.ok = false; V.engine = ''; document.querySelectorAll('#screen canvas[data-road]').forEach(c => { c.style.visibility = ''; }); document.querySelectorAll('[data-v3d798]').forEach(b => b.removeAttribute('data-v3d798')); }
+ // 7.98 : sur la carte, la voiture est centrée, à une taille lisible, vue de derrière ; la carte se décale pour que la
+ // position GPS tombe sous ses roues (comme Waze). Avant, elle restait sur la voie du décor dessiné (à droite, en bas).
+ const SIZES = { s: 20, m: 26, l: 34 }, CAR_BOTTOM = 9;
+ const carH = () => SIZES[store.get('v3dCar798', 'm')] || SIZES.m;
+ function carCss() {
+  let st = document.getElementById('css798'); if (!st) { st = document.createElement('style'); st.id = 'css798'; document.head.appendChild(st); }
+  const css = `[data-roadbox][data-v3d798] [data-car360]{left:50%!important;right:auto!important;top:auto!important;bottom:${CAR_BOTTOM}%!important;height:${carH()}%!important;width:auto!important;aspect-ratio:503/300!important;transform:translateX(-50%)!important;background-position:52.174% 0!important;z-index:3}`;
+  if (st.textContent !== css) st.textContent = css;
+ }
+ // Hauteur, depuis le haut du widget, du point où les roues touchent la route.
+ const contactY = h => h * (1 - CAR_BOTTOM / 100) - h * carH() / 100 * 0.1;
  function trafficLayer(m) {   // bouchons en direct (Mapbox Traffic v1)
   safe(() => {
    m.addSource('trafic794', { type: 'vector', url: 'mapbox://mapbox.mapbox-traffic-v1' });
@@ -76,7 +87,7 @@
      center, zoom: 17, pitch: 64, bearing: 0, interactive: false, attributionControl: true, fadeDuration: 0, maxPitch: 75 });
     V.map.on('style.load', () => trafficLayer(V.map));
    } else {
-    V.map = new maplibregl.Map({ container: inner, style: V.style || STYLE, center, zoom: 17.2, pitch: 62, bearing: 0, interactive: false, attributionControl: false, fadeDuration: 0, maxPitch: 70 });
+    V.map = new maplibregl.Map({ container: inner, style: V.style || STYLE, center, zoom: 17.2, pitch: 62, bearing: 0, interactive: false, attributionControl: false, fadeDuration: 0, maxPitch: 72 });
    }
    V.map.on('load', () => { V.ok = true; V.loadedAt = Date.now(); V.failed = 0; follow(true); safe(attach); });
    V.map.on('webglcontextlost', () => { destroy(); });   // jamais de cadre vide : le décor revient, la carte est recréée
@@ -102,6 +113,7 @@
   const cv = box.querySelector('canvas[data-road]');
   if (V.el.parentNode !== box) { if (cv && cv.nextSibling) box.insertBefore(V.el, cv.nextSibling); else box.appendChild(V.el); safe(() => V.map.resize()); }
   if (cv) cv.style.visibility = V.ok ? 'hidden' : '';
+  if (V.ok) { carCss(); if (!box.hasAttribute('data-v3d798')) { box.setAttribute('data-v3d798', ''); follow(true); } } else box.removeAttribute('data-v3d798');
   V.el.style.filter = V.engine !== 'mapbox' && safe(() => roadKind().night, false) ? 'brightness(.55) saturate(.85)' : '';
   if (V.engine === 'mapbox' && V.ok) { const lp = lightPreset(); if (lp !== V.light) { V.light = lp; safe(() => V.map.setConfigProperty('basemap', 'lightPreset', lp)); } }
  }
@@ -110,7 +122,8 @@
   const l = here(); if (!V.map || !V.ok || !l) return;
   if (Number.isFinite(l.brg) && l.brg >= 0 && (l.spd || 0) > 2.2) V.bearing = l.brg;
   const h = (V.el && V.el.clientHeight) || 300, mb = V.engine === 'mapbox';
-  safe(() => V.map.easeTo({ center: [l.lon, l.lat], bearing: V.bearing, pitch: mb ? 64 : 62, zoom: mb ? 17 : 17.2, padding: { top: Math.round(h * .45), bottom: 0, left: 0, right: 0 }, duration: now ? 0 : 950, easing: t => t }));
+  const top = Math.max(0, Math.min(h - 20, Math.round(2 * contactY(h) - h)));   // le centre de la carte = sous les roues
+  safe(() => V.map.easeTo({ center: [l.lon, l.lat], bearing: V.bearing, pitch: mb ? 70 : 69, zoom: mb ? 17.6 : 17.8, padding: { top, bottom: 0, left: 0, right: 0 }, duration: now ? 0 : 950, easing: t => t }));
  }
  setInterval(() => { safe(attach); safe(() => follow(false)); }, 1000);
  const r0 = window.render; window.render = function () { const o = r0.apply(this, arguments); safe(attach); return o; };
@@ -123,7 +136,8 @@
    : V.failAt && Date.now() - V.failAt < 5 * 60000 ? 'indisponible : ' + esc(V.err) : (v === 'mapbox' && V.mbxFailAt && Date.now() - V.mbxFailAt < 10 * 60000) ? 'Mapbox indisponible (' + esc(V.mbxErr) + '), 3D OpenStreetMap à la place' : v !== 'decor' ? 'en chargement' : '';
   return `<div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:${p.mut};margin:14px 0 4px">VUE DU WIDGET</div>`
    + setRow(p, 'Vue du widget route', 'Décor dessiné (léger, sans réseau) · 3D OpenStreetMap (gratuite) · Mapbox 3D : vrais volumes, monuments en 3D, éclairage selon l’heure et bouchons en direct. Les vues 3D utilisent la 4G et font plus travailler l’autoradio.' + (v !== 'decor' && st ? ' État : ' + st + '.' : ''),
-     chipBtn(p, 'v3d793:decor', 'Décor dessiné', v === 'decor') + chipBtn(p, 'v3d793:3d', '3D OpenStreetMap', v === '3d') + chipBtn(p, 'v3d793:mapbox', 'Mapbox 3D', v === 'mapbox'));
+     chipBtn(p, 'v3d793:decor', 'Décor dessiné', v === 'decor') + chipBtn(p, 'v3d793:3d', '3D OpenStreetMap', v === '3d') + chipBtn(p, 'v3d793:mapbox', 'Mapbox 3D', v === 'mapbox'))
+   + (v !== 'decor' ? setRow(p, 'Taille de la voiture sur la carte', 'La voiture reste au centre ; ta position GPS est toujours sous ses roues.', [['s', 'Petite'], ['m', 'Moyenne'], ['l', 'Grande']].map(([k, n]) => chipBtn(p, 'v3dcar798:' + k, n, store.get('v3dCar798', 'm') === k)).join('')) : '');
  }
  function install() {
   const c = SETCATS.find(x => x[0] === 'Widgets'), i = c ? c[1].findIndex(s => s[0] === 'Vue voiture et route') : -1; if (i < 0) return;
@@ -133,6 +147,7 @@
  install();
  const act0 = window.act;
  window.act = function (a) {
+  if (typeof a === 'string' && a.startsWith('v3dcar798:')) { store.set('v3dCar798', a.slice(10)); carCss(); follow(true); render(); return; }
   if (a === 'v3d793:3d' || a === 'v3d793:decor' || a === 'v3d793:mapbox') {
    const m = a.slice(7); store.set('view3d793', m); V.failAt = 0; if (m === 'mapbox') V.mbxFailAt = 0; destroy(); render();
    if (m !== 'decor' && !gl(1)) safe(() => toast('Vue 3D impossible : l’autoradio ne gère pas WebGL.'));
