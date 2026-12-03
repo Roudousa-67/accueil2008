@@ -1,6 +1,6 @@
 {
   "version": "8.02",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.02/Accueil2008GT_v8.02.apk",
-  "sha256": "",
+  "sha256": "d002a8eae59928bd62d8c61fda3335ec827412be49f5375b81d72976f5b46f26",
   "notes": "L’écran noir cache Waze aussi quand tu ouvres une autre appli (Radio, Musique, Réglages Android, CarPlay…) ; Waze revient dans son cadre au retour sur l’accueil."
 }

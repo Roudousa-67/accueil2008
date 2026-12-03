@@ -1,6 +1,6 @@
 {
-  "version": "8.01",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.01/Accueil2008GT_v8.01.apk",
-  "sha256": "17a3d638be70f4ab96a45423a461019ec63b9efd348e75f62b8acd75e9b5eae3",
-  "notes": "Le résumé du trajet ne s’affiche plus aux feux rouges : il vient à la fin, dès que tu coupes le contact (si ta voiture l’envoie), sinon au démarrage suivant (« Ton dernier trajet »)."
+  "version": "8.02",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.02/Accueil2008GT_v8.02.apk",
+  "sha256": "d002a8eae59928bd62d8c61fda3335ec827412be49f5375b81d72976f5b46f26",
+  "notes": "L’écran noir cache Waze aussi quand tu ouvres une autre appli (Radio, Musique, Réglages Android, CarPlay…) ; Waze revient dans son cadre au retour sur l’accueil."
 }
