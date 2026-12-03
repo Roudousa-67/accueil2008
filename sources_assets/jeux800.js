@@ -10,7 +10,7 @@
  const card2 = p => p.card2 || '#ffffff18';
  const tile = (p, k, icon, t, sub) => `<button data-act="gsub:${k}" style="background:${card2(p)};border-radius:16px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:150px;color:${p.txt}"><span style="font-size:38px">${icon}</span><b style="font-size:20px">${t}</b><span style="font-size:14px;color:${p.mut}">${sub}</span></button>`;
  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
- const moving = () => safe(() => driving(), false);
+ const rolling = () => safe(() => moving(), false);   // moving() : constante globale de app.js (driving() est privée à games761)
  // ---------- Quiz des panneaux ----------
  function newQuiz() { S.quiz = { ids: shuffle(J.SIGNS.map(s => s[0])).slice(0, 10), i: 0, score: 0, pick: null, opts: null }; }
  function quiz(p) {
@@ -75,7 +75,7 @@
    if (S.sub === 'home') h = h.replace('<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">', m => m + tile(p, 'quiz800', '🚸', 'Quiz des panneaux', '34 panneaux du code de la route') + tile(p, 'pendu800', '🔤', 'Pendu du voyage', 'Mots des lieux traversés et thèmes'));
    return h;
   }
-  const body = moving() ? `<div style="text-align:center;padding:30px 20px"><div style="font-size:54px">⏸</div><div style="font-size:24px;font-weight:800;margin:8px 0">À l’arrêt seulement</div><div style="color:${p.mut}">Les passagers peuvent jouer sur leur téléphone (onglet « Sur les téléphones »).</div></div>` : S.sub === 'quiz800' ? quiz(p) : pendu(p);
+  const body = rolling() ? `<div style="text-align:center;padding:30px 20px"><div style="font-size:54px">⏸</div><div style="font-size:24px;font-weight:800;margin:8px 0">À l’arrêt seulement</div><div style="color:${p.mut}">Les passagers peuvent jouer sur leur téléphone (onglet « Sur les téléphones »).</div></div>` : S.sub === 'quiz800' ? quiz(p) : pendu(p);
   const subs = Games751.subs().map(([a, l, on]) => chipBtn(p, a, l, on)).join('');
   return pageFrame(p, `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${subs}</div><div class="scroll" style="overflow:auto;padding:4px 2px;min-height:0">${body}</div>`);
  };
@@ -87,7 +87,7 @@
   if (a.startsWith('gsub:')) S.sub = a.slice(5);
   if (a === 'gsub:quiz800' || a === 'gsub:pendu800') { tab = 'games'; render(); return; }
   if (a.startsWith('q800:') || a.startsWith('p800:')) {
-   if (moving()) { toast('À l’arrêt, ou sur le téléphone des passagers.'); return; }
+   if (rolling()) { toast('À l’arrêt, ou sur le téléphone des passagers.'); return; }
    const [k, op, v] = a.split(':');
    if (k === 'q800') { const q = S.quiz; if (op === 'new') newQuiz(); else if (op === 'pick' && q && q.pick == null) { q.pick = Number(v); const s = J.SIGNS.find(x => x[0] === q.ids[q.i]); if (q.opts[q.pick] === s[2]) q.score++; } else if (op === 'next' && q) { q.i++; q.pick = null; q.opts = null; } }
    else { const P = S.pendu; if (op === 'new') newPendu(P && P.theme); else if (op === 'theme') newPendu(a.slice(11)); else if (op === 'l' && P && !P.tried.includes(v) && P.errors < J.MAX) { const w = J.plain(P.word); P.tried.push(v); if (!w.includes(v)) P.errors++; else if ([...new Set(w.replace(/[^A-Z]/g, ''))].every(l => P.tried.includes(l))) store.set('pendu800wins', store.get('pendu800wins', 0) + 1); } }
