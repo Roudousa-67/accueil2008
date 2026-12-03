@@ -317,7 +317,7 @@
  }
  window.V743 = { germany };
  // 7.83 : retour à la séquence de masque de la 7.66, y compris si Waze a le focus.
- let hidden746=false,restore783=0,maskGeneration783=0,lastMaskAt783=0;
+ let hidden746=false,restore783=0,maskGeneration783=0,lastMaskAt783=0,extLaunch802=0;
  function maskReason783(){
   if(tab!=='home')return 'page '+tab;
   if(typeof editing!=='undefined'&&editing)return 'personnalisation';
@@ -331,14 +331,9 @@
   if(typeof gbMode!=='function'||gbMode()==='cadre')return true;
   return gbMode()!=='plein'&&(typeof gbLive!=='undefined'&&gbLive||!!store.get('gbLastRect',null)?.pk);
  }
- function syncMask783(){
-  if(typeof document==='undefined'||!document)return;
-  const reason=maskReason783();
-  if(reason){
-   if(restore783){clearTimeout(restore783);restore783=0;maskGeneration783++;}
-   const n=window.Display743Native;
-   if(hidden746||!framed783()||store.get('hideNav746',true)===false||!n)return;
-   // Séquence d'origine : autre appli noire, puis retour au premier plan de l'accueil.
+function doHide783(reason){
+  const n=window.Display743Native;if(!n)return false;
+  // Séquence d'origine : autre appli noire, puis retour au premier plan de l'accueil.
    try{
     let r=typeof n.hideViaCompanion==='function'?n.hideViaCompanion():'{"ok":false}';
     let ok=false;try{ok=(typeof r==='string'?JSON.parse(r):r)?.ok===true;}catch(e){}
@@ -350,15 +345,44 @@
     try{window.GpsDock?.gpsVisible(false);}catch(e){}
     if(typeof dlogAdd==='function')dlogAdd('cadre','masque 7.66 demandé : '+reason+' ('+r+')');
    }catch(e){if(typeof dlogAdd==='function')dlogAdd('cadre','appel du masque refusé');}
+  return true;
+ }
+ function syncMask783(){
+  if(typeof document==='undefined'||!document)return;
+  const reason=maskReason783();
+  if(reason){
+   if(restore783){clearTimeout(restore783);restore783=0;maskGeneration783++;}
+   const n=window.Display743Native;
+   if(hidden746||!framed783()||store.get('hideNav746',true)===false||!n)return;
+   doHide783(reason);
    return;
   }
   if(!hidden746||restore783)return;
+  // 8.02 : pas de remise de Waze tant que l'accueil n'est pas à l'écran, ni juste après l'ouverture d'une autre appli.
+  if(document.visibilityState==='hidden'||Date.now()-extLaunch802<2500)return;
   const generation=maskGeneration783,delay=Math.max(350,800-(Date.now()-lastMaskAt783));
   restore783=setTimeout(()=>{
-   restore783=0;if(generation!==maskGeneration783||maskReason783())return;
+   restore783=0;if(generation!==maskGeneration783||maskReason783()||document.visibilityState==='hidden'||Date.now()-extLaunch802<2500)return;
    hidden746=false;maskGeneration783++;
    if(typeof gbLaunch==='function')gbLaunch(true,'retour sur l’accueil');
   },delay);
+ }
+ // 8.02 : écran noir aussi avant d'ouvrir une autre appli (Radio, Musique, Réglages Android, CarPlay…), sinon la
+ // fenêtre de Waze reste par-dessus. La compagnon remet l'accueil devant après 0,75 s : l'appli demandée est donc
+ // ouverte après 0,9 s. Waze revient dans son cadre au retour sur l'accueil (même chemin que pour les pages).
+ const isGps802=s=>/waze|maps|osmand|sygic|here\.app|tomtom|navi|coyote/i.test(s)||s===String(store.get('dock_gps','')||'#');
+ if(typeof window.launch745==='function'){
+  const launch0=window.launch745;
+  window.launch745=function(pk){
+   const s=String(pk||''),n=window.Display743Native;
+   const mask=s&&!isGps802(s)&&s.indexOf('fr.gtline.accueil2008')<0&&!hidden746&&store.get('hideNav746',true)!==false&&n&&framed783();
+   const known=mask&&s.split(',').some(x=>{try{return allApps().some(a=>a.p===x.trim());}catch(e){return false;}});
+   if(!known)return launch0.apply(this,arguments);
+   if(restore783){clearTimeout(restore783);restore783=0;}
+   doHide783('appli '+s);extLaunch802=Date.now();
+   const self=this,args=arguments;setTimeout(()=>{try{launch0.apply(self,args);}catch(e){}},900);
+   return true;
+  };
  }
  const render746=window.render;window.render=function(){const r=render746.apply(this,arguments);syncMask783();return r;};
  window.V746={hidden:()=>hidden746,sync:syncMask783,reason:maskReason783};
@@ -367,6 +391,7 @@
   for(const id of ['settings','drawer']){const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class']});}
  }
  window.addEventListener('focus',syncMask783);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(syncMask783,2600);});   // 8.02 : Waze revient au retour d'une autre appli
  const COMPANION_APK = 'https://github.com/Roudousa-67/accueil2008/releases/download/compagnon-1/Accueil2008Masque.apk';
  function settingsCompanion(p) {
   const n = window.Display743Native, has = !!(n && typeof n.hasCompanion === 'function' && n.hasCompanion()), on = store.get('hideNav746', true) !== false;
