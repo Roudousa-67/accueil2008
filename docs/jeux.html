@@ -26,12 +26,16 @@
  <h1>Jeux de la 2008 🚗</h1>
  <div class="card" id="nom"><label>Ton prénom<input id="n" maxlength="20" placeholder="Prénom"></label><button id="go" class="on">Jouer</button></div>
  <div id="jeux" hidden>
-  <div class="tabs"><button id="t1" class="on">Plaques</button><button id="t2">Devine la ville</button></div>
+  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button></div>
   <div class="card" id="plaques"></div>
   <div class="card" id="ville" hidden></div>
+  <div class="card" id="quiz" hidden></div>
+  <div class="card" id="pendu" hidden></div>
+  <div class="card" id="musique" hidden><b>Proposer une musique</b><div class="petit">Le titre s’affiche sur l’autoradio. Le conducteur choisit s’il la lance.</div><input id="song" maxlength="80" placeholder="Titre et artiste, ex. Bella - Gims"><button id="envoi" class="on">Proposer</button><div class="petit" id="mstat"></div></div>
   <p class="petit" id="etat"></p>
  </div>
 </main>
+<script src="jeux800-data.js"></script>
 <script>
 (() => {
  'use strict';
@@ -58,8 +62,35 @@
   $('ville').innerHTML = `<b>Score : ${city}</b>` + [C[2], C[3], C[4]].slice(0, cur.clue).map((t, k) => `<div>Indice ${k + 1} : <b>${esc(t)}</b></div>`).join('') + (!done && cur.clue < 3 ? '<button id="ind">Un autre indice</button>' : '') + `<div class="grid">${cur.ch.map(k => `<button data-v="${k}" style="flex:1 1 45%;${done ? (k === cur.i ? 'background:#2f9e44' : k === cur.pick ? 'background:#c62828' : '') : ''}">${esc(CITIES[k][0])}</button>`).join('')}</div>` + (done ? `<div>${cur.pick === cur.i ? '✓ Bravo !' : '✗ C’était ' + esc(C[0])}</div><button id="suiv" class="on">Ville suivante</button>` : '');
  }
  $('ville').addEventListener('click', e => { if (e.target.id === 'ind') { cur.clue++; ville(); return; } if (e.target.id === 'suiv') { nouvelle(); return; } const b = e.target.closest('[data-v]'); if (!b || cur.pick != null) return; cur.pick = +b.dataset.v; if (cur.pick === cur.i) { city += 4 - cur.clue; save('j751c', city); send(); } ville(); });
- function onglet(v) { $('t1').classList.toggle('on', !v); $('t2').classList.toggle('on', !!v); $('plaques').hidden = !!v; $('ville').hidden = !v; if (v && !cur) nouvelle(); }
- $('t1').onclick = () => onglet(0); $('t2').onclick = () => onglet(1);
+ // 8.00 : quiz des panneaux, pendu, musique (données communes avec l'autoradio : jeux800-data.js)
+ const J = window.Jeux800, mix = a => a.map(x => [Math.random(), x]).sort((m, n) => m[0] - n[0]).map(x => x[1]);
+ let Q = null, P = null;
+ function quiz() {
+  if (!J) { $('quiz').textContent = 'Jeu indisponible (fichier manquant).'; return; }
+  if (!Q || Q.i >= 10 && Q.restart) Q = { ids: mix(J.SIGNS.map(s => s[0])).slice(0, 10), i: 0, score: 0, pick: null, opts: null };
+  if (Q.i >= 10) { const best = Math.max(ls('q800b', 0), Q.score); save('q800b', best); $('quiz').innerHTML = `<b style="font-size:24px">${Q.score} / 10</b><div class="petit">Record : ${best} / 10</div><button id="qre" class="on">Rejouer</button>`; return; }
+  const s = J.SIGNS.find(x => x[0] === Q.ids[Q.i]); if (!Q.opts) Q.opts = mix([s[2], ...s[3]]); const done = Q.pick != null;
+  $('quiz').innerHTML = `<b>Question ${Q.i + 1} / 10 · score ${Q.score}</b><div style="display:flex;justify-content:center">${J.sign(s[0], 150)}</div>` + Q.opts.map((o, k) => `<button data-q="${k}" style="text-align:left;${done ? (o === s[2] ? 'background:#2f9e44' : k === Q.pick ? 'background:#c62828' : '') : ''}">${esc(o)}</button>`).join('') + (done ? `<div class="petit">💡 ${esc(s[4])}</div><button id="qn" class="on">${Q.i < 9 ? 'Suivante' : 'Voir le score'}</button>` : '');
+ }
+ $('quiz').addEventListener('click', e => { if (e.target.id === 'qn') { Q.i++; Q.pick = null; Q.opts = null; quiz(); return; } if (e.target.id === 'qre') { Q = null; quiz(); return; } const b = e.target.closest('[data-q]'); if (!b || Q.pick != null) return; Q.pick = +b.dataset.q; const s = J.SIGNS.find(x => x[0] === Q.ids[Q.i]); if (Q.opts[Q.pick] === s[2]) Q.score++; quiz(); });
+ function pendu(theme) {
+  if (!J) { $('pendu').textContent = 'Jeu indisponible (fichier manquant).'; return; }
+  if (!P || theme) { const th = theme || Object.keys(J.WORDS)[0], l = J.WORDS[th]; P = { th, w: l[Math.floor(Math.random() * l.length)], tried: [], err: 0 }; }
+  const w = J.plain(P.w), L = [...new Set(w.replace(/[^A-Z]/g, ''))], won = L.every(x => P.tried.includes(x)), lost = P.err >= J.MAX;
+  $('pendu').innerHTML = `<div class="grid">${Object.keys(J.WORDS).map(t => `<button data-t="${esc(t)}" class="${t === P.th ? 'on' : ''}" style="flex:1 1 45%">${esc(t)}</button>`).join('')}</div>`
+   + `<div class="petit">Pannes : ${J.BREAK.slice(0, P.err).join(' · ') || 'aucune'} (${P.err} / ${J.MAX})</div>`
+   + `<div style="font-size:28px;font-weight:800;letter-spacing:6px;text-align:center;word-break:break-word">${[...w].map(c => /[A-Z]/.test(c) ? (P.tried.includes(c) || lost ? c : '_') : c === ' ' ? '&nbsp;' : c).join('')}</div>`
+   + (won || lost ? `<b style="text-align:center">${won ? '🎉 Trouvé !' : '🚨 En panne ! C’était ' + esc(P.w)}</b><button id="pn" class="on">Nouveau mot</button>` : `<div class="grid">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => `<button data-l="${c}" style="${P.tried.includes(c) ? (w.includes(c) ? 'background:#2f9e44' : 'background:#c62828;opacity:.6') : ''}">${c}</button>`).join('')}</div>`);
+ }
+ $('pendu').addEventListener('click', e => { if (e.target.id === 'pn') { pendu(P.th); return; } const t = e.target.closest('[data-t]'); if (t) { pendu(t.dataset.t); return; } const b = e.target.closest('[data-l]'); if (!b) return; const c = b.dataset.l, w = J.plain(P.w); if (P.tried.includes(c) || P.err >= J.MAX) return; P.tried.push(c); if (!w.includes(c)) P.err++; pendu(); });
+ $('envoi').onclick = () => {
+  const song = $('song').value.trim().slice(0, 80); if (!song) return;
+  if (!topic) { $('mstat').textContent = 'QR incomplet : rescanne le QR de l’autoradio.'; return; }
+  fetch('https://ntfy.sh/' + topic, { method: 'POST', body: JSON.stringify({ name, song }) }).then(r => { $('mstat').textContent = r.ok ? '✓ Proposé : ' + song : 'Envoi impossible, réessaie.'; if (r.ok) $('song').value = ''; }).catch(() => { $('mstat').textContent = 'Pas de réseau, réessaie.'; });
+ };
+ const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique'];
+ function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); }
+ PAGES.forEach((id, k) => { $('t' + (k + 1)).onclick = () => onglet(k); });
  $('go').onclick = () => { name = $('n').value.trim().slice(0, 20) || 'Passager'; save('j751n', name); $('nom').hidden = true; $('jeux').hidden = false; plaques(); send(); };
  if (!topic) $('etat').textContent = 'Ouvre cette page en scannant le QR de l’autoradio (onglet Jeux).';
 })();
