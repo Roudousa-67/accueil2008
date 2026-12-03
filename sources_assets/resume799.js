@@ -30,7 +30,7 @@
     <div style="font-size:12px;opacity:.6;margin-top:12px">S'affiche après 45 s d'arrêt ; se ferme si tu repars. Désactivable dans Réglages › Trajets et carburant.</div></div></div>`;
  }
  function tick() {
-  if (!on() || document.hidden) return;
+  if (!on()) return;
   const t = safe(() => trk, null), v = safe(() => { const s = curSpeed(); return s ? s.v : null; }, null);
   if (v != null && v > 8) { R.since = 0; if (R.open && R.auto) { R.open = null; safe(() => render()); } return; }
   if (!t || v == null || v > 2) { R.since = 0; return; }
