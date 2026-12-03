@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.02';
+const APP_VERSION = '8.03';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.03','Décembre 2026',['Waze caché aussi sur les pages de l’appli et les autres applis quand il a été ouvert par l’autoradio : écran noir et fenêtre de Waze rangée derrière l’accueil','Réglages : la barre « Retour · Accueil » et le titre ne sont plus écrasés']],
  ['8.02','Décembre 2026',['Écran noir pour cacher Waze aussi quand tu ouvres une autre appli (Radio, Musique, Réglages Android, CarPlay…) : Waze ne reste plus par-dessus, et revient dans son cadre au retour sur l’accueil']],
  ['8.01','Décembre 2026',['Résumé du trajet seulement à la fin : dès que tu coupes le contact (si ta voiture l’envoie), sinon au démarrage suivant. Plus jamais aux feux rouges ni dans les bouchons']],
  ['8.00','Décembre 2026',['Carte 3D la nuit : phares qui éclairent la route devant la voiture, feux arrière, feux stop au freinage, lampadaires','Jeux : Quiz des panneaux (34 panneaux du code de la route) et Pendu du voyage, aussi sur le téléphone des passagers','Musique des passagers : ils proposent un titre depuis leur téléphone, toi seul le lances (Jeux › Sur les téléphones)']],

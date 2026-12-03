@@ -120,8 +120,8 @@
  const searchOn = () => !!(window.Settings720 && safe(() => Settings720.active(), false));
  function side(p, G) {
   const link = `color:${p.acc};font-size:17px;font-weight:600;display:flex;align-items:center;gap:6px`;
-  let html = `<div style="display:flex;align-items:center;gap:22px;padding:2px 6px 10px"><button data-act="tab:${prevTab}" style="${link}"><span style="font-size:24px;line-height:1">‹</span>Retour</button><button data-act="tab:home" style="${link}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button><span data-k="clk2" style="margin-left:auto;font-size:15px;color:${p.mut}"></span></div>`;
-  html += `<div style="font-size:32px;font-weight:700;padding:0 6px 10px">Réglages</div>`;
+  let html = `<div style="flex:none;min-height:34px;display:flex;align-items:center;gap:22px;padding:2px 6px 10px"><button data-act="tab:${prevTab}" style="${link}"><span style="font-size:24px;line-height:1;margin-right:6px">‹</span>Retour</button><button data-act="tab:home" style="${link}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button><span data-k="clk2" style="margin-left:auto;font-size:15px;color:${p.mut}"></span></div>`;
+  html += `<div style="flex:none;font-size:32px;font-weight:700;padding:0 6px 10px">Réglages</div>`;
   html += `<input id="settingsSearch720" type="search" aria-label="Rechercher un réglage" maxlength="160" autocomplete="off" placeholder="Rechercher" value="${esc(safe(() => Settings720.query, ''))}" style="flex:none;height:40px;border-radius:12px;border:0;padding:0 14px;margin:0 0 14px;font-size:16px;background:${p.card2};color:${p.txt}">`;
   if (G.profile) {
    const [ci, si] = G.profile, sel = isSel(ci, si), name = safe(() => profiles()[profIdx()], '') || 'Profil';
