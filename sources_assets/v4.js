@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.01';
+const APP_VERSION = '8.02';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.02','Décembre 2026',['Écran noir pour cacher Waze aussi quand tu ouvres une autre appli (Radio, Musique, Réglages Android, CarPlay…) : Waze ne reste plus par-dessus, et revient dans son cadre au retour sur l’accueil']],
  ['8.01','Décembre 2026',['Résumé du trajet seulement à la fin : dès que tu coupes le contact (si ta voiture l’envoie), sinon au démarrage suivant. Plus jamais aux feux rouges ni dans les bouchons']],
  ['8.00','Décembre 2026',['Carte 3D la nuit : phares qui éclairent la route devant la voiture, feux arrière, feux stop au freinage, lampadaires','Jeux : Quiz des panneaux (34 panneaux du code de la route) et Pendu du voyage, aussi sur le téléphone des passagers','Musique des passagers : ils proposent un titre depuis leur téléphone, toi seul le lances (Jeux › Sur les téléphones)']],
  ['7.99','Décembre 2026',['Carte 3D (Mapbox et OpenStreetMap) : voiture au milieu de la route, plus grande (taille réglable), position GPS sous ses roues','Carte 3D : ciel selon l’heure réelle, soleil et lune à leur vraie place, pluie, neige, brouillard, orage et vent animés','Résumé du trajet après 45 s d’arrêt ou dès la coupure du contact : distance, durée, conso, coût, éco-conduite','Au démarrage, la dernière musique reprend toute seule','Ma voiture › État de mes signaux : ce que ton boîtier envoie, en direct']],
