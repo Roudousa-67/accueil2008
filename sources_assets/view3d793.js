@@ -87,7 +87,7 @@
      center, zoom: 17, pitch: 64, bearing: 0, interactive: false, attributionControl: true, fadeDuration: 0, maxPitch: 75 });
     V.map.on('style.load', () => trafficLayer(V.map));
    } else {
-    V.map = new maplibregl.Map({ container: inner, style: V.style || STYLE, center, zoom: 17.2, pitch: 62, bearing: 0, interactive: false, attributionControl: false, fadeDuration: 0, maxPitch: 70 });
+    V.map = new maplibregl.Map({ container: inner, style: V.style || STYLE, center, zoom: 17.2, pitch: 62, bearing: 0, interactive: false, attributionControl: false, fadeDuration: 0, maxPitch: 72 });
    }
    V.map.on('load', () => { V.ok = true; V.loadedAt = Date.now(); V.failed = 0; follow(true); safe(attach); });
    V.map.on('webglcontextlost', () => { destroy(); });   // jamais de cadre vide : le décor revient, la carte est recréée
@@ -123,7 +123,7 @@
   if (Number.isFinite(l.brg) && l.brg >= 0 && (l.spd || 0) > 2.2) V.bearing = l.brg;
   const h = (V.el && V.el.clientHeight) || 300, mb = V.engine === 'mapbox';
   const top = Math.max(0, Math.min(h - 20, Math.round(2 * contactY(h) - h)));   // le centre de la carte = sous les roues
-  safe(() => V.map.easeTo({ center: [l.lon, l.lat], bearing: V.bearing, pitch: mb ? 64 : 62, zoom: mb ? 17.6 : 17.8, padding: { top, bottom: 0, left: 0, right: 0 }, duration: now ? 0 : 950, easing: t => t }));
+  safe(() => V.map.easeTo({ center: [l.lon, l.lat], bearing: V.bearing, pitch: mb ? 70 : 69, zoom: mb ? 17.6 : 17.8, padding: { top, bottom: 0, left: 0, right: 0 }, duration: now ? 0 : 950, easing: t => t }));
  }
  setInterval(() => { safe(attach); safe(() => follow(false)); }, 1000);
  const r0 = window.render; window.render = function () { const o = r0.apply(this, arguments); safe(attach); return o; };
