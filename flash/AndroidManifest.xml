@@ -2,11 +2,13 @@
 <!-- Flash Sor3a : fait clignoter le flash à l'arrivée d'un appel ou d'un message, à la vitesse choisie. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dz.flash.sor3a"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="2.0">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Liste des applis installées pour choisir lesquelles font clignoter le flash -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <application
         android:label="فلاش سرعة"
@@ -22,6 +24,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".AppsActivity"
+            android:exported="false"
+            android:label="التطبيقات"
+            android:theme="@android:style/Theme.DeviceDefault"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".AppActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault" />
         <service
             android:name=".FlashListener"
             android:exported="true"

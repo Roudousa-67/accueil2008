@@ -25,16 +25,18 @@ public class FlashListener extends NotificationListenerService {
             // Appel entrant = notification d'appel avec écran plein ; l'appel en cours n'en a pas.
             boolean incoming = n.fullScreenIntent != null
                     && !TelephonyManager.EXTRA_STATE_OFFHOOK.equals(Flasher.phoneState);
-            if (incoming && Prefs.calls(this) && !Flasher.blockedByScreen(this)) {
+            Profile prof = Prefs.call(this);
+            if (incoming && prof.enabled && !Flasher.blockedByScreen(this)) {
                 callKey = sbn.getKey();
-                f.blinkCall(Prefs.onMs(this), Prefs.offMs(this));
+                if (!f.isCallRunning()) f.play(prof, true, false, null);
             } else if (!incoming && f.isCallRunning()) {
                 f.stop();
             }
             return;
         }
 
-        if (!Prefs.msgs(this)) return;
+        Profile prof = Prefs.forApp(this, sbn.getPackageName());
+        if (prof == null) return;                                          // messages ou appli désactivés
         if (sbn.isOngoing() || !sbn.isClearable()) return;                 // musique, GPS, téléchargements...
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;      // résumé de groupe = doublon
         boolean seen = !seenKeys.add(sbn.getKey());
@@ -46,7 +48,7 @@ public class FlashListener extends NotificationListenerService {
                 || Notification.CATEGORY_SYSTEM.equals(n.category)) return;
         if (!TelephonyManager.EXTRA_STATE_IDLE.equals(Flasher.phoneState)) return; // pas pendant un appel
         if (Flasher.blockedByScreen(this)) return;
-        f.blink(Prefs.count(this), Prefs.onMs(this), Prefs.offMs(this));
+        f.play(prof, false, false, null);
     }
 
     @Override

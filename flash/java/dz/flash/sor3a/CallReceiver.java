@@ -5,7 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.telephony.TelephonyManager;
 
-/** Sonnerie : clignote. Décroché ou raccroché : arrête. Nécessite READ_PHONE_STATE. */
+/** Sonnerie : motif des appels. Décroché ou raccroché : arrêt. Nécessite READ_PHONE_STATE. */
 public class CallReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
@@ -15,7 +15,8 @@ public class CallReceiver extends BroadcastReceiver {
         Flasher.phoneState = st;
         Flasher f = Flasher.get(c);
         if (TelephonyManager.EXTRA_STATE_RINGING.equals(st)) {
-            if (Prefs.calls(c) && !Flasher.blockedByScreen(c)) f.blinkCall(Prefs.onMs(c), Prefs.offMs(c));
+            Profile call = Prefs.call(c);
+            if (call.enabled && !Flasher.blockedByScreen(c) && !f.isCallRunning()) f.play(call, true, false, null);
         } else if (f.isCallRunning()) {
             f.stop();
         }

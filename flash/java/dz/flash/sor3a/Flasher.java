@@ -3,12 +3,13 @@ package dz.flash.sor3a;
 import android.content.Context;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
-/** Fait clignoter le flash arrière. Tout se passe sur le fil principal. */
+/** Joue un motif sur le flash arrière. Tout se passe sur le fil principal. */
 final class Flasher {
     private static Flasher instance;
 
@@ -25,13 +26,13 @@ final class Flasher {
     private final Handler h = new Handler(Looper.getMainLooper());
     private String camId;
     private boolean camSearched;
+    private int maxStrength = -1;
 
-    private boolean running;
-    private boolean callMode;
-    private boolean lit;
-    private int onMs, offMs;
-    private int remainingOn;          // nombre d'allumages restants (mode message)
-    private long endAt;               // fin forcée (mode appel)
+    private boolean running, callMode, lit;
+    private Profile p;
+    private int burstLeft, repeatsLeft;
+    private long endAt;
+    private Runnable doneCb;
     private PowerManager.WakeLock wl;
 
     private Flasher(Context c) {
@@ -40,23 +41,30 @@ final class Flasher {
     }
 
     boolean hasFlash() { return findCamera() != null; }
-
     boolean isCallRunning() { return running && callMode; }
 
-    /** Clignote {@code count} fois puis s'arrête (message, notification, essai). */
-    void blink(int count, int on, int off) {
-        if (isCallRunning()) return; // un appel est prioritaire
-        start(false, on, off);
-        remainingOn = Math.max(1, count);
-        step();
-    }
-
-    /** Clignote jusqu'à stop() ou au bout d'une minute (sonnerie). */
-    void blinkCall(int on, int off) {
-        if (isCallRunning()) return;
-        start(true, on, off);
-        remainingOn = Integer.MAX_VALUE;
+    /**
+     * Joue {@code prof}. {@code call} : répète les salves jusqu'à stop() (1 min max).
+     * Sans {@code force}, un appel en cours n'est jamais interrompu par autre chose.
+     */
+    void play(Profile prof, boolean call, boolean force, Runnable onDone) {
+        if (!force && isCallRunning()) return;
+        stop();
+        p = prof.copy();
+        running = true;
+        callMode = call;
+        doneCb = onDone;
+        burstLeft = p.count;
+        repeatsLeft = call ? Integer.MAX_VALUE : p.repeats;
         endAt = SystemClock.uptimeMillis() + Prefs.CALL_MAX_MS;
+        try {
+            if (wl == null) {
+                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "flashsor3a:blink");
+                wl.setReferenceCounted(false);
+            }
+            wl.acquire(Prefs.CALL_MAX_MS + 5_000L);
+        } catch (RuntimeException ignored) { }
         step();
     }
 
@@ -66,46 +74,58 @@ final class Flasher {
         callMode = false;
         setTorch(false);
         if (wl != null && wl.isHeld()) wl.release();
-    }
-
-    private void start(boolean call, int on, int off) {
-        h.removeCallbacksAndMessages(null);
-        setTorch(false);
-        running = true;
-        callMode = call;
-        onMs = Prefs.clampMs(on);
-        offMs = Prefs.clampMs(off);
-        try {
-            if (wl == null) {
-                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-                wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "flashsor3a:blink");
-                wl.setReferenceCounted(false);
-            }
-            wl.acquire(Prefs.CALL_MAX_MS + 5_000L);
-        } catch (RuntimeException ignored) { }
+        Runnable cb = doneCb;
+        doneCb = null;
+        if (cb != null) cb.run();
     }
 
     private final Runnable tick = this::step;
 
     private void step() {
         if (!running) return;
-        if (lit) {
-            setTorch(false);
-            if (remainingOn <= 0 || (callMode && SystemClock.uptimeMillis() >= endAt)) { stop(); return; }
-            h.postDelayed(tick, offMs);
-        } else {
-            if (remainingOn <= 0 || (callMode && SystemClock.uptimeMillis() >= endAt)) { stop(); return; }
+        if (SystemClock.uptimeMillis() >= endAt) { stop(); return; }
+        if (!lit) {
             if (!setTorch(true)) { stop(); return; }
-            if (!callMode) remainingOn--;
-            h.postDelayed(tick, onMs);
+            burstLeft--;
+            h.postDelayed(tick, p.on);
+            return;
         }
+        setTorch(false);
+        if (burstLeft > 0) { h.postDelayed(tick, p.off); return; }
+        // fin de salve
+        if (repeatsLeft != Integer.MAX_VALUE) repeatsLeft--;
+        if (repeatsLeft <= 0) { stop(); return; }
+        burstLeft = p.count;
+        h.postDelayed(tick, Math.max(p.off, p.pause));
+    }
+
+    // ---------------------------------------------------------------- matériel
+
+    /** Niveau de puissance maximal réglable (1 = non réglable sur ce téléphone). */
+    int maxStrength() {
+        if (maxStrength >= 0) return maxStrength;
+        maxStrength = 1;
+        String id = findCamera();
+        if (id != null && Build.VERSION.SDK_INT >= 33) {
+            try {
+                Integer m = cam.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL);
+                if (m != null && m > 1) maxStrength = m;
+            } catch (Exception ignored) { }
+        }
+        return maxStrength;
     }
 
     private boolean setTorch(boolean on) {
         String id = findCamera();
         if (id == null) { lit = false; return false; }
         try {
-            cam.setTorchMode(id, on);
+            int max = on ? maxStrength() : 1;
+            int lvl = Prefs.strength(ctx);
+            if (on && max > 1 && lvl > 0 && lvl < max && Build.VERSION.SDK_INT >= 33) {
+                cam.turnOnTorchWithStrengthLevel(id, lvl);
+            } else {
+                cam.setTorchMode(id, on);
+            }
             lit = on;
             return true;
         } catch (Exception e) { // caméra occupée par une autre appli, etc.
