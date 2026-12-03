@@ -329,7 +329,8 @@
  }
  function framed783(){
   if(typeof gbMode!=='function'||gbMode()==='cadre')return true;
-  return gbMode()!=='plein'&&(typeof gbLive!=='undefined'&&gbLive||!!store.get('gbLastRect',null)?.pk);
+  // 8.03 : aussi quand Waze a été ouvert par l'autoradio lui-même (appli GPS choisie, mode autre que plein écran).
+  return gbMode()!=='plein'&&(typeof gbLive!=='undefined'&&gbLive||!!store.get('gbLastRect',null)?.pk||!!store.get('gpsLast','')||!!store.get('gbApp',''));
  }
 function doHide783(reason){
   const n=window.Display743Native;if(!n)return false;
@@ -341,6 +342,9 @@ function doHide783(reason){
      r+=' ; '+(typeof n.hideNav==='function'?n.hideNav():typeof n.front==='function'?n.front():'');
      if(!store.get('companionHint749',0)||Date.now()-store.get('companionHint749',0)>86400000){store.set('companionHint749',Date.now());toast('Pour cacher Waze ici, installe l’appli compagnon : GPS et navigation → Cacher Waze hors de l’accueil.');}
     }
+    // 8.03 : en plus de l'écran noir, la fenêtre de Waze est rangée directement (plein écran derrière l'accueil),
+    // même si Waze n'a pas été ouvert par l'appli pendant cette session.
+    try{const g=window.GpsDock,pk=typeof gbPk==='function'?gbPk():'';if(g&&typeof g.gpsWindowVisible==='function'&&pk)r+=' ; fenêtre GPS '+(g.gpsWindowVisible(pk,false)?'rangée':'non rangée');}catch(e){r+=' ; rangement refusé';}
     hidden746=true;lastMaskAt783=Date.now();maskGeneration783++;
     try{window.GpsDock?.gpsVisible(false);}catch(e){}
     if(typeof dlogAdd==='function')dlogAdd('cadre','masque 7.66 demandé : '+reason+' ('+r+')');
