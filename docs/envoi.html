@@ -132,6 +132,7 @@
  let pending = null;
  async function readTicket(file) {
   show('erreur', false); show('choix', false); show('fini', false); show('lecture', true);
+  if (/\.json$/i.test(file.name || '') || file.type === 'application/json') { const txt = await file.text(); if (!/"app"\s*:\s*"accueil2008"/.test(txt.slice(0, 2048))) { fail('Ce fichier JSON ne vient pas de l’appli Accueil 2008.'); return; } return upload(wrap805(txt), 'sauvegarde.gpx'); }
   const data = await shrink(file);
   pending = data;
   let v = { litres: null, total: null, per: null, date: null };
@@ -183,6 +184,8 @@
    $('fini').querySelector('p').textContent = 'Envoi terminé : vérifie sur l’autoradio que le fichier est bien arrivé.';
   }
  }
+ // 8.05 : le serveur de l'autoradio accepte photo, PDF et GPX : un fichier JSON de l'appli voyage emballé dans un GPX.
+ const wrap805 = txt => '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="accueil2008"><!--A08JSON:' + btoa(unescape(encodeURIComponent(txt))) + '--></gpx>';
  // 8.05 : thème, fond et contacts favoris → un petit fichier JSON pour l'autoradio.
  if (kind === 'theme') {
   $('titre').textContent = 'Thème et contacts pour ta 2008'; show('choix', false); show('theme', true);
@@ -193,7 +196,7 @@
   $('tPick').onclick = async () => { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: true }); r.forEach(c => add((c.name || [])[0], (c.tel || [])[0])); } catch (e) {} };
   $('tAdd').onclick = () => { if (add($('tNom').value, $('tTel').value)) { $('tNom').value = ''; $('tTel').value = ''; } };
   $('tWall').addEventListener('change', () => { const f = $('tWall').files && $('tWall').files[0]; if (!f) return; const url = URL.createObjectURL(f), img = new Image(); img.onload = () => { const k = Math.min(1, 1280 / img.naturalWidth, 1280 / img.naturalHeight), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); T.wall = c.toDataURL('image/jpeg', .82); $('tWallInfo').textContent = '✓ Photo prête (' + Math.round(T.wall.length / 1365) + ' Ko).'; }; img.src = url; $('tWall').value = ''; });
-  $('tSend').onclick = () => { const o = { app: 'accueil2008', type: 'theme805', acc: $('tAccOn').checked ? $('tAcc').value : '', contacts: T.contacts, wall: T.wall }; show('theme', false); upload(JSON.stringify(o), 'theme.json'); };
+  $('tSend').onclick = () => { const o = { app: 'accueil2008', type: 'theme805', acc: $('tAccOn').checked ? $('tAcc').value : '', contacts: T.contacts, wall: T.wall }; show('theme', false); upload(wrap805(JSON.stringify(o)), 'theme.gpx'); };
  }
  for (const input of document.querySelectorAll('input[type=file]')) input.addEventListener('change', () => { send(input.files && input.files[0]); input.value = ''; });
 })();
