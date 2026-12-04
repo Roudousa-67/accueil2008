@@ -17,19 +17,39 @@
   return html.replace(/grid-template-columns:\d+px minmax\(0,1fr\);gap:12px/, 'grid-template-columns:0px minmax(0,1fr);gap:0;margin-left:6px');
  };
  const chevron = open => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'}"/></svg>`;
+ // 8.08 : la languette disparaît après 10 s ; il reste une zone invisible sur le bord : on touche, elle revient.
+ const SHOW = 10000; let shownUntil = Date.now() + SHOW, hideTimer = 0;
+ const visible = () => Date.now() < shownUntil;
+ function reveal() { shownUntil = Date.now() + SHOW; }
+ function style(b) {
+  const v = visible();
+  b.dataset.hidden808 = v ? '0' : '1';
+  b.style.opacity = v ? '1' : '0';
+  b.style.width = v ? '22px' : '30px';
+  b.style.height = v ? '96px' : '200px';
+  b.style.background = v ? '#202127' : 'transparent';
+  b.style.boxShadow = v ? 'inset 0 0 0 1px #FFFFFF18,4px 0 14px #0006' : 'none';
+ }
+ function schedule() {
+  clearTimeout(hideTimer);
+  if (!visible()) return;
+  hideTimer = setTimeout(() => { const b = document.querySelector('#screen [data-fold807]'); if (b) style(b); }, shownUntil - Date.now() + 20);
+ }
  function handle() {
   const s = document.getElementById('screen'); if (!s) return;
   s.querySelectorAll('[data-fold807]').forEach(e => e.remove());
   const slot = s.querySelector('.dockSlot732.verticalSlot732'); if (!slot) return;
   const f = folded(), r = slot.getBoundingClientRect(), sr = s.getBoundingClientRect(), k = sr.width ? s.offsetWidth / sr.width : 1;
   const left = f ? 0 : Math.round((r.right - sr.left) * k) - 4;
-  s.insertAdjacentHTML('beforeend', `<button data-fold807 data-act="fold807" aria-label="${f ? 'Ouvrir' : 'Fermer'} la barre de raccourcis" style="position:absolute;left:${left}px;top:50%;transform:translateY(-50%);z-index:60;width:22px;height:96px;border-radius:0 10px 10px 0;background:#202127;color:#E6E6EA;box-shadow:inset 0 0 0 1px #FFFFFF18,4px 0 14px #0006;display:flex;align-items:center;justify-content:center">${chevron(!f)}</button>`);
+  s.insertAdjacentHTML('beforeend', `<button data-fold807 data-act="fold807" aria-label="${f ? 'Ouvrir' : 'Fermer'} la barre de raccourcis" style="position:absolute;left:${left}px;top:50%;transform:translateY(-50%);z-index:60;border-radius:0 10px 10px 0;color:#E6E6EA;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease">${chevron(!f)}</button>`);
+  style(s.querySelector('[data-fold807]'));
   slot.style.visibility = f ? 'hidden' : '';
+  schedule();
  }
  const r0 = window.render;
  window.render = function () { const o = r0.apply(this, arguments); safe(handle); safe(() => document.body.classList.toggle('shape807', isPro())); return o; };
  const a0 = window.act;
- window.act = function (a) { if (a === 'fold807') { store.set('dockFold807', !folded()); render(); safe(() => window.dispatchEvent(new Event('resize'))); return; } return a0.apply(this, arguments); };
+ window.act = function (a) { if (a === 'fold807') { if (!visible()) { reveal(); safe(handle); return; } reveal(); store.set('dockFold807', !folded()); render(); safe(() => window.dispatchEvent(new Event('resize'))); return; } return a0.apply(this, arguments); };
  // ---------- Formes régulières (style Pro) ----------
  const p0 = window.palette;
  window.palette = function () { const p = p0.apply(this, arguments); if (safe(() => Design806.isPro(p), false)) { p.r = 16; p.rb = 10; } return p; };
@@ -48,5 +68,5 @@
  `;
  document.head.appendChild(css);
  setTimeout(() => safe(render), 0);
- window.Forme807 = { folded, handle };
+ window.Forme807 = { folded, handle, visible, hideNow: () => { shownUntil = 0; safe(handle); } };
 })();
