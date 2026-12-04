@@ -30,7 +30,7 @@ import android.widget.Toast;
 /** Écran principal : interrupteur général, étapes à valider, motifs appels / messages, essai, journal. */
 public class MainActivity extends Activity {
     private SharedPreferences sp;
-    private TextView masterBtn, steps, strengthVal, logView;
+    private TextView masterBtn, steps, strengthVal, logView, engineVal;
     private Button fixBtn;
     private Runnable fixAction;
     private String lastSteps = "";
@@ -114,6 +114,13 @@ public class MainActivity extends Activity {
             if (on) KeepAliveService.start(this, "écran", true); else KeepAliveService.stop(this);
             refreshStatus();
         });
+        engineVal = Ui.label(root, "");
+        LinearLayout er = Ui.row(root);
+        Ui.chip(er, "تلقائي", v -> setEngine(0));
+        Ui.chip(er, "خفيفة", v -> setEngine(1));
+        Ui.chip(er, "الكاميرا", v -> setEngine(2));
+        Ui.small(root, "«تلقائي» = الطريقة الخفيفة كي تكون الشاشة شاعلة، والكاميرا كي تكون مطفية (لازم في Samsung). «الكاميرا» دايماً = أضمن ولكن تبدا بعد نص ثانية تقريباً.");
+        showEngine();
         int max = Flasher.get(this).maxStrength();
         if (max > 1) {
             strengthVal = Ui.label(root, "");
@@ -125,17 +132,27 @@ public class MainActivity extends Activity {
             });
             showStrength(max);
         }
-        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.1");
+        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.2");
     }
 
     private void copyReport() {
         refreshStatus();
-        String r = "تقرير فلاش سرعة 3.1\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
+        String r = "تقرير فلاش سرعة 3.2\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")\nشاعل: " + Trigger.master(this) + "\n" + lastSteps
                 + "\n--- الأحداث ---\n" + EventLog.read(this);
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("flash", r));
         Toast.makeText(this, "تنسخ ✅ دروك لصقو في المحادثة", Toast.LENGTH_LONG).show();
+    }
+
+    private void setEngine(int e) {
+        sp.edit().putInt(Prefs.ENGINE, e).apply();
+        showEngine();
+    }
+
+    private void showEngine() {
+        int e = Prefs.engine(this);
+        engineVal.setText("طريقة تشعيل الفلاش: " + (e == 1 ? "الخفيفة" : e == 2 ? "الكاميرا" : "تلقائي"));
     }
 
     private void showStrength(int max) {

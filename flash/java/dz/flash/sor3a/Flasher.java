@@ -35,10 +35,61 @@ final class Flasher {
     private Runnable doneCb;
     private boolean busyLogged;
     private PowerManager.WakeLock wl;
+    private final CameraTorch ct;
+    private boolean useSession, torchConfirmed, sessionLogged, sessionFailed;
+    private int gen;
 
     private Flasher(Context c) {
         ctx = c;
         cam = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
+        ct = new CameraTorch(cam, new Handler(Looper.getMainLooper()));
+        try { cam.registerTorchCallback(new TorchWatch(), h); } catch (Exception ignored) { }
+    }
+
+    /** Confirme que le flash s'est vraiment allumé (Samsung peut ignorer setTorchMode écran éteint). */
+    private final class TorchWatch extends CameraManager.TorchCallback {
+        @Override
+        public void onTorchModeChanged(String id, boolean enabled) {
+            if (enabled && id.equals(camId)) torchConfirmed = true;
+        }
+    }
+
+    /** 0 = automatique (caméra quand l'écran est éteint), 1 = setTorchMode toujours, 2 = caméra toujours. */
+    private boolean wantSession() {
+        int mode = Prefs.engine(ctx);
+        if (mode == 2) return true;
+        if (mode == 1) return false;
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        return pm != null && !pm.isInteractive();
+    }
+
+    private void startSession() {
+        final int g = gen;
+        String id = findCamera();
+        if (id == null) { stop(); return; }
+        ct.open(id, (ok, err) -> {
+            if (g != gen || !running) return;
+            if (!ok) {
+                EventLog.add(ctx, "⚠️ ما قدرتش نحل الكاميرا: " + err + " ← نرجع للطريقة الخفيفة");
+                useSession = false;
+                sessionFailed = true;
+            } else if (!sessionLogged) {
+                sessionLogged = true;
+                EventLog.add(ctx, "📷 الفلاش من الكاميرا");
+            }
+            step();
+        });
+    }
+
+    /** setTorchMode n'a rien allumé : on continue le motif avec la session caméra. */
+    private void checkTorch(int g) {
+        if (g != gen || !running || useSession || torchConfirmed || sessionFailed) return;
+        EventLog.add(ctx, "⚠️ الفلاش ما شعلش بالطريقة الخفيفة ← نبدّل للكاميرا");
+        h.removeCallbacksAndMessages(null);
+        setTorch(false);
+        useSession = true;
+        burstLeft = p.count;
+        startSession();
     }
 
     boolean hasFlash() { return findCamera() != null; }
@@ -69,6 +120,11 @@ final class Flasher {
         busyLogged = false;
         inActivity = fromActivity;
         everLit = false;
+        torchConfirmed = false;
+        sessionLogged = false;
+        sessionFailed = false;
+        gen++;
+        useSession = wantSession();
         burstLeft = p.count;
         repeatsLeft = call ? Integer.MAX_VALUE : p.repeats;
         endAt = SystemClock.uptimeMillis() + Prefs.CALL_MAX_MS;
@@ -80,7 +136,7 @@ final class Flasher {
             }
             wl.acquire(Prefs.CALL_MAX_MS + 5_000L);
         } catch (RuntimeException ignored) { }
-        step();
+        if (useSession) startSession(); else step();
     }
 
     /** Oublie le rappel de fin sans l'appeler (l'écran de secours relance un motif). */
@@ -90,7 +146,10 @@ final class Flasher {
         h.removeCallbacksAndMessages(null);
         running = false;
         callMode = false;
+        gen++;
         setTorch(false);
+        ct.close();
+        useSession = false;
         if (wl != null && wl.isHeld()) wl.release();
         Runnable cb = doneCb;
         doneCb = null;
@@ -115,7 +174,11 @@ final class Flasher {
                 h.postDelayed(tick, p.on + p.off); // appel : on réessaie
                 return;
             }
-            if (!everLit) { everLit = true; EventLog.add(ctx, "💡 الفلاش شعل" + (inActivity ? " (بالشاشة الشفافة)" : "")); }
+            if (!everLit) {
+                everLit = true;
+                EventLog.add(ctx, "💡 أمر الفلاش تبعث" + (useSession ? " (كاميرا)" : inActivity ? " (شاشة شفافة)" : ""));
+                if (!useSession) { final int g = gen; h.postDelayed(() -> checkTorch(g), 400); }
+            }
             burstLeft--;
             h.postDelayed(tick, p.on);
             return;
@@ -146,6 +209,11 @@ final class Flasher {
     }
 
     private boolean setTorch(boolean on) {
+        if (useSession) {
+            boolean ok = ct.set(on);
+            lit = ok && on;
+            return ok;
+        }
         String id = findCamera();
         if (id == null) { lit = false; return false; }
         try {

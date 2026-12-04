@@ -21,6 +21,8 @@ final class Prefs {
     }
 
     static final String MASTER = "master";
+    static final String ENGINE = "engine";
+    static int engine(Context c) { return get(c).getInt(ENGINE, 0); }
     static final String KEEP_ALIVE = "keep_alive";
     static boolean keepAlive(Context c) { return get(c).getBoolean(KEEP_ALIVE, true); }
     static boolean screenOffOnly(Context c) { return get(c).getBoolean(SCREEN_OFF_ONLY, false); }
