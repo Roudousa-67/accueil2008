@@ -376,6 +376,7 @@ public final class LocalTransfer738 {
         if (d.length > 4 && d[0] == '%' && d[1] == 'P' && d[2] == 'D' && d[3] == 'F') return "pdf";
         String start = new String(d, 0, Math.min(d.length, 2048), StandardCharsets.UTF_8).trim();
         if (start.startsWith("<") && start.contains("<gpx")) return "gpx";
+        if (start.startsWith("{") && start.contains("\"app\"") && start.contains("accueil2008")) return "json"; // 8.05 : sauvegarde / thème
         return null;
     }
 
@@ -385,6 +386,7 @@ public final class LocalTransfer738 {
         if (n.endsWith(".png")) return "image/png";
         if (n.endsWith(".pdf")) return "application/pdf";
         if (n.endsWith(".gpx")) return "application/gpx+xml";
+        if (n.endsWith(".json")) return "application/json";
         if (n.endsWith(".html")) return "text/html; charset=utf-8";
         return "application/octet-stream";
     }

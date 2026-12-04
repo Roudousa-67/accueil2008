@@ -26,12 +26,16 @@
  <h1>Jeux de la 2008 🚗</h1>
  <div class="card" id="nom"><label>Ton prénom<input id="n" maxlength="20" placeholder="Prénom"></label><button id="go" class="on">Jouer</button></div>
  <div id="jeux" hidden>
-  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button></div>
+  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button><button id="t6">🎛 Télécommande</button><button id="t7">📍 Le coin</button></div>
   <div class="card" id="plaques"></div>
   <div class="card" id="ville" hidden></div>
   <div class="card" id="quiz" hidden></div>
   <div class="card" id="pendu" hidden></div>
   <div class="card" id="musique" hidden><b>Proposer une musique</b><div class="petit">Le titre s’affiche sur l’autoradio. Le conducteur choisit s’il la lance.</div><input id="song" maxlength="80" placeholder="Titre et artiste, ex. Bella - Gims"><button id="envoi" class="on">Proposer</button><div class="petit" id="mstat"></div></div>
+  <div class="card" id="tele" hidden><b>Télécommande de la musique</b><div class="petit" id="now">Morceau en cours : en attente de l’autoradio…</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px"><button data-cmd="prev" style="font-size:26px;padding:16px 0">⏮</button><button data-cmd="toggle" style="font-size:26px;padding:16px 0" class="on">⏯</button><button data-cmd="next" style="font-size:26px;padding:16px 0">⏭</button><button data-cmd="vol-" style="font-size:20px;padding:14px 0">🔉 Moins</button><span></span><button data-cmd="vol+" style="font-size:20px;padding:14px 0">🔊 Plus</button></div>
+   <div class="petit" id="tstat" style="margin-top:10px">Le conducteur peut verrouiller la télécommande et limiter le volume.</div></div>
+  <div class="card" id="coin" hidden><b>📍 Le coin</b><div class="petit">Les lieux près de la voiture, d’après Wikipédia. Ils arrivent tout seuls pendant le trajet.</div><div id="coinList" style="margin-top:10px"></div></div>
   <p class="petit" id="etat"></p>
  </div>
 </main>
@@ -88,8 +92,31 @@
   if (!topic) { $('mstat').textContent = 'QR incomplet : rescanne le QR de l’autoradio.'; return; }
   fetch('https://ntfy.sh/' + topic, { method: 'POST', body: JSON.stringify({ name, song }) }).then(r => { $('mstat').textContent = r.ok ? '✓ Proposé : ' + song : 'Envoi impossible, réessaie.'; if (r.ok) $('song').value = ''; }).catch(() => { $('mstat').textContent = 'Pas de réseau, réessaie.'; });
  };
- const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique'];
- function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); }
+ // 8.05 : télécommande et « Le coin » : la voiture publie sur la même boîte aux lettres ({from:'car'}).
+ let car = { since: Math.floor(Date.now() / 1000) - 600, seen: {}, coin: ls('j805c', []) };
+ function cmd(c) {
+  if (!topic) { $('tstat').textContent = 'QR incomplet : rescanne le QR de l’autoradio.'; return; }
+  fetch('https://ntfy.sh/' + topic, { method: 'POST', body: JSON.stringify({ name: name || 'Passager', cmd: c }) }).then(r => { $('tstat').textContent = r.ok ? '✓ Envoyé' : 'Envoi impossible, réessaie.'; }).catch(() => { $('tstat').textContent = 'Pas d’Internet sur le téléphone.'; });
+ }
+ document.querySelectorAll('[data-cmd]').forEach(b => { b.onclick = () => cmd(b.dataset.cmd); });
+ function showCoin() { $('coinList').innerHTML = car.coin.length ? car.coin.map(c => `<div style="padding:10px 0;border-top:1px solid #8883"><b>${esc(c.title)}</b>${c.dist ? ` <span class="petit">· ${c.dist < 1000 ? Math.round(c.dist) + ' m' : (c.dist / 1000).toFixed(1).replace('.', ',') + ' km'}</span>` : ''}<div style="margin-top:4px;line-height:1.45">${esc(c.text || '')}</div>${/^https:\/\/[a-z]+\.m?\.?wikipedia\.org\//.test(c.url || '') ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">Lire sur Wikipédia</a>` : ''}</div>`).join('') : '<div class="petit">Rien pour l’instant : un lieu arrive dès que la voiture passe près de quelque chose d’intéressant.</div>'; }
+ async function poll() {
+  if (!topic || document.hidden) return;
+  try {
+   const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${car.since}`); if (!r.ok) return;
+   for (const line of (await r.text()).split('\n')) {
+    let m = null; try { m = JSON.parse(line); } catch (e) { continue; }
+    if (!m || m.event !== 'message' || car.seen[m.id]) continue; car.seen[m.id] = 1; car.since = Math.max(car.since, m.time || 0);
+    let d = null; try { d = JSON.parse(m.message); } catch (e) { continue; }
+    if (!d || d.from !== 'car') continue;
+    if (d.type === 'now') { $('now').textContent = (d.title ? 'En cours : ' + d.title + (d.artist ? ' — ' + d.artist : '') + (d.playing ? '' : ' (en pause)') : 'Pas de musique en cours.') + (d.locked ? ' · 🔒 verrouillée par le conducteur' : ''); }
+    if (d.type === 'coin' && d.title && !car.coin.some(c => c.title === d.title)) { car.coin.unshift({ title: String(d.title).slice(0, 120), text: String(d.text || '').slice(0, 900), dist: +d.dist || 0, url: String(d.url || '') }); car.coin = car.coin.slice(0, 30); save('j805c', car.coin); showCoin(); }
+   }
+  } catch (e) { /* hors ligne */ }
+ }
+ setInterval(poll, 5000); showCoin();
+ const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique', 'tele', 'coin'];
+ function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); if (v === 5) { cmd('hello'); poll(); } if (v === 6) poll(); }
  PAGES.forEach((id, k) => { $('t' + (k + 1)).onclick = () => onglet(k); });
  $('go').onclick = () => { name = $('n').value.trim().slice(0, 20) || 'Passager'; save('j751n', name); $('nom').hidden = true; $('jeux').hidden = false; plaques(); send(); };
  if (!topic) $('etat').textContent = 'Ouvre cette page en scannant le QR de l’autoradio (onglet Jeux).';
