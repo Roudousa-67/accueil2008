@@ -2,8 +2,8 @@
 <!-- Flash Sor3a : fait clignoter le flash à l'arrivée d'un appel ou d'un message, à la vitesse choisie. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dz.flash.sor3a"
-    android:versionCode="6"
-    android:versionName="3.2">
+    android:versionCode="7"
+    android:versionName="3.3">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />

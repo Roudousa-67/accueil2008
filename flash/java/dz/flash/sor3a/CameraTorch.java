@@ -29,6 +29,19 @@ final class CameraTorch {
     private ImageReader reader;
     private CaptureRequest.Builder rb;
     private boolean ready;
+    /** Vrai dès qu'un résultat de capture indique que le flash a réellement éclairé. */
+    volatile boolean fired, stateKnown;
+    private final Watch watch = new Watch();
+
+    private final class Watch extends CameraCaptureSession.CaptureCallback {
+        @Override
+        public void onCaptureCompleted(CameraCaptureSession s, CaptureRequest r, android.hardware.camera2.TotalCaptureResult res) {
+            Integer st = res.get(android.hardware.camera2.CaptureResult.FLASH_STATE);
+            if (st == null) return;
+            stateKnown = true;
+            if (st == android.hardware.camera2.CaptureResult.FLASH_STATE_FIRED) fired = true;
+        }
+    }
 
     CameraTorch(CameraManager cm, Handler h) { this.cm = cm; this.h = h; }
 
@@ -36,6 +49,8 @@ final class CameraTorch {
 
     void open(String id, Ready cb) {
         close();
+        fired = false;
+        stateKnown = false;
         final int t = token;
         try {
             CameraCharacteristics cc = cm.getCameraCharacteristics(id);
@@ -63,7 +78,7 @@ final class CameraTorch {
         if (!ready) return false;
         try {
             rb.set(CaptureRequest.FLASH_MODE, on ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_OFF);
-            sess.setRepeatingRequest(rb.build(), null, h);
+            sess.setRepeatingRequest(rb.build(), watch, h);
             return true;
         } catch (Exception e) {
             return false;

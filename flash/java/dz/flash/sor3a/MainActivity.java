@@ -119,7 +119,8 @@ public class MainActivity extends Activity {
         Ui.chip(er, "تلقائي", v -> setEngine(0));
         Ui.chip(er, "خفيفة", v -> setEngine(1));
         Ui.chip(er, "الكاميرا", v -> setEngine(2));
-        Ui.small(root, "«تلقائي» = الطريقة الخفيفة كي تكون الشاشة شاعلة، والكاميرا كي تكون مطفية (لازم في Samsung). «الكاميرا» دايماً = أضمن ولكن تبدا بعد نص ثانية تقريباً.");
+        Ui.chip(er, "الشاشة", v -> setEngine(3));
+        Ui.small(root, "«تلقائي» = الطريقة الخفيفة كي تكون الشاشة شاعلة، والكاميرا كي تكون مطفية (لازم في Samsung). «الكاميرا» = تبدا بعد نص ثانية والومضة ما تنقصش على 150 ms. «الشاشة» = الشاشة تشعل لحظة مع الفلاش (أضمن حاجة كي يكون كلش ما خدمش).");
         showEngine();
         int max = Flasher.get(this).maxStrength();
         if (max > 1) {
@@ -132,13 +133,14 @@ public class MainActivity extends Activity {
             });
             showStrength(max);
         }
-        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.2");
+        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.3");
     }
 
     private void copyReport() {
         refreshStatus();
-        String r = "تقرير فلاش سرعة 3.2\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
-                + " (API " + Build.VERSION.SDK_INT + ")\nشاعل: " + Trigger.master(this) + "\n" + lastSteps
+        String r = "تقرير فلاش سرعة 3.3\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
+                + " (API " + Build.VERSION.SDK_INT + ")\nشاعل: " + Trigger.master(this) + " · الطريقة: " + Prefs.engine(this)
+                + "\nمكالمات: " + desc(Prefs.call(this)) + "\nرسائل: " + desc(Prefs.msg(this)) + "\n" + lastSteps
                 + "\n--- الأحداث ---\n" + EventLog.read(this);
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("flash", r));
@@ -152,7 +154,11 @@ public class MainActivity extends Activity {
 
     private void showEngine() {
         int e = Prefs.engine(this);
-        engineVal.setText("طريقة تشعيل الفلاش: " + (e == 1 ? "الخفيفة" : e == 2 ? "الكاميرا" : "تلقائي"));
+        engineVal.setText("طريقة تشعيل الفلاش: " + (e == 1 ? "الخفيفة" : e == 2 ? "الكاميرا" : e == 3 ? "الشاشة" : "تلقائي"));
+    }
+
+    private static String desc(Profile p) {
+        return (p.enabled ? "" : "(مطفي) ") + p.count + "× on " + p.on + " off " + p.off + " pause " + p.pause + " rep " + p.repeats;
     }
 
     private void showStrength(int max) {

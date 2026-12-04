@@ -55,8 +55,14 @@ final class Flasher {
     }
 
     /** 0 = automatique (caméra quand l'écran est éteint), 1 = setTorchMode toujours, 2 = caméra toujours. */
+    private boolean screenOn() {
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
     private boolean wantSession() {
         int mode = Prefs.engine(ctx);
+        if (mode == 3) return false;
         if (mode == 2) return true;
         if (mode == 1) return false;
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
@@ -75,10 +81,22 @@ final class Flasher {
                 sessionFailed = true;
             } else if (!sessionLogged) {
                 sessionLogged = true;
-                EventLog.add(ctx, "📷 الفلاش من الكاميرا");
+                EventLog.add(ctx, "📷 الكاميرا تحلّت");
             }
-            step();
+            if (ok) h.postDelayed(tick, 300); // laisse l'exposition démarrer
+            else step();
         });
+    }
+
+    /** La session caméra n'a pas confirmé l'éclair : on allume l'écran un instant et on rejoue depuis l'avant-plan. */
+    private void checkSession(int g) {
+        if (g != gen || !running || !useSession || inActivity) return;
+        if (ct.fired) { EventLog.add(ctx, "🔦 الكاميرا أكّدت بلي الفلاش شعل"); return; }
+        EventLog.add(ctx, "⚠️ الكاميرا ما شعلتش الفلاش" + (ct.stateKnown ? "" : " (ما جاوبتش)") + " ← نشعل الشاشة لحظة");
+        Profile prof = p;
+        boolean call = callMode;
+        stop();
+        FlashActivity.launch(ctx, prof, call, true);
     }
 
     /** setTorchMode n'a rien allumé : on continue le motif avec la session caméra. */
@@ -125,6 +143,12 @@ final class Flasher {
         sessionFailed = false;
         gen++;
         useSession = wantSession();
+        if (Prefs.engine(ctx) == 3 && !fromActivity && !screenOn()) { // « écran » : on allume l'écran
+            Profile pr = p;
+            running = false;
+            FlashActivity.launch(ctx, pr, call, true);
+            return;
+        }
         burstLeft = p.count;
         repeatsLeft = call ? Integer.MAX_VALUE : p.repeats;
         endAt = SystemClock.uptimeMillis() + Prefs.CALL_MAX_MS;
@@ -177,20 +201,26 @@ final class Flasher {
             if (!everLit) {
                 everLit = true;
                 EventLog.add(ctx, "💡 أمر الفلاش تبعث" + (useSession ? " (كاميرا)" : inActivity ? " (شاشة شفافة)" : ""));
-                if (!useSession) { final int g = gen; h.postDelayed(() -> checkTorch(g), 400); }
+                final int g = gen;
+                if (!useSession) h.postDelayed(() -> checkTorch(g), 400);
+                else h.postDelayed(() -> checkSession(g), onMs() + 600);
             }
             burstLeft--;
-            h.postDelayed(tick, p.on);
+            h.postDelayed(tick, onMs());
             return;
         }
         setTorch(false);
-        if (burstLeft > 0) { h.postDelayed(tick, p.off); return; }
+        if (burstLeft > 0) { h.postDelayed(tick, offMs()); return; }
         // fin de salve
         if (repeatsLeft != Integer.MAX_VALUE) repeatsLeft--;
         if (repeatsLeft <= 0) { stop(); return; }
         burstLeft = p.count;
-        h.postDelayed(tick, Math.max(p.off, p.pause));
+        h.postDelayed(tick, Math.max(offMs(), p.pause));
     }
+
+    /** La session caméra met quelques images à changer d'état : en dessous de 150 ms l'éclair ne se voit pas. */
+    private int onMs() { return useSession ? Math.max(p.on, 150) : p.on; }
+    private int offMs() { return useSession ? Math.max(p.off, 150) : p.off; }
 
     // ---------------------------------------------------------------- matériel
 

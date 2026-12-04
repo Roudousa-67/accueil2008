@@ -14,15 +14,18 @@ import android.view.WindowManager;
 public class FlashActivity extends Activity {
     private static FlashActivity current;
 
-    static void launch(Context c, Profile p, boolean call) {
+    static void launch(Context c, Profile p, boolean call) { launch(c, p, call, false); }
+
+    /** {@code wake} : allume l'écran le temps du motif (le flash marche toujours écran allumé). */
+    static void launch(Context c, Profile p, boolean call, boolean wake) {
         Intent i = new Intent(c, FlashActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION
                         | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra("call", call).putExtra("cnt", p.count).putExtra("on", p.on).putExtra("off", p.off)
-                .putExtra("pause", p.pause).putExtra("rep", p.repeats);
+                .putExtra("pause", p.pause).putExtra("rep", p.repeats).putExtra("wake", wake);
         try {
             c.startActivity(i);
-            EventLog.add(c, "↳ 🪟 جربت بالشاشة الشفافة");
+            EventLog.add(c, wake ? "↳ 📱 شعلت الشاشة لحظة" : "↳ 🪟 جربت بالشاشة الشفافة");
         } catch (Exception e) {
             EventLog.add(c, "⚠️ ما قدرتش نحل الشاشة الشفافة: " + e.getClass().getSimpleName());
         }
@@ -40,7 +43,15 @@ public class FlashActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
         else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-        start(getIntent());
+        Intent in = getIntent();
+        if (in.getBooleanExtra("wake", false)) {
+            if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true);
+            else getWindow().addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (!isFinishing()) start(in); }, 450);
+        } else {
+            start(in);
+        }
     }
 
     @Override
