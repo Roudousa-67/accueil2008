@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private TextView masterBtn, steps, strengthVal, logView;
     private Button fixBtn;
     private Runnable fixAction;
+    private String lastSteps = "";
     private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override
@@ -69,7 +70,8 @@ public class MainActivity extends Activity {
         fixBtn = Ui.button(root, "", v -> { if (fixAction != null) fixAction.run(); });
         Ui.small(root, "دير الخطوات وحدة بوحدة: الزر يوريك الخطوة اللي ناقصة. كي يكملو كامل يولي كلش ✅.");
         Ui.button(root, "🔔 تجربة حقيقية: اضغط وطفّي الشاشة (10 ثواني)", v -> backgroundTest());
-        Ui.small(root, "إذا الفلاش شعل والشاشة مطفية، معناها التطبيق يخدم في الخلفية ✅. إذا لا، شوف «واش صرا» التحت.");
+        Ui.small(root, "إذا الفلاش شعل والشاشة مطفية، معناها التطبيق يخدم في الخلفية ✅.");
+        Ui.button(root, "📋 نسخ التقرير (ولصقو في المحادثة)", v -> copyReport());
 
         Ui.small(root, "⚠️ طفّي فلاش النظام تاع التيليفون (Samsung: إمكانية الوصول ← إعدادات متقدمة ← إشعار الفلاش؛ Xiaomi: الإعدادات ← الإشعارات ← فلاش) باش ما يتداخلش.");
         Ui.small(root, "Xiaomi/Redmi/Oppo/Huawei: فعّل «التشغيل التلقائي» (Autostart) للتطبيق، وفي قائمة التطبيقات المفتوحة قفّلو بالقفل 🔒.");
@@ -123,7 +125,17 @@ public class MainActivity extends Activity {
             });
             showStrength(max);
         }
-        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.0");
+        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.1");
+    }
+
+    private void copyReport() {
+        refreshStatus();
+        String r = "تقرير فلاش سرعة 3.1\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
+                + " (API " + Build.VERSION.SDK_INT + ")\nشاعل: " + Trigger.master(this) + "\n" + lastSteps
+                + "\n--- الأحداث ---\n" + EventLog.read(this);
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("flash", r));
+        Toast.makeText(this, "تنسخ ✅ دروك لصقو في المحادثة", Toast.LENGTH_LONG).show();
     }
 
     private void showStrength(int max) {
@@ -173,6 +185,7 @@ public class MainActivity extends Activity {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         boolean battery = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
         boolean service = Prefs.keepAlive(this) && KeepAliveService.isRunning();
+        boolean overlay = Settings.canDrawOverlays(this);
 
         StringBuilder s = new StringBuilder();
         s.append(flash ? "✅" : "❌").append(" فلاش موجود\n");
@@ -183,7 +196,9 @@ public class MainActivity extends Activity {
         s.append(access ? "✅" : "➖").append(" 5. إمكانية الوصول (اختياري، أقوى)\n");
         s.append(battery ? "✅" : "❌").append(" 6. البطارية بلا قيود\n");
         s.append(service ? "✅" : "❌").append(" 7. الخدمة خدامة")
-                .append(service && KeepAliveService.hasCamera() ? " مع الفلاش" : "");
+                .append(service && KeepAliveService.hasCamera() ? " مع الفلاش" : "").append('\n');
+        s.append(overlay ? "✅" : "❌").append(" 8. الظهور فوق التطبيقات (باش يقدر يشعل الفلاش كي يرفض أندرويد)");
+        lastSteps = s.toString();
         steps.setText(s);
 
         fixAction = null;
@@ -204,6 +219,15 @@ public class MainActivity extends Activity {
         } else if (!service && Prefs.keepAlive(this)) {
             label = "👉 7. شغّل الخدمة";
             fixAction = () -> { KeepAliveService.start(this, "écran", true); h.postDelayed(this::refreshStatus, 500); };
+        } else if (!overlay) {
+            label = "👉 8. اسمح «الظهور فوق التطبيقات» لفلاش سرعة";
+            fixAction = () -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                }
+            };
         } else if (!access) {
             label = "➕ 5. (اختياري) فعّل «فلاش سرعة» في إمكانية الوصول";
             fixAction = () -> {

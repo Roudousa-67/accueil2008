@@ -49,6 +49,17 @@ final class Flasher {
      * Sans {@code force}, un appel en cours n'est jamais interrompu par autre chose.
      */
     void play(Profile prof, boolean call, boolean force, Runnable onDone) {
+        play(prof, call, force, onDone, false);
+    }
+
+    /** Même chose depuis l'écran de secours : pas de nouveau secours en cas d'échec. */
+    void playInActivity(Profile prof, boolean call, Runnable onDone) {
+        play(prof, call, true, onDone, true);
+    }
+
+    private boolean inActivity, everLit;
+
+    private void play(Profile prof, boolean call, boolean force, Runnable onDone, boolean fromActivity) {
         if (!force && isCallRunning()) return;
         stop();
         p = prof.copy();
@@ -56,6 +67,8 @@ final class Flasher {
         callMode = call;
         doneCb = onDone;
         busyLogged = false;
+        inActivity = fromActivity;
+        everLit = false;
         burstLeft = p.count;
         repeatsLeft = call ? Integer.MAX_VALUE : p.repeats;
         endAt = SystemClock.uptimeMillis() + Prefs.CALL_MAX_MS;
@@ -69,6 +82,9 @@ final class Flasher {
         } catch (RuntimeException ignored) { }
         step();
     }
+
+    /** Oublie le rappel de fin sans l'appeler (l'écran de secours relance un motif). */
+    void clearDone() { doneCb = null; }
 
     void stop() {
         h.removeCallbacksAndMessages(null);
@@ -88,10 +104,18 @@ final class Flasher {
         if (SystemClock.uptimeMillis() >= endAt) { stop(); return; }
         if (!lit) {
             if (!setTorch(true)) {
+                if (!everLit && !inActivity) {          // refus en arrière-plan : écran de secours
+                    Profile prof = p;
+                    boolean call = callMode;
+                    stop();
+                    FlashActivity.launch(ctx, prof, call);
+                    return;
+                }
                 if (!callMode) { stop(); return; }
                 h.postDelayed(tick, p.on + p.off); // appel : on réessaie
                 return;
             }
+            if (!everLit) { everLit = true; EventLog.add(ctx, "💡 الفلاش شعل" + (inActivity ? " (بالشاشة الشفافة)" : "")); }
             burstLeft--;
             h.postDelayed(tick, p.on);
             return;

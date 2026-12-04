@@ -25,6 +25,7 @@ final class Trigger {
     static void callEnded(Context c) {
         Flasher f = Flasher.get(c);
         if (f.isCallRunning()) f.stop();
+        FlashActivity.finishIfOpen();
     }
 
     /** {@code test} : notification d'essai de l'appli, jouée avec le motif général même si les filtres l'excluent. */
