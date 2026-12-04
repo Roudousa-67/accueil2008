@@ -93,7 +93,7 @@ jobs:
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v8.05 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 8.05" --notes "Version 8.05 : carnet de voyage, guide du coin (Wikipédia), péage ou nationale, parkings proches, endroits mémorisés, budget réel, suivi moteur 1.2 PureTech, mode voiture prêtée, sauvegarde sur clé USB, profil selon le téléphone Bluetooth, compteur 4G, télécommande musique des passagers, cartes 3D hors ligne, thème et contacts par QR."
+          gh release create v8.05 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 8.05" --notes "Version 8.05 : carnet de voyage, guide du coin (Wikipédia), péage ou nationale, parkings proches, endroits mémorisés, budget réel, suivi moteur 1.2 PureTech, mode voiture prêtée, récupération de la sauvegarde depuis le téléphone, télécommande musique des passagers, cartes 3D hors ligne, thème et contacts par QR."
           mkdir -p "$RUNNER_TEMP/check"
           gh release download v8.05 --pattern Accueil2008GT_v8.05.apk --dir "$RUNNER_TEMP/check"
           cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v8.05.apk"

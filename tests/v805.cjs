@@ -119,6 +119,9 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  // 12. Import par QR
  run("Import805.handle({app:'accueil2008',type:'theme805',acc:'#E0312B',contacts:[{name:'Maman',tel:'06 12 34 56 78'}]})");
  assert.equal(run("Import805.favs()[0].tel"),'0612345678');
+ // Envoi depuis le téléphone emballé en GPX (serveur de la 7.66)
+ run(`window.Transfer738Native=Object.assign(window.Transfer738Native||{},{text:()=>'<?xml version="1.0"?><gpx creator="accueil2008"><!--A08JSON:'+btoa(unescape(encodeURIComponent(JSON.stringify({app:'accueil2008',type:'theme805',contacts:[{name:'Léa',tel:'0700000000'}]}))))+'--></gpx>'});Transfer738.onReceived({name:'20261204-theme.gpx',type:'gpx',kind:'theme'});`);
+ assert.equal(run("Import805.favs()[0].name"),'Léa','thème reçu en GPX emballé');
  run("openFav=Distant805.openFav;Distant805.openFav();");assert(run("!!document.querySelector('[data-fav805]')"),'favoris affichés');
 
  // 13. Réglages : nouvelles pages rangées dans les rubriques

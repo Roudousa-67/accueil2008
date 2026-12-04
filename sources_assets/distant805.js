@@ -40,7 +40,7 @@
   if (cmd === 'next' || cmd === 'prev') safe(() => A.media(cmd));
   else if (cmd === 'toggle') { const pl = safe(() => media.playing, false); safe(() => A.media(pl ? 'pause' : 'play')); safe(() => { if (media) media.playing = !pl; }); }
   else { const n = N(); const r = n && n.volume ? nj(() => n.volume(cmd === 'vol+' ? 1 : -1, cap()), null) : null;
-   if (!r) { safe(() => toast('Volume : installe l’APK 8.05 complet.')); return; }
+   if (!r) { safe(() => toast('Volume à distance : Pas disponible : pour garder l’écran noir de Waze, le module Android reste celui de la 7.66.')); return; }
    if (cmd === 'vol+' && r.vol >= r.cap) { safe(() => toast('🎛 ' + name + ' : volume au maximum autorisé (' + cap() + ' %)')); pushState(true); return; } }
   safe(() => toast('🎛 ' + name + ' : ' + LABEL[cmd]));
   setTimeout(() => pushState(true), 1500);
