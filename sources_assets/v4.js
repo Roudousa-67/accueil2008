@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.04';
+const APP_VERSION = '8.05';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.05','Décembre 2026',['Carnet de voyage tout seul (Trajets › Voyages) : trajets, villes, lieux vus, pleins, carte, à garder sur le téléphone','Guide du coin : un lieu proche raconté d’après Wikipédia en bas du widget route, aussi sur les téléphones des passagers','Péage ou nationale : temps et prix des deux routes avant de partir','Parkings proches à moins de 15 km/h en ville, places libres en direct à Strasbourg','Endroits mémorisés en un appui (⭐ sur le widget route)','Budget réel de la 2008 sur 12 mois (Trajets › Bilan)','Suivi moteur 1.2 PureTech : huile, courroie (6 ans / 100 000 km), bougies (Entretien › Moteur)','Mode voiture prêtée / garage avec code à 4 chiffres','Sauvegarde sur clé USB chaque semaine et « Tout récupérer »','Profil chargé selon le téléphone Bluetooth connecté','Compteur de 4G du mois','Télécommande de la musique pour les passagers, volume plafonné, verrou 🔒','Cartes 3D hors ligne (mode OpenStreetMap)','Thème, fond et contacts favoris envoyés depuis le téléphone par QR']],
  ['8.04','Décembre 2026',['Réglages rangés : 16 rubriques claires (Écran d’accueil, Widget route, GPS et Waze, Vitesse et zones de danger, Ma voiture…), chaque rubrique montre la liste de ses pages, « ‹ » pour revenir','Le widget route (36 réglages sur une page) est coupé en 5 pages : Vue et taille, Paysage, Villes et bâtiments, Routes et panneaux, Lieux à visiter','Recherche : chaque réglage est trouvé (pas seulement les pages), la page s’ouvre sur le réglage qui clignote ; bouton ✕ pour effacer']],
  ['8.03','Décembre 2026',['Waze caché aussi sur les pages de l’appli et les autres applis quand il a été ouvert par l’autoradio : écran noir et fenêtre de Waze rangée derrière l’accueil','Réglages : la barre « Retour · Accueil » et le titre ne sont plus écrasés']],
  ['8.02','Décembre 2026',['Écran noir pour cacher Waze aussi quand tu ouvres une autre appli (Radio, Musique, Réglages Android, CarPlay…) : Waze ne reste plus par-dessus, et revient dans son cadre au retour sur l’accueil']],
@@ -171,7 +172,7 @@ window.header = function (p) {
   const uiTab = tab === 'eco' || tab === 'tracks' ? 'trips' : tab;
   const tabs = TABS.map(([id, l]) => `<button data-act="tab:${id}" style="height:42px;padding:0 16px;border-radius:${Math.max(6, p.r - 10)}px;font-size:15px;font-weight:600;${uiTab === id ? `background:${p.acc};color:${p.onAcc}` : `color:${p.onmut}`}">${l}</button>`).join('');
   const subL = uiTab === 'trips' ? tripSubs.map(([k, l]) => ['tsub:' + k, l, tripSub === k && tab !== 'tracks']) : uiTab === 'service' ? svcSubs.map(([k, l]) => ['ssub:' + k, l, svcSub === k]) : null;
-  const sub = subL ? `<div style="display:flex;gap:2px;background:${p.card2};border-radius:${Math.max(8, p.r - 8)}px;padding:2px">${subL.map(([a, l, on]) => `<button data-act="${a}" style="height:38px;padding:0 ${subL.length > 3 ? 9 : 12}px;border-radius:${Math.max(6, p.r - 10)}px;font-size:13.5px;font-weight:600;${on ? `background:${p.txt};color:${p.card}` : `color:${p.mut}`}">${l}</button>`).join('')}</div>` : '';
+  const sub = subL ? `<div style="display:flex;gap:2px;background:${p.card2};border-radius:${Math.max(8, p.r - 8)}px;padding:2px">${subL.map(([a, l, on]) => `<button data-act="${a}" style="height:38px;padding:0 ${subL.length > 7 ? 6 : subL.length > 3 ? 9 : 12}px;border-radius:${Math.max(6, p.r - 10)}px;font-size:${subL.length > 7 ? 13 : 13.5}px;font-weight:600;${on ? `background:${p.txt};color:${p.card}` : `color:${p.mut}`}">${l}</button>`).join('')}</div>` : '';
   const c = clk(), cs = CLK_SIZE[c.size] || CLK_SIZE.m;
   const ff = c.font ? `font-family:'${c.font}',Inter,sans-serif;` : '';
   const net = store.get('showNet', true) ? `<div data-k2="sys" style="display:flex;align-items:center;gap:2px;height:40px;padding:0 4px;border-radius:12px;background:${p.card2}">${sysHtml(p)}</div>` : '';

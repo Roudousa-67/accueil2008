@@ -73,11 +73,11 @@
  ] };
  const ORDER = [
   [G('Écran d’accueil', 'layout', 'blue', [[A, "Disposition de l'accueil"], [A, 'Barre de raccourcis'], [A, 'Barre du haut'], [A, 'Toutes les applications']]),
-   G('Apparence', 'image', 'pink', [[A, 'Apparence'], [A, 'Heure et date']]),
+   G('Apparence', 'image', 'pink', [[A, 'Apparence'], [A, 'Heure et date'], [A, 'Importer thème et contacts']]),
    G('Luminosité et nuit', 'moon', 'indigo', [[A, 'Nuit, luminosité, pause']]),
-   G('Widget route', 'layers', 'teal', SPLIT[W + '|' + R].map(([n]) => [W, R, n])),
-   G('Musique', 'music', 'red', [[W, 'Multimédia'], [W, 'Pochette et mode concert']])],
-  [G('GPS et Waze', 'nav', 'green', [[N, 'Cadre GPS et alignement'], [N, "Cacher Waze hors de l'accueil"], [N, 'Vue conducteur'], [N, 'Adresses']]),
+   G('Widget route', 'layers', 'teal', SPLIT[W + '|' + R].map(([n]) => [W, R, n]).concat([[W, 'Guide du coin'], [W, 'Cartes hors ligne']])),
+   G('Musique', 'music', 'red', [[W, 'Multimédia'], [W, 'Pochette et mode concert'], [W, 'Télécommande des passagers']])],
+  [G('GPS et Waze', 'nav', 'green', [[N, 'Cadre GPS et alignement'], [N, "Cacher Waze hors de l'accueil"], [N, 'Vue conducteur'], [N, 'Adresses'], [N, 'Parkings']]),
    G('Vitesse et zones de danger', 'gauge', 'red', [[N, 'Alerte de vitesse'], [N, 'Zones de danger']]),
    G('Alertes de la route', 'warn', 'orange', [[N, 'Alertes de la route'], [N, 'Bouchons en direct']]),
    G('Panneaux', 'sign', 'blue', [[N, "Panneaux d'autoroute"], [N, "Panneaux dans l'image"]]),
@@ -85,9 +85,9 @@
   [G('Ma voiture', 'car', 'teal', [[V, 'Apprendre ma voiture'], [V, 'Données CAN'], [V, 'Alertes'], [V, 'Tension batterie'], [V, "Applis de l'autoradio"]]),
    G('Entretien', 'wrench', 'yellow', [['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage']]),
    G('Trajets', 'route', 'orange', [['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)']]),
-   G('Carburant et tickets', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations'], ['Carburant et tickets', 'Transfert depuis le téléphone']]),
+   G('Carburant et tickets', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations'], ['Carburant et tickets', 'Transfert depuis le téléphone'], ['Carburant et tickets', 'Budget de la voiture']]),
    G('Météo', 'cloud', 'blue', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
-  [G('Système', 'gear', 'gray', [[T, 'Mises à jour'], [T, 'Sauvegarde'], [T, 'Stockage et nettoyage'], [T, 'Autorisations']]),
+  [G('Système', 'gear', 'gray', [[T, 'Mises à jour'], [T, 'Sauvegarde'], [T, 'Stockage et nettoyage'], [T, 'Voiture prêtée'], [T, 'Autorisations']]),
    G('Aide et dépannage', 'help', 'gray', [[T, 'Aide et visites guidées'], [T, 'Nouveautés'], [T, 'Nouveautés à tester'], [T, 'Rapport de diagnostic'], [T, "Rechercher l'affichage"], [T, 'À propos']])]
  ];
  // Noms des pages (sinon le nom d'origine).

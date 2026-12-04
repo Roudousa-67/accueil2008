@@ -32,6 +32,19 @@
   <label class="btn light" id="bGalerie">Choisir une photo<input type="file" accept="image/*" hidden></label>
   <label class="btn" id="bFichier" hidden>Choisir le fichier<input type="file" hidden></label>
  </div>
+ <div class="card" id="theme" hidden>
+  <b style="font-size:19px">Ton thème pour la 2008</b>
+  <label>Couleur principale<input id="tAcc" type="color" value="#1f6fd1" class="champ" style="height:56px;padding:4px"></label>
+  <label><input id="tAccOn" type="checkbox" checked> Envoyer cette couleur</label>
+  <label class="btn light">Choisir une photo de fond<input id="tWall" type="file" accept="image/*" hidden></label>
+  <p class="petit" id="tWallInfo" style="margin:0">Pas de photo (le fond ne change pas).</p>
+  <b style="font-size:17px;margin-top:6px">Contacts favoris (8 au plus)</b>
+  <div class="btn light" id="tPick">Choisir dans mes contacts</div>
+  <div id="tList"></div>
+  <div style="display:flex;gap:8px"><input id="tNom" class="champ" placeholder="Nom" style="flex:1"><input id="tTel" class="champ" placeholder="Numéro" inputmode="tel" style="flex:1"></div>
+  <div class="btn light" id="tAdd">Ajouter ce contact</div>
+  <div class="btn" id="tSend">Envoyer à la voiture</div>
+ </div>
  <div class="card" id="lecture" hidden><div class="spin"></div><p style="text-align:center;margin:0" id="lectureTxt">Lecture du ticket…</p></div>
  <div class="card" id="verif" hidden>
   <b style="font-size:19px">Vérifie les chiffres lus</b>
@@ -62,7 +75,7 @@
  if (!/^a08-[0-9a-f]{24}$/.test(topic)) { fail('Ce lien n’est pas valable. Sur l’autoradio, affiche un nouveau QR et scanne-le.'); show('choix', false); return; }
  if (until && Date.now() > until) { fail('Ce QR a expiré. Sur l’autoradio, affiche un nouveau QR et scanne-le.'); show('choix', false); return; }
  if (kind === 'ticket') $('info').textContent = 'Prends le ticket en photo, bien à plat et lisible.';
- else { show('bPhoto', false); show('bGalerie', false); show('bFichier', true); $('info').textContent = kind === 'gpx' ? 'Choisis le fichier .gpx du trajet.' : 'Choisis le fichier à envoyer (photo, PDF ou GPX).'; }
+ else { show('bPhoto', false); show('bGalerie', false); show('bFichier', true); $('info').textContent = kind === 'gpx' ? 'Choisis le fichier .gpx du trajet.' : 'Choisis le fichier à envoyer (photo, PDF, GPX, sauvegarde ou thème).'; }
  // Photo réduite à 1600 px : plus rapide en 4G, toujours lisible.
  function shrink(file) {
   if (!/^image\//.test(file.type)) return Promise.resolve(file);
@@ -169,6 +182,18 @@
    show('envoi', false); show('fini', true);
    $('fini').querySelector('p').textContent = 'Envoi terminé : vérifie sur l’autoradio que le fichier est bien arrivé.';
   }
+ }
+ // 8.05 : thème, fond et contacts favoris → un petit fichier JSON pour l'autoradio.
+ if (kind === 'theme') {
+  $('titre').textContent = 'Thème et contacts pour ta 2008'; show('choix', false); show('theme', true);
+  const T = { wall: '', contacts: [] };
+  const list = () => { $('tList').innerHTML = T.contacts.map((c, i) => `<p style="margin:6px 0;display:flex;justify-content:space-between;gap:8px"><span><b>${c.name.replace(/[<>&]/g, '')}</b> · ${c.tel.replace(/[<>&]/g, '')}</span><a href="#" data-i="${i}">retirer</a></p>`).join(''); $('tList').querySelectorAll('a').forEach(a => a.onclick = e => { e.preventDefault(); T.contacts.splice(+a.dataset.i, 1); list(); }); };
+  const add = (name, tel) => { name = String(name || '').trim().slice(0, 40); tel = String(tel || '').replace(/[^\d+]/g, ''); if (!name || tel.length < 4 || T.contacts.length >= 8) return false; T.contacts.push({ name, tel }); list(); return true; };
+  if (!('contacts' in navigator && navigator.contacts && navigator.contacts.select)) $('tPick').hidden = true;
+  $('tPick').onclick = async () => { try { const r = await navigator.contacts.select(['name', 'tel'], { multiple: true }); r.forEach(c => add((c.name || [])[0], (c.tel || [])[0])); } catch (e) {} };
+  $('tAdd').onclick = () => { if (add($('tNom').value, $('tTel').value)) { $('tNom').value = ''; $('tTel').value = ''; } };
+  $('tWall').addEventListener('change', () => { const f = $('tWall').files && $('tWall').files[0]; if (!f) return; const url = URL.createObjectURL(f), img = new Image(); img.onload = () => { const k = Math.min(1, 1280 / img.naturalWidth, 1280 / img.naturalHeight), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); T.wall = c.toDataURL('image/jpeg', .82); $('tWallInfo').textContent = '✓ Photo prête (' + Math.round(T.wall.length / 1365) + ' Ko).'; }; img.src = url; $('tWall').value = ''; });
+  $('tSend').onclick = () => { const o = { app: 'accueil2008', type: 'theme805', acc: $('tAccOn').checked ? $('tAcc').value : '', contacts: T.contacts, wall: T.wall }; show('theme', false); upload(JSON.stringify(o), 'theme.json'); };
  }
  for (const input of document.querySelectorAll('input[type=file]')) input.addEventListener('change', () => { send(input.files && input.files[0]); input.value = ''; });
 })();
