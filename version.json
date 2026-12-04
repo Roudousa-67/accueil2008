@@ -1,6 +1,6 @@
 {
-  "version": "8.03",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.03/Accueil2008GT_v8.03.apk",
-  "sha256": "737a226cd60cb0c611e71bbf2fa8b2e2356dd2f47cb47234e0ee393dacb9a0de",
-  "notes": "Waze caché aussi sur les pages de l’appli et les autres applis même quand il a été ouvert par l’autoradio (écran noir + fenêtre de Waze rangée) ; en-tête des Réglages qui n’est plus écrasé."
+  "version": "8.04",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.04/Accueil2008GT_v8.04.apk",
+  "sha256": "212c761e9eac0f6abbdbe983444e57920c00d559d06f931d180db8acf3acb1bb",
+  "notes": "Réglages rangés en 16 rubriques claires avec la liste des pages de chaque rubrique, widget route coupé en 5 pages, recherche qui trouve chaque réglage et l’ouvre en le faisant clignoter."
 }
