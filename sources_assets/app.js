@@ -197,7 +197,7 @@ const ic = (k, s = 24, c = 'currentColor', w = 2) => `<svg viewBox="0 0 24 24" w
 
 // ================= briques d'interface =================
 const card = (p, extra = '') => `background:${p.card};border-radius:${p.r}px;${p.border ? `border:1px solid ${p.border};` : ''}${p.shadow ? `box-shadow:${p.shadow};` : ''}min-width:0;min-height:0;${extra}`;
-const box = (p, extra = '') => `background:${p.card2};border-radius:${Math.max(4, p.r - 10)}px;${p.line ? `box-shadow:inset 0 0 0 1px ${p.line};` : ''}min-width:0;${extra}`;
+const box = (p, extra = '') => `background:${p.card2};border-radius:${p.rb || Math.max(4, p.r - 10)}px;${p.line ? `box-shadow:inset 0 0 0 1px ${p.line};` : ''}min-width:0;${extra}`;
 const TABS = [['home', 'Accueil'], ['trips', 'Trajets'], ['service', 'Entretien']];
 let tab = 'home';
 
