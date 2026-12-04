@@ -157,7 +157,7 @@
  const searchOn = () => !!(window.Settings720 && safe(() => Settings720.active(), false));
  function row(p, r, cur) {
   const sel = !searchOn() && cur === r;
-  return `<button data-act="set804:cat:${r.id}" data-ipad796="${r.keys[0].ci}:${r.keys[0].si}" data-row804="${r.id}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:16px;font-weight:500;${sel ? `background:${p.acc};color:${p.onAcc}` : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span>${sel ? '' : '<span style="opacity:.35;font-size:20px;line-height:1">›</span>'}</button>`;
+  return `<button data-act="set804:cat:${r.id}" data-ipad796="${r.keys[0].ci}:${r.keys[0].si}" data-row804="${r.id}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;text-align:left;font-size:16px;font-weight:500;${sel ? (p.pro ? `background:#FFFFFF14;color:${p.txt};box-shadow:inset 3px 0 0 ${p.acc};font-weight:600` : `background:${p.acc};color:${p.onAcc}`) : `color:${p.txt}`}">${icon(r.ic, r.col, 30)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</span>${sel ? '' : '<span style="opacity:.35;font-size:20px;line-height:1">›</span>'}</button>`;
  }
  const sep = (p, m) => `<div style="height:1px;margin-left:${m || 54}px;background:${p.mut};opacity:.2"></div>`;
  let prevTab = 'home';

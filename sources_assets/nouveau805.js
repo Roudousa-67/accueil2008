@@ -246,6 +246,7 @@
   if (info && info.name && window.Import805 && Import805.handleFile(info)) return;
   return or0.apply(this, arguments); }; window.onTransfer738 = Transfer738.onReceived; }
  wrapPage('Système', 'Sauvegarde', p => { const s = usbSt(), d = nj(() => N().usb(), null), has = d && d.dirs && d.dirs.length;
+  if (!N() || !N().usbWrite) return setRow(p, 'Tout récupérer', 'Nouveau poste ou réinstallation : depuis le fichier gardé sur ton téléphone (« Récupérer sur mon téléphone » plus haut).', chipBtn(p, 'sav805:fromphone', 'Depuis mon téléphone'));
   return setRow(p, 'Copie sur clé USB chaque semaine', N() ? (has ? 'Clé USB ou carte SD détectée.' : 'Aucune clé USB ni carte SD détectée pour l’instant.') + ' Laisse-la branchée : une copie complète (réglages, trajets, pleins, photos) part chaque semaine.' : 'Pas disponible : pour garder l’écran noir de Waze, le module Android reste celui de la 7.66.', togBtn(p, 'sav805:auto', s.auto))
    + setRow(p, 'Dernière copie USB', s.last ? (s.last.ok ? dateFr(s.last.at) : 'échec : ' + esc(s.last.err)) : 'Pas encore faite', chipBtn(p, 'sav805:usb', 'Copier maintenant', true))
    + setRow(p, 'Tout récupérer', 'Nouveau poste ou réinstallation : depuis la clé USB, ou depuis le fichier gardé sur ton téléphone (« Récupérer sur mon téléphone » plus haut).', chipBtn(p, 'sav805:fromusb', 'Depuis la clé USB') + chipBtn(p, 'sav805:fromphone', 'Depuis mon téléphone')); }, true);
@@ -277,7 +278,7 @@
   if (op === 'scan') { btLast = ''; btScan(); render(); }
  };
  wrapPage('Système', 'Profils', p => {
-  const n = N(); if (!n || !n.bluetooth) return setRow(p, 'Profil selon le téléphone', 'Pas disponible : pour garder l’écran noir de Waze, le module Android reste celui de la 7.66.', '');
+  const n = N(); if (!n || !n.bluetooth) return '';
   const r = nj(() => n.bluetooth(), { ok: false, error: '?' }), s = bt(), names = safe(() => profiles(), ['Profil 1', 'Profil 2', 'Profil 3']);
   if (!r.ok) return setRow(p, 'Profil selon le téléphone', 'Ton autoradio ne laisse pas voir les téléphones Bluetooth (' + esc(r.error || '') + '). Le choix du profil reste manuel.', '');
   const devs = (r.devices || []).filter(d => d.name && d.name !== 'null');
@@ -301,6 +302,7 @@
  const mo = b => b >= 1073741824 ? (b / 1073741824).toFixed(2).replace('.', ',') + ' Go' : Math.round(b / 1048576) + ' Mo';
  window.Data805 = { tick: dataTick, text() { const s = store.get('data805', null); return s ? { mob: mo(s.mob || 0), app: mo(s.app || 0), prev: s.prev ? mo(s.prev.mob || 0) : '' } : null; } };
  wrapPage('Système', 'Stockage et nettoyage', p => { safe(dataTick); const s = store.get('data805', null);
+  if (!N()) return '';
   return setRow(p, '📶 4G utilisée ce mois-ci', N() ? (s ? `Tout le poste : ${mo(s.mob || 0)} · dont l’accueil (4G + Wi-Fi) : ${mo(s.app || 0)}${s.prev ? ' · mois dernier : ' + mo(s.prev.mob || 0) : ''}. Compté quand le poste est allumé.` : 'Mesure en cours…') : 'Pas disponible : pour garder l’écran noir de Waze, le module Android reste celui de la 7.66.', ''); }, true);
 
  window.Nouveau805 = { places, savePlace, placesPage, tco, budgetCard, moteurPage, M, pret, lockOn, lockOff, hash, fullBackup, restoreFull, usbBackup, btScan, after, acts, addPage, wrapPage, inp, box, H };
