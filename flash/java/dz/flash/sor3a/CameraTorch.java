@@ -29,6 +29,7 @@ final class CameraTorch {
     private ImageReader reader;
     private CaptureRequest.Builder rb;
     private boolean ready;
+    private android.util.Range<Integer> fps;
     /** Vrai dès qu'un résultat de capture indique que le flash a réellement éclairé. */
     volatile boolean fired, stateKnown;
     private final Watch watch = new Watch();
@@ -46,6 +47,7 @@ final class CameraTorch {
     CameraTorch(CameraManager cm, Handler h) { this.cm = cm; this.h = h; }
 
     boolean isReady() { return ready; }
+    String fpsText() { return fps == null ? "?" : fps.getLower() + "-" + fps.getUpper(); }
 
     void open(String id, Ready cb) {
         close();
@@ -61,6 +63,15 @@ final class CameraTorch {
                 if (sizes != null && sizes.length > 0) {
                     best = sizes[0];
                     for (Size s : sizes) if ((long) s.getWidth() * s.getHeight() < (long) best.getWidth() * best.getHeight()) best = s;
+                }
+            }
+            // Cadence fixe la plus haute : dans le noir l'exposition auto baisse la cadence et retarde chaque éclair.
+            fps = null;
+            android.util.Range<Integer>[] ranges = cc.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
+            if (ranges != null) {
+                for (android.util.Range<Integer> r : ranges) {
+                    if (fps == null || r.getLower() > fps.getLower()
+                            || (r.getLower().equals(fps.getLower()) && r.getUpper() < fps.getUpper())) fps = r;
                 }
             }
             reader = ImageReader.newInstance(best.getWidth(), best.getHeight(), ImageFormat.YUV_420_888, 2);
@@ -137,6 +148,7 @@ final class CameraTorch {
                 rb = dev.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
                 rb.addTarget(reader.getSurface());
                 rb.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+                if (fps != null) rb.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fps);
                 ready = true;
                 set(false);
                 cb.on(true, null);

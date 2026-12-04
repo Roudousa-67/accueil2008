@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
         Ui.chip(er, "خفيفة", v -> setEngine(1));
         Ui.chip(er, "الكاميرا", v -> setEngine(2));
         Ui.chip(er, "الشاشة", v -> setEngine(3));
-        Ui.small(root, "«تلقائي» = الطريقة الخفيفة كي تكون الشاشة شاعلة، والكاميرا كي تكون مطفية (لازم في Samsung). «الكاميرا» = تبدا بعد نص ثانية والومضة ما تنقصش على 150 ms. «الشاشة» = الشاشة تشعل لحظة مع الفلاش (أضمن حاجة كي يكون كلش ما خدمش).");
+        Ui.small(root, "«تلقائي» = الطريقة الخفيفة كي تكون الشاشة شاعلة، والكاميرا كي تكون مطفية (لازم في Samsung). «الكاميرا» = تبدا بعد نص ثانية والومضة ما تنقصش على 80 ms، والسرعة تقريبية. «الشاشة» = الشاشة تشعل لحظة مع الفلاش — هي اللي تعطي السرعة بالضبط كيما راك مريڨلها.");
         showEngine();
         int max = Flasher.get(this).maxStrength();
         if (max > 1) {
@@ -133,12 +133,12 @@ public class MainActivity extends Activity {
             });
             showStrength(max);
         }
-        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.3");
+        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.4");
     }
 
     private void copyReport() {
         refreshStatus();
-        String r = "تقرير فلاش سرعة 3.3\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
+        String r = "تقرير فلاش سرعة 3.4\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")\nشاعل: " + Trigger.master(this) + " · الطريقة: " + Prefs.engine(this)
                 + "\nمكالمات: " + desc(Prefs.call(this)) + "\nرسائل: " + desc(Prefs.msg(this)) + "\n" + lastSteps
                 + "\n--- الأحداث ---\n" + EventLog.read(this);

@@ -81,7 +81,7 @@ final class Flasher {
                 sessionFailed = true;
             } else if (!sessionLogged) {
                 sessionLogged = true;
-                EventLog.add(ctx, "📷 الكاميرا تحلّت");
+                EventLog.add(ctx, "📷 الكاميرا تحلّت (" + ct.fpsText() + " صورة/ث)");
             }
             if (ok) h.postDelayed(tick, 300); // laisse l'exposition démarrer
             else step();
@@ -219,8 +219,8 @@ final class Flasher {
     }
 
     /** La session caméra met quelques images à changer d'état : en dessous de 150 ms l'éclair ne se voit pas. */
-    private int onMs() { return useSession ? Math.max(p.on, 150) : p.on; }
-    private int offMs() { return useSession ? Math.max(p.off, 150) : p.off; }
+    private int onMs() { return useSession ? Math.max(p.on, 80) : p.on; }
+    private int offMs() { return useSession ? Math.max(p.off, 80) : p.off; }
 
     // ---------------------------------------------------------------- matériel
 
