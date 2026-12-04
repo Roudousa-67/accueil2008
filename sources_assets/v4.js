@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.07';
+const APP_VERSION = '8.08';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.08','Décembre 2026',['La flèche de la barre de raccourcis disparaît après 10 secondes','Touche le bord gauche de l’écran pour la faire revenir']],
  ['8.07','Décembre 2026',['Barre de raccourcis de gauche repliable : une languette avec une flèche sur le bord, l’accueil et le GPS prennent toute la largeur','Formes régulières : mêmes arrondis partout (cartes, blocs, boutons)','Raccourcis en icônes fines sur des carrés identiques, boutons de musique assortis','Listes déroulantes et titres sans emoji, plus sobres']],
  ['8.06','Décembre 2026',['Nouveau design « Pro Graphite » pour toute l’appli : noir graphite, contours fins, ombres douces, rouge Peugeot gardé pour l’essentiel, onglet actif en pilule claire','Barre de raccourcis, cadre Waze et liste des Réglages au même style','Ancien style récupérable : Réglages › Apparence › « Revenir à mon ancien style »','Lignes clé USB, profil Bluetooth et 4G cachées tant qu’elles ne sont pas disponibles sur le poste']],
  ['8.05','Décembre 2026',['Carnet de voyage tout seul (Trajets › Voyages) : trajets, villes, lieux vus, pleins, carte, à garder sur le téléphone','Guide du coin : un lieu proche raconté d’après Wikipédia en bas du widget route, aussi sur les téléphones des passagers','Péage ou nationale : temps et prix des deux routes avant de partir','Parkings proches à moins de 15 km/h en ville, places libres en direct à Strasbourg','Endroits mémorisés en un appui (⭐ sur le widget route)','Budget réel de la 2008 sur 12 mois (Trajets › Bilan)','Suivi moteur 1.2 PureTech : huile, courroie (6 ans / 100 000 km), bougies (Entretien › Moteur)','Mode voiture prêtée / garage avec code à 4 chiffres','« Tout récupérer » depuis la sauvegarde gardée sur le téléphone','Télécommande de la musique pour les passagers (morceau suivant, pause), verrou 🔒','Cartes 3D hors ligne (mode OpenStreetMap)','Thème, fond et contacts favoris envoyés depuis le téléphone par QR']],
