@@ -1,6 +1,6 @@
 {
-  "version": "8.04",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.04/Accueil2008GT_v8.04.apk",
-  "sha256": "212c761e9eac0f6abbdbe983444e57920c00d559d06f931d180db8acf3acb1bb",
-  "notes": "Réglages rangés en 16 rubriques claires avec la liste des pages de chaque rubrique, widget route coupé en 5 pages, recherche qui trouve chaque réglage et l’ouvre en le faisant clignoter."
+  "version": "8.05",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.05/Accueil2008GT_v8.05.apk",
+  "sha256": "f47338dfa3481d87f9d6073ac541e5e15526f62441dca6a6d7b1639eca73ef19",
+  "notes": "Carnet de voyage, guide du coin, péage ou nationale, parkings proches, endroits mémorisés, budget réel, suivi moteur 1.2 PureTech, mode voiture prêtée, récupération de la sauvegarde depuis le téléphone, télécommande musique des passagers, cartes 3D hors ligne, thème et contacts par QR."
 }
