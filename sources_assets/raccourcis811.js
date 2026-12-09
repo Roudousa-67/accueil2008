@@ -127,6 +127,8 @@
   const slots = L.map((k, i) => ({ k, i }));
   if (arEdit && L.length < MAX) slots.push({ plus: true });
   const n = Math.max(1, Math.ceil(slots.length / PER)); pg = Math.min(pg, n - 1);
+  // 6 raccourcis ou moins : exactement l'affichage d'avant (barre compacte, bouton ✎…).
+  if (n === 1) return r0.apply(this, arguments);
   const view = slots.slice(pg * PER, pg * PER + PER);
   const items = view.map(o => {
    if (o.plus) return `<button data-act="arapp:pick:new" style="display:flex;flex-direction:column;align-items:center;gap:8px;color:${p.txt};width:${s + 30}px"><span style="width:${s}px;height:${s}px;border-radius:22%;border:2px dashed ${p.txt}88;display:flex;align-items:center;justify-content:center;font-size:34px">+</span><span style="font-size:14px;font-weight:600">Ajouter</span></button>`;
@@ -135,10 +137,13 @@
       <button data-act="${arEdit ? 'arapp:pick:' + i : 'arapp:open:' + i}" style="display:flex;flex-direction:column;align-items:center;gap:8px;color:${p.txt};${arEdit ? 'animation:fjig .28s infinite alternate' : ''}">${tile}<span style="font-size:14px;font-weight:600;max-width:${s + 30}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)}</span></button>
       ${arEdit ? `<button data-act="arapp:del:${i}" aria-label="Retirer" style="position:absolute;top:-8px;right:4px;width:28px;height:28px;border-radius:50%;background:#E53935;color:#fff;font-size:20px;font-weight:800;line-height:28px;box-shadow:0 2px 6px #0008">−</button>` : ''}</div>`;
   }).join('') + (n > 1 ? `<div style="width:${s + 30}px"></div>`.repeat(PER - view.length) : '');
-  const dots = n > 1 ? `<div data-ar811dots style="position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;gap:4px">${Array.from({ length: n }, (_, j) => `<button data-act="ar811:pg:${j}" aria-label="Page ${j + 1} des raccourcis" style="width:34px;height:20px;display:flex;align-items:center;justify-content:center"><span style="display:block;width:${j === pg ? 16 : 7}px;height:7px;border-radius:4px;background:${j === pg ? p.acc : p.txt + '55'}"></span></button>`).join('')}</div>` : '';
+  const dots = n > 1 ? `<div data-ar811dots style="position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:2px">${Array.from({ length: n }, (_, j) => `<button data-act="ar811:pg:${j}" aria-label="Page ${j + 1} des raccourcis" style="width:30px;height:8px;display:flex;align-items:center;justify-content:center"><span style="display:block;width:${j === pg ? 14 : 5}px;height:4px;border-radius:2px;background:${j === pg ? p.acc : p.txt + '55'}"></span></button>`).join('')}</div>` : '';
   const arrow = n > 1 && !arEdit ? `<button data-act="ar811:pg:${(pg + 1) % n}" aria-label="Autres raccourcis" style="width:34px;align-self:stretch;display:flex;align-items:center;justify-content:center;color:${p.txt}aa">${svg(pg + 1 < n ? SVG.right : SVG.left, 22)}</button>` : '';
   const done = arEdit ? `<button data-act="arapp:done" style="position:absolute;top:8px;right:10px;height:34px;padding:0 14px;border-radius:17px;background:${p.acc};color:${p.onAcc};font-weight:700;font-size:14px">OK</button>` : '';
-  return `<div data-arapps data-ar811 style="${card(p, 'position:relative;padding:10px 16px;display:flex;justify-content:space-around;align-items:center;height:100%')}">${items}${arrow}${dots}${done}</div>`;
+  const pen = arEdit || safe(() => window.Try750 && !Try750.on('bar754'), false) ? '' : `<button data-act="bar754:edit" aria-label="Modifier les applis" style="position:absolute;top:4px;right:6px;width:30px;height:30px;border-radius:50%;background:${p.card2};color:${p.txt};font-size:15px;display:flex;align-items:center;justify-content:center">✎</button>`;
+  const html = `<div data-arapps data-ar811 style="${card(p, 'position:relative;padding:10px 16px;display:flex;justify-content:space-around;align-items:center;height:100%')}">${items}${arrow}${dots}${done}${pen}</div>`;
+  // Même réduction que la barre compacte (7.20) : icônes 42 px, marges serrées.
+  return safe(() => Compact720.compact(), false) ? html.replace(/--ics:64px/g, '--ics:42px').replace(/width:64px;height:64px/g, 'width:42px;height:42px').replace(/padding:10px 16px/g, 'padding:5px 12px').replace(/gap:8px/g, 'gap:4px').replace(/font-size:14px/g, 'font-size:12px') : html;
  };
 
  // ---- choix d'un raccourci : sections « Pages de l'appli », « Actions », « Contacts favoris » ----

@@ -25,6 +25,11 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  run("Raccourcis811.runKey('p:tsub:stations');");
  assert.equal(run("tab"),'trips');assert.equal(run("tripSub"),'stations');
  run("tab='home';render();");
+ // 8.12 : 6 raccourcis ou moins → rendu d'avant, avec la barre compacte (icônes 42 px) si elle est choisie
+ run("store.set('arApps_'+profIdx(),['d:radio','d:settings','d:music','d:carplay','d:car']);");
+ assert.doesNotMatch(run("GBLOCKS.apps.r(palette(),6,1)"),/data-ar811/);
+ run("Compact720.compact=()=>true;store.set('arApps_'+profIdx(),['d:radio','d:settings','d:music','d:carplay','d:car','d:phone','x:nuit']);");
+ assert.match(run("GBLOCKS.apps.r(palette(),6,1)"),/padding:5px 12px/);
  // Jusqu'à 12 raccourcis (avant : 6)
  run("store.set('arApps_'+profIdx(),['d:radio','d:settings','d:music','d:carplay','d:car','d:phone']);arPick='new';act('arapp:set:x:nuit');");
  assert.equal(run("arApps().length"),7);
