@@ -56,3 +56,9 @@ npm run apk   # → android/app/build/outputs/apk/release/app-release.apk
 
 مفتاح التوقيع **ليس** في المستودع. احتفظ به: كل تحديث يجب أن يُوقّع بنفس المفتاح، وإلا يرفض Android التثبيت فوق النسخة القديمة (ويجب حذفها مع بياناتها).
 في النسخة APK: النسخ الاحتياطي والـ CSV تُفتح عبر نافذة المشاركة (Drive، الملفات، البريد).
+
+## Langues et apparence (v1.4)
+
+- Réglages → **اللغة / Language** : langue principale (العربية, English, Français) et deuxième langue affichée en petit sous chaque texte (mode apprentissage).
+- Le code garde ses textes arabes ; `src/lib/i18n.ts` traduit l'affichage via le dictionnaire `src/i18n/dict.tsv` (`arabe<TAB>anglais<TAB>français`, `{0}` = valeur insérée). Un texte arabe modifié ou ajouté dans le code doit avoir sa ligne dans ce fichier, sinon il reste en arabe.
+- Réglages → **المظهر / Appearance** : couleur d'accent, teinte du fond, taille du texte (`src/lib/theme.ts`, variables CSS `--accent-rgb`).

@@ -204,7 +204,8 @@ export async function claudeAnswer(
   apiKey: string,
   history: { role: 'user' | 'assistant'; text: string }[],
   c: CoachContext,
-  onText: (t: string) => void
+  onText: (t: string) => void,
+  langNote = ''
 ): Promise<string> {
   const { default: AnthropicSDK } = await import('@anthropic-ai/sdk');
   const client = new AnthropicSDK({ apiKey, dangerouslyAllowBrowser: true });
@@ -217,7 +218,8 @@ export async function claudeAnswer(
     output_config: { effort: 'medium' },
     system: [
       { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
-      { type: 'text', text: 'بيانات المستخدم الحالية (JSON):\n' + buildDataSummary(c) }
+      { type: 'text', text: 'بيانات المستخدم الحالية (JSON):\n' + buildDataSummary(c) },
+      ...(langNote ? [{ type: 'text' as const, text: langNote }] : [])
     ],
     messages
   });

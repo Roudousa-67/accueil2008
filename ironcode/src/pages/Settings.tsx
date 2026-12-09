@@ -10,6 +10,8 @@ import { useAsync } from '../lib/hooks';
 import { today } from '../lib/date';
 import { Callout, Hero, Section, Segmented, Sheet } from '../components/ui';
 import { go } from '../lib/router';
+import { LANGS } from '../lib/i18n';
+import { ACCENTS, BASES, TEXT_SCALES, accentOf } from '../lib/theme';
 
 /** Ré-chiffre toutes les photos : ancienne clé (ou null = en clair) → nouvelle clé (ou null = en clair). */
 async function rekeyPhotos(from: CryptoKey | null, to: CryptoKey | null): Promise<number> {
@@ -105,11 +107,69 @@ export function SettingsPage() {
           </div>
         </Section>
 
-        <Section title="العرض" eyebrow="DISPLAY">
-          <div class="card">
+        <Section title="اللغة" eyebrow="LANGUAGE">
+          <div class="card stack">
+            <div class="field">
+              <span>اللغة الرئيسية</span>
+              <div class="lang-pick" data-notr>
+                {LANGS.map((l) => (
+                  <button type="button" class={(s.lang ?? 'ar') === l.id ? 'on' : ''} onClick={() => saveSettings({ lang: l.id, lang2: s.lang2 === l.id ? null : s.lang2 })}>
+                    {l.native}
+                    <small>{l.name}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="field">
+              <span>لغة ثانية تحت النص (للتعلّم)</span>
+              <div class="lang-pick" data-notr style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+                <button type="button" class={!s.lang2 ? 'on' : ''} onClick={() => saveSettings({ lang2: null })}>
+                  ✕<small>Off</small>
+                </button>
+                {LANGS.filter((l) => l.id !== (s.lang ?? 'ar')).map((l) => (
+                  <button type="button" class={s.lang2 === l.id ? 'on' : ''} onClick={() => saveSettings({ lang2: l.id })}>
+                    {l.native}
+                    <small>{l.name}</small>
+                  </button>
+                ))}
+              </div>
+              <span class="dim" style={{ fontSize: 'var(--fs-xs)' }}>كل نص يظهر بلغتك الرئيسية، وتحته بخط صغير ترجمته. مثالي لتعلّم الإنجليزية من خلال التطبيق.</span>
+            </div>
+            <span class="dim" style={{ fontSize: 'var(--fs-xs)' }}>تُترجم الواجهة والتمارين والأطعمة. ما تكتبه أنت (ملاحظات، أسماء) يبقى كما هو.</span>
+          </div>
+        </Section>
+
+        <Section title="المظهر" eyebrow="APPEARANCE">
+          <div class="card stack">
+            <div class="field">
+              <span>لون التطبيق</span>
+              <div class="swatches">
+                {ACCENTS.map((a) => (
+                  <button type="button" class={`swatch ${accentOf(s).id === a.id ? 'on' : ''}`} style={{ background: `rgb(${a.rgb.join(',')})` }} aria-label={a.name} title={a.name} onClick={() => saveSettings({ accent: a.id })} />
+                ))}
+              </div>
+            </div>
+            <div class="field">
+              <span>لون الخلفية</span>
+              <div class="base-pick">
+                {BASES.map((b) => (
+                  <button type="button" class={(s.base ?? 'obsidian') === b.id ? 'on' : ''} onClick={() => saveSettings({ base: b.id })}>
+                    <i style={{ background: b.vars['--graphite'] ?? '#14171b' }} />
+                    {b.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="field">
+              <span>حجم النص</span>
+              <Segmented<number> value={s.textScale ?? 1} onChange={(v) => saveSettings({ textScale: v })} options={TEXT_SCALES.map((x) => ({ value: x.v, label: x.name }))} />
+            </div>
             <Row t="صور الخلفية" sub="إيقافها يوفّر البطارية والذاكرة">
               <button role="switch" aria-checked={s.backgroundsEnabled} class="toggle" onClick={() => saveSettings({ backgroundsEnabled: !s.backgroundsEnabled })} />
             </Row>
+            <button class="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => saveSettings({ accent: 'lime', base: 'obsidian', textScale: 1, backgroundsEnabled: true })}>
+              إعادة المظهر الافتراضي
+            </button>
           </div>
         </Section>
 

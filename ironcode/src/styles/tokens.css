@@ -19,11 +19,13 @@
   --silver-lo: #6f7782;
 
   /* Accent unique */
-  --lime: #c8ff3a;
+  --accent-rgb: 200, 255, 58;
+  --lime-deep: #9fd22a;
+  --lime: rgb(var(--accent-rgb));
   --lime-ink: #0b0f02;
-  --lime-08: rgba(200, 255, 58, 0.08);
-  --lime-14: rgba(200, 255, 58, 0.14);
-  --lime-30: rgba(200, 255, 58, 0.3);
+  --lime-08: rgba(var(--accent-rgb), 0.08);
+  --lime-14: rgba(var(--accent-rgb), 0.14);
+  --lime-30: rgba(var(--accent-rgb), 0.3);
 
   /* États (usage parcimonieux) */
   --danger: #ff5d5d;
@@ -72,7 +74,7 @@
 
   --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -12px rgba(0, 0, 0, 0.8);
   --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 60px -20px rgba(0, 0, 0, 0.9);
-  --glow-lime: 0 0 0 1px rgba(200, 255, 58, 0.35), 0 8px 30px -6px rgba(200, 255, 58, 0.35);
+  --glow-lime: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 8px 30px -6px rgba(var(--accent-rgb), 0.35);
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);

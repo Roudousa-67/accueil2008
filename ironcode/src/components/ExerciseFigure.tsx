@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { settings } from '../lib/store';
+import { accentHex } from '../lib/theme';
 import { animFor, cycle, lerpPose, solve, type Anim, type Joints, type Pose, type Prop, type Seg } from '../domain/figure';
 
 const C = {
   near: '#b8bfc9',
   nearDark: '#8d95a0',
   far: '#3b424c',
-  lime: '#c8ff3a',
+  get lime() {
+    return accentHex(settings.value);
+  },
   steel: '#59616c',
   plate: '#1d2127',
   plateEdge: '#6f7782'
@@ -276,8 +280,8 @@ export function ExerciseFigure(props: {
           <stop offset="1" stop-color="#fff" stop-opacity="0" />
         </linearGradient>
         <radialGradient id="spot" cx=".5" cy=".9" r=".6">
-          <stop offset="0" stop-color="#c8ff3a" stop-opacity=".08" />
-          <stop offset="1" stop-color="#c8ff3a" stop-opacity="0" />
+          <stop offset="0" stop-color={C.lime} stop-opacity=".08" />
+          <stop offset="1" stop-color={C.lime} stop-opacity="0" />
         </radialGradient>
       </defs>
       <rect x="0" y="0" width="240" height="200" fill="url(#spot)" />

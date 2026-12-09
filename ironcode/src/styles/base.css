@@ -10,7 +10,7 @@ body {
   background: var(--obsidian);
   color: var(--text);
   font-family: var(--font-ar);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -28,7 +28,7 @@ body::before {
   z-index: -2;
   background:
     radial-gradient(120% 60% at 100% 0%, rgba(120, 132, 150, 0.08), transparent 60%),
-    radial-gradient(90% 50% at 0% 100%, rgba(200, 255, 58, 0.035), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgba(var(--accent-rgb), 0.035), transparent 60%),
     linear-gradient(180deg, #08090b 0%, #060708 100%);
 }
 body::after {

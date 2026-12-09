@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'preact/hooks';
+import { accentHex, accentOf } from '../lib/theme';
 import { Camera, Plus, Ruler, Scale as ScaleIcon, Trash2, TrendingDown, TrendingUp } from 'lucide-preact';
 import type { BodyLog } from '../lib/types';
 import { del } from '../lib/db';
-import { bump, profile, program, saveProfile, toast } from '../lib/store';
+import { bump, profile, program, saveProfile, settings, toast } from '../lib/store';
 import { addDays, fmtDate, today, weekStart } from '../lib/date';
 import { useAsync, useBody, useWorkouts } from '../lib/hooks';
 import { saveBody } from '../lib/actions';
@@ -139,8 +140,8 @@ export function BodyProgress() {
                       unit={metric === 'weight' ? 'كغ' : 'سم'}
                       series={[
                         { name: METRIC_AR[metric], color: '#8a929c', points: series },
-                        ...(metric === 'weight' && series.length > 2 ? [{ name: 'معدل 7 أيام', color: '#c8ff3a', points: movingAverage(series, 7) }] : []),
-                        ...(metric === 'weight' ? [{ name: 'الهدف', color: 'rgba(200,255,58,.35)', dashed: true, points: [{ x: series[0].x, y: p.targetWeightKg }, { x: series.at(-1)!.x, y: p.targetWeightKg }] }] : [])
+                        ...(metric === 'weight' && series.length > 2 ? [{ name: 'معدل 7 أيام', color: accentHex(settings.value), points: movingAverage(series, 7) }] : []),
+                        ...(metric === 'weight' ? [{ name: 'الهدف', color: `rgba(${accentOf(settings.value).rgb.join(',')},.35)`, dashed: true, points: [{ x: series[0].x, y: p.targetWeightKg }, { x: series.at(-1)!.x, y: p.targetWeightKg }] }] : [])
                       ]}
                     />
                     {metric === 'weight' && (
@@ -149,10 +150,10 @@ export function BodyProgress() {
                           <i style={{ background: '#8a929c' }} /> يومي
                         </span>
                         <span>
-                          <i style={{ background: '#c8ff3a' }} /> معدل 7 أيام
+                          <i style={{ background: accentHex(settings.value) }} /> معدل 7 أيام
                         </span>
                         <span>
-                          <i style={{ background: 'rgba(200,255,58,.35)' }} /> الهدف
+                          <i style={{ background: `rgba(${accentOf(settings.value).rgb.join(',')},.35)` }} /> الهدف
                         </span>
                       </div>
                     )}
@@ -230,7 +231,7 @@ export function BodyProgress() {
                       {selLift.first !== selLift.best ? `+${(((selLift.best - selLift.first) / selLift.first) * 100).toFixed(0)}٪` : '—'}
                     </span>
                   </div>
-                  {selLift.pts.length > 1 ? <LineChart unit="كغ" series={[{ name: '1RM', color: '#c8ff3a', points: selLift.pts, area: true }]} /> : <p class="dim">نقطة واحدة فقط حتى الآن.</p>}
+                  {selLift.pts.length > 1 ? <LineChart unit="كغ" series={[{ name: '1RM', color: accentHex(settings.value), points: selLift.pts, area: true }]} /> : <p class="dim">نقطة واحدة فقط حتى الآن.</p>}
                   <span class="dim" style={{ fontSize: 'var(--fs-xs)' }}>1RM تقديري بمعادلة Epley من أفضل مجموعة في كل حصة — مؤشر للتطور، لا تختبره فعلياً.</span>
                 </div>
               )}

@@ -1,5 +1,5 @@
 import { useMemo } from 'preact/hooks';
-import { ChevronLeft, Droplets, Moon, Play, Plus, Scale, Timer, Dumbbell, Bot, Utensils, BedDouble } from 'lucide-preact';
+import { ChevronLeft, Droplets, Moon, Play, Plus, Scale, Timer, Dumbbell, Bot, Utensils, BedDouble, UserRound, Settings2 } from 'lucide-preact';
 import { profile, program, settings, targets } from '../lib/store';
 import { addDays, fmtDate, greeting, today, weekStart, WEEKDAYS_SHORT, parse } from '../lib/date';
 import { currentSession, isTrainingDay, useActiveWorkout, useBody, useChecks, useFoodDay, useWorkouts, useAsync } from '../lib/hooks';
@@ -53,7 +53,19 @@ export function Dashboard() {
 
   return (
     <div class="page">
-      <Hero bg="dashboard" eyebrow={`${phase.code} · الأسبوع ${session.week}`} title={`${greeting()}${p.name ? '، ' + p.name : ''}`} sub={fmtDate(d, true)} backTo={false} />
+      <Hero bg="dashboard" eyebrow={`${phase.code} · الأسبوع ${session.week}`} title={`${greeting()}${p.name ? '، ' + p.name : ''}`} sub={fmtDate(d, true)}
+        backTo={false}
+        actions={
+          <>
+            <a class="icon-btn" href="#/profile" aria-label="ملفي الشخصي">
+              <UserRound size={20} />
+            </a>
+            <a class="icon-btn" href="#/settings" aria-label="الإعدادات">
+              <Settings2 size={20} />
+            </a>
+          </>
+        }
+      />
       <div class="content stagger">
         {active && (
           <button class="card card-glass pressable resume" onClick={() => go('/workout')}>

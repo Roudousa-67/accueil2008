@@ -32,7 +32,7 @@ export function More() {
           </ul>
         </div>
         <p class="dim latin" style={{ fontSize: 'var(--fs-xs)', textAlign: 'center' }}>
-          SINOU GYM · v1.3 · BY HASSANE — SINOU_ZR
+          SINOU GYM · v1.4 · BY HASSANE — SINOU_ZR
         </p>
       </div>
     </div>

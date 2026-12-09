@@ -1,4 +1,6 @@
 import { useState } from 'preact/hooks';
+import { settings } from '../lib/store';
+import { accentHex } from '../lib/theme';
 import { fmtShort, parse } from '../lib/date';
 
 export interface Series {
@@ -131,7 +133,7 @@ export function BarChart(props: { bars: { label: string; value: number; target?:
         return (
           <g>
             {b.target != null && <rect x={x} y={H - padB - th} width={w} height={th} rx="5" fill="rgba(255,255,255,.06)" />}
-            <rect x={x} y={H - padB - h} width={w} height={Math.max(0, h)} rx="5" fill={met ? '#c8ff3a' : '#8a929c'} />
+            <rect x={x} y={H - padB - h} width={w} height={Math.max(0, h)} rx="5" fill={met ? accentHex(settings.value) : '#8a929c'} />
             <text x={x + w / 2} y={H - 6} text-anchor="middle">
               {b.label}
             </text>

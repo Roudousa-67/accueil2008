@@ -1,7 +1,8 @@
+import { translate } from '../lib/i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { BedDouble, Check, ChevronDown, Moon, Sun } from 'lucide-preact';
 import type { DailyCheck } from '../lib/types';
-import { profile, toast } from '../lib/store';
+import { profile, settings, toast } from '../lib/store';
 import { addDays, hoursBetweenTimes, parse, today, WEEKDAYS_SHORT } from '../lib/date';
 import { isTrainingDay, useChecks, useWorkouts } from '../lib/hooks';
 import { patchDaily } from '../lib/actions';
@@ -30,7 +31,7 @@ export function Recovery() {
 
   const rec = workouts ? recoveryScore(c, workouts, d) : null;
   const last14 = Array.from({ length: 14 }, (_, k) => addDays(d, k - 13));
-  const sleepBars = last14.map((x) => ({ label: WEEKDAYS_SHORT[parse(x).getDay()].slice(0, 1), value: checks?.find((k) => k.date === x)?.sleepHours ?? 0, target: 7.5 }));
+  const sleepBars = last14.map((x) => ({ label: (translate(WEEKDAYS_SHORT[parse(x).getDay()], settings.value.lang ?? 'ar') ?? WEEKDAYS_SHORT[parse(x).getDay()]).slice(0, 1), value: checks?.find((k) => k.date === x)?.sleepHours ?? 0, target: 7.5 }));
   const withSleep = (checks ?? []).filter((k) => k.sleepHours && k.date >= addDays(d, -7));
   const avg7 = withSleep.length ? withSleep.reduce((a, k) => a + (k.sleepHours ?? 0), 0) / withSleep.length : null;
   const training = isTrainingDay(p, d);

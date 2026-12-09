@@ -6,6 +6,7 @@ import { bump, profile, program, settings, toast } from '../lib/store';
 import { today } from '../lib/date';
 import { isTrainingDay } from '../lib/hooks';
 import { workoutsSorted, bodySorted } from '../lib/db';
+import { coachLangNote } from '../lib/i18n';
 import { claudeAnswer, localAnswer, type CoachContext } from '../domain/coach';
 import { back } from '../lib/router';
 import { Sheet } from '../components/ui';
@@ -57,7 +58,7 @@ export function Coach() {
     const ctx = await context();
     if (useClaude) {
       try {
-        answer = await claudeAnswer(s.anthropicKey!, list.map((m) => ({ role: m.role, text: m.text })), ctx, setStreaming);
+        answer = await claudeAnswer(s.anthropicKey!, list.map((m) => ({ role: m.role, text: m.text })), ctx, setStreaming, coachLangNote(s.lang ?? 'ar', s.lang2 ?? null));
         engine = 'claude';
       } catch (e) {
         const msg = (e as { status?: number }).status === 401 ? 'مفتاح API غير صالح' : navigator.onLine ? 'تعذّر الاتصال بـ Claude' : 'لا يوجد اتصال بالإنترنت';

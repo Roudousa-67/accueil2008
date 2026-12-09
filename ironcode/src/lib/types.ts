@@ -184,4 +184,11 @@ export interface Settings {
   lastBackupAt?: number;
   weightIncrementKg: number;
   backgroundsEnabled: boolean;
+  /** Langue principale de l'interface. */
+  lang?: 'ar' | 'en' | 'fr';
+  /** Deuxième langue affichée sous les textes (mode apprentissage), ou null. */
+  lang2?: 'ar' | 'en' | 'fr' | null;
+  accent?: string;
+  base?: string;
+  textScale?: number;
 }
