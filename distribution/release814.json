@@ -1,6 +1,6 @@
 {
   "version": "8.14",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.14/Accueil2008GT_v8.14.apk",
-  "sha256": "",
+  "sha256": "b5846b8826fbc09f9754c8788d3c9da0e98767a12bcc113b367f3ce31093d61a",
   "notes": "La barre de gauche pousse le widget voiture, Waze garde sa place et sa taille ; écran noir qui cache Waze hors de l’accueil plus fiable ; loupe après Jeux, plus de bouton Revenir."
 }
