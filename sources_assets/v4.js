@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.12';
+const APP_VERSION = '8.13';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.13','Décembre 2026',['Accueil : la barre de gauche s’ouvre par-dessus, le cadre Waze ne bouge plus et reste toujours rempli','Plus de débordement à droite sur Trajets et Réglages (la loupe se retire s’il manque de place)']],
  ['8.12','Décembre 2026',['Raccourcis du bas : la barre redevient comme avant (compacte), Waze retrouve toute sa hauteur']],
  ['8.11','Décembre 2026',['Waze se recale tout seul quand la barre de gauche se plie ou s’ouvre','Raccourcis du bas : appeler un contact, ouvrir une page (Stations, Pleins…), mode nuit, jusqu’à 12 sur 2 pages','Appui long sur un raccourci : dans le cadre, plein écran, déplacer, remplacer, retirer','Loupe en haut : recherche dans les applis, pages, réglages et contacts','Glisser le doigt depuis le bord gauche pour sortir la barre, bouton « Revenir à » la dernière appli']],
  ['8.10','Décembre 2026',['Raccourcis du bas : Radio, Réglages et Musique sont de retour']],

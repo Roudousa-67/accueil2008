@@ -249,6 +249,9 @@
   let html = `<button data-top811 data-act="ar811:search" aria-label="Rechercher" style="${base};width:${h}px">${svg(SVG.search, 22)}</button>`;
   if (last) html = `<button data-top811 data-act="ar811:back" style="${base};gap:8px;padding:0 14px 0 8px;font-size:15px;font-weight:600;max-width:240px">${svg(SVG.left, 20)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last.name)}</span></button>` + html;
   gear.insertAdjacentHTML('beforebegin', html);
+  // 8.13 : jamais de débordement (Trajets a ses sous-onglets dans la barre du haut) : on retire d'abord « Revenir », puis la loupe.
+  const fits = () => s.scrollWidth <= s.clientWidth + 1 && gear.getBoundingClientRect().right <= s.getBoundingClientRect().right + 1;
+  ['[data-act="ar811:back"][data-top811]', '[data-act="ar811:search"][data-top811]'].forEach(q => { if (!fits()) { const e = s.querySelector(q); if (e) e.remove(); } });
  }
  // 5b. Glisser depuis le bord gauche : la barre sort.
  let sw = null;
