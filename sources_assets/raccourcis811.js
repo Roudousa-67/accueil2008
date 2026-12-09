@@ -240,18 +240,16 @@
   return ok;
  };
  function lastApp() { const l = store.get('last811', null); if (!l || !l.pk || Date.now() - l.t > 12 * 3600e3) return null; const a = safe(() => allApps().find(x => x.p === l.pk), null); return a ? { pk: l.pk, name: a.l } : null; }
+ // 8.14 : seulement la loupe, juste après l'onglet « Jeux » (dans la rangée des onglets). Plus de « Revenir à » :
+ // l'heure et la roue reprennent leur place d'avant.
  function topButtons() {
   const s = document.getElementById('screen'); if (!s) return;
   s.querySelectorAll('[data-top811]').forEach(e => e.remove());
-  const gear = s.querySelector('[data-act="gear"]'); if (!gear || !gear.parentNode) return;
-  const p = P(), last = tab === 'home' ? lastApp() : null, h = gear.offsetHeight || 42;
-  const base = `height:${h}px;border-radius:12px;background:${p.card2};color:${p.txt};display:flex;align-items:center;justify-content:center;flex:none`;
-  let html = `<button data-top811 data-act="ar811:search" aria-label="Rechercher" style="${base};width:${h}px">${svg(SVG.search, 22)}</button>`;
-  if (last) html = `<button data-top811 data-act="ar811:back" style="${base};gap:8px;padding:0 14px 0 8px;font-size:15px;font-weight:600;max-width:240px">${svg(SVG.left, 20)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(last.name)}</span></button>` + html;
-  gear.insertAdjacentHTML('beforebegin', html);
-  // 8.13 : jamais de débordement (Trajets a ses sous-onglets dans la barre du haut) : on retire d'abord « Revenir », puis la loupe.
-  const fits = () => s.scrollWidth <= s.clientWidth + 1 && gear.getBoundingClientRect().right <= s.getBoundingClientRect().right + 1;
-  ['[data-act="ar811:back"][data-top811]', '[data-act="ar811:search"][data-top811]'].forEach(q => { if (!fits()) { const e = s.querySelector(q); if (e) e.remove(); } });
+  const tabs = [...s.querySelectorAll('[data-act^="tab:"]')]; if (!tabs.length) return;
+  const last = tabs[tabs.length - 1], h = last.offsetHeight || 42;
+  last.insertAdjacentHTML('afterend', `<button data-top811 data-act="ar811:search" aria-label="Rechercher" style="height:${h}px;width:${h + 8}px;display:flex;align-items:center;justify-content:center;flex:none;color:inherit;opacity:.85">${svg(SVG.search, 22)}</button>`);
+  // jamais de débordement (Trajets a ses sous-onglets dans la barre du haut)
+  if (s.scrollWidth > s.clientWidth + 1) { const e = s.querySelector('[data-top811]'); if (e) e.remove(); }
  }
  // 5b. Glisser depuis le bord gauche : la barre sort.
  let sw = null;

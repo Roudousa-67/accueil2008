@@ -19,6 +19,15 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  assert.notEqual(cols(),'0','autres onglets : la barre pousse toujours le contenu');
  run("tab='home';render();");
  assert.equal(run("!!document.querySelector('[data-dessus813]')"),true);
+ // 8.14 : la barre pousse les blocs de gauche, jamais le cadre GPS
+ run("store.set('dockFold807',false);render();");
+ assert.ok(run("document.querySelectorAll('[data-pousse814]').length")>0);
+ assert.equal(run("[...document.querySelectorAll('[data-pousse814]')].some(c=>c.querySelector('.gpsbox'))"),false);
+ // 8.14 : loupe juste après les onglets, plus de bouton « Revenir à »
+ run("tab='home';store.set('last811',{pk:'com.spotify.music',t:Date.now()});render();");
+ assert.equal(run("!!document.querySelector('[data-act=\"ar811:back\"]')"),false);
+ // 8.14 : masque redemandé si l'ancien croyait Waze déjà caché
+ run("window.__m=0;window.Display743Native={hasCompanion:()=>true,hideViaCompanion:()=>{__m++;return '{\"ok\":true}';},hideNav:()=>'{}',front:()=>'{}'};store.set('gbMode','cadre');gbLive=true;");
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  console.log('v813 ok');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
