@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.10';
+const APP_VERSION = '8.11';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.11','Décembre 2026',['Waze se recale tout seul quand la barre de gauche se plie ou s’ouvre','Raccourcis du bas : appeler un contact, ouvrir une page (Stations, Pleins…), mode nuit, jusqu’à 12 sur 2 pages','Appui long sur un raccourci : dans le cadre, plein écran, déplacer, remplacer, retirer','Loupe en haut : recherche dans les applis, pages, réglages et contacts','Glisser le doigt depuis le bord gauche pour sortir la barre, bouton « Revenir à » la dernière appli']],
  ['8.10','Décembre 2026',['Raccourcis du bas : Radio, Réglages et Musique sont de retour']],
  ['8.09','Décembre 2026',['Ménage : les doublons sont partis (Réglages, Radio et Musique en bas, page des applis, vitesse et météo en double, grande horloge)','Trajets : onglet Mois (venu d’Entretien), Budget, Tickets dans Pleins','Jeux : plus de rangée en double ni d’éco-conduite','Réglages : une seule page Panneaux, une seule page pour envoyer depuis le téléphone, pages de test retirées']],
  ['8.08','Décembre 2026',['La flèche de la barre de raccourcis disparaît après 10 secondes','Touche le bord gauche de l’écran pour la faire revenir']],
