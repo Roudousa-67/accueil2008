@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { ArrowRight, CheckCircle2, Info, Minus, Plus, X, AlertTriangle } from 'lucide-preact';
 import { back } from '../lib/router';
@@ -116,7 +116,7 @@ export function Empty(props: { icon: ComponentChildren; title: string; text: str
   );
 }
 
-export function Skeleton(props: { h?: number; w?: string; style?: JSX.CSSProperties }) {
+export function Skeleton(props: { h?: number; w?: string; style?: Record<string, string | number> }) {
   return <div class="skel" style={{ height: props.h ?? 80, width: props.w ?? '100%', ...props.style }} />;
 }
 

@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import type { BodyLog, DailyCheck, Profile, ProgramState, WorkoutLog } from '../lib/types';
 import { EXERCISES, EXERCISE_BY_ID, MUSCLE_AR, type Exercise } from '../data/exercises';
 import { FOOD_BY_ID } from '../data/foods';
@@ -81,7 +81,7 @@ export function localAnswer(q: string, c: CoachContext): string {
     if (!c.isTrainingDay) {
       return `اليوم يوم راحة حسب جدولك. الأفضل: مشي خفيف 20 دقيقة وروتين الاستشفاء في صفحة النوم والاستشفاء.\nالحصة القادمة: **${session.ar}** (${session.exercises.length} تمارين، ≈ ${session.estMinutes} د).`;
     }
-    const lines = session.exercises.map((p, i) => `${i + 1}. ${p.exercise.ar} — ${p.rx.sets}×${p.rx.repMin}–${p.rx.repMax} (راحة ${Math.round(p.rx.restSec / 60 * 10) / 10} د)`);
+    const lines = session.exercises.map((p, i) => `${i + 1}. ${p.exercise.ar} — ${p.rx.sets}×${p.rx.repMin}–${p.rx.repMax} (راحة ${p.rx.restSec} ث)`);
     const recLine = rec.score != null ? `\nحالة الاستشفاء: ${rec.score}/100 — ${rec.advice}` : '\nسجّل نومك وإحساسك اليوم لأعطيك توصية استشفاء.';
     return `حصة اليوم: **${session.ar}**${deload ? ' (أسبوع تخفيف)' : ''}\n${lines.join('\n')}${recLine}`;
   }
@@ -206,7 +206,8 @@ export async function claudeAnswer(
   c: CoachContext,
   onText: (t: string) => void
 ): Promise<string> {
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  const { default: AnthropicSDK } = await import('@anthropic-ai/sdk');
+  const client = new AnthropicSDK({ apiKey, dangerouslyAllowBrowser: true });
   const messages: Anthropic.Beta.BetaMessageParam[] = history.slice(-12).map((m) => ({ role: m.role, content: m.text }));
   const stream = client.beta.messages.stream({
     model: 'claude-opus-5-5',

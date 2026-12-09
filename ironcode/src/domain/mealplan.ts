@@ -204,3 +204,11 @@ export function buildDayPlan(date: string, t: Targets, r: Restrictions): MealPla
 export function templateName(id: string): string {
   return TEMPLATES.find((t) => t.id === id)?.ar ?? '';
 }
+
+/** Construit un repas à partir d'un modèle précis (null si incompatible avec les restrictions). */
+export function buildMealWith(slot: MealSlot, t: Targets, r: Restrictions, templateId: string): PlannedMeal | null {
+  const tpl = TEMPLATES.find((x) => x.id === templateId && x.slot === slot);
+  if (!tpl) return null;
+  const items = solveMeal(tpl, slotTargets(t, slot), r);
+  return items && items.length ? { slot, templateId, items } : null;
+}

@@ -159,6 +159,15 @@ export function isDeloadWeek(phase: PhaseId, week: number): boolean {
   return !!info.deloadEvery && week % info.deloadEvery === 0;
 }
 
+const FALLBACK: Partial<Record<Slot, Slot[]>> = {
+  incline_push: ['hpush'],
+  chest_iso: ['hpush'],
+  vpush: ['hpush'],
+  vpull: ['hpull'],
+  lat_raise: ['rear_delt'],
+  biceps: ['hpull']
+};
+
 export function buildSession(profile: Profile, phase: PhaseId, dayIndex: number, deload: boolean): PlannedSession {
   const split = splitFor(profile.daysPerWeek, phase);
   const tpl = split.days[dayIndex % split.days.length];
@@ -168,7 +177,9 @@ export function buildSession(profile: Profile, phase: PhaseId, dayIndex: number,
   const used = new Set<string>();
   const items: PlannedExercise[] = [];
   for (const slot of tpl.slots) {
-    const ex = pickExercise(slot, equip, profile.injuries, phase, variantIdx, used) ?? pickExercise(slot, equip, profile.injuries, phase, 0, used);
+    let ex = pickExercise(slot, equip, profile.injuries, phase, variantIdx, used) ?? pickExercise(slot, equip, profile.injuries, phase, 0, used);
+    // Matériel limité : on se rabat sur un schéma moteur proche
+    for (const alt of FALLBACK[slot] ?? []) ex ??= pickExercise(alt, equip, profile.injuries, phase, 0, used);
     if (!ex) continue;
     used.add(ex.id);
     items.push({ exercise: ex, rx: prescribe(phase, ex, profile.goal, variantLetter, deload), slot });

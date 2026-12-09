@@ -54,6 +54,8 @@ export interface ExerciseLog {
   repMin: number;
   repMax: number;
   targetRir: number;
+  restSec?: number;
+  slot?: string;
 }
 
 export interface WorkoutLog {
@@ -172,6 +174,7 @@ export interface ChatMessage {
 export interface Settings {
   pinHash?: string;
   pinSalt?: string;
+  pinLength?: number;
   encryptPhotos: boolean;
   blurPhotos: boolean;
   restTimerSound: boolean;
