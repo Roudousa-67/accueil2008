@@ -28,6 +28,11 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  assert.equal(run("!!document.querySelector('[data-act=\"ar811:back\"]')"),false);
  // 8.14 : masque redemandé si l'ancien croyait Waze déjà caché
  run("window.__m=0;window.Display743Native={hasCompanion:()=>true,hideViaCompanion:()=>{__m++;return '{\"ok\":true}';},hideNav:()=>'{}',front:()=>'{}'};store.set('gbMode','cadre');gbLive=true;");
+ // 8.15 : écran noir même si la mémoire du cadre est restée bloquée sur « plein »
+ run("store.set('gbMode','plein');tab='home';render();tab='trips';render();");
+ assert.equal(run('__m'),1,'un écran noir en quittant l’accueil, mode plein');
+ run("tab='trips';render();");
+ assert.equal(run('__m'),1,'pas de doublon sur la même page');
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  console.log('v813 ok');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

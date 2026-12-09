@@ -59,26 +59,9 @@
  // 8.14 : écran noir qui cache Waze en quittant l'accueil, plus fiable. Si Waze est revenu à l'écran par un autre
  // chemin que le cadre (bouton GPS de l'autoradio, retour d'une autre appli…), l'ancien masque (7.66) croyait Waze
  // encore caché et ne recachait plus rien : Waze restait par-dessus Trajets et Réglages.
- let prevTab = tab, homeSince = 0, before = false;
- function forceMask(why) {
-  const n = window.Display743Native; if (!n) return;
-  if (store.get('hideNav746', true) === false || safe(() => gbMode(), '') === 'plein') return;
-  let r = safe(() => n.hideViaCompanion(), '{"ok":false}'), ok = safe(() => JSON.parse(r).ok === true, false);
-  if (!ok) r += ' ; ' + safe(() => typeof n.hideNav === 'function' ? n.hideNav() : n.front(), '');
-  safe(() => window.GpsDock && GpsDock.gpsVisible(false));
-  safe(() => dlogAdd('cadre', '8.14 : masque redemandé (' + why + ') : ' + r));
- }
- function watchMask() {
-  const now = Date.now();
-  // état de l'ancien masque AVANT ce départ (il vient peut-être de se déclencher lui-même dans ce rendu)
-  if (prevTab === 'home' && tab !== 'home' && homeSince && now - homeSince > 2000 && before) forceMask('page ' + tab);
-  if (tab === 'home' && !document.hidden) { if (!homeSince) homeSince = now; }
-  if (tab !== 'home') homeSince = 0;
-  prevTab = tab;
- }
- document.addEventListener('visibilitychange', () => { if (document.hidden) homeSince = 0; });
+ // 8.15 : le masque de Waze est géré à un seul endroit (v740.js).
  const r0 = window.render;
- window.render = function () { before = safe(() => V746.hidden(), false); const o = r0.apply(this, arguments); safe(place); safe(watchMask); return o; };
+ window.render = function () { const o = r0.apply(this, arguments); safe(place); return o; };
  const css = document.createElement('style');
  css.textContent = `[data-pousse814]{transition:margin-left .18s ease}`;
  document.head.appendChild(css);
