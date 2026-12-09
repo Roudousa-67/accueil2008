@@ -39,3 +39,18 @@ npm run preview    # تجربة نسخة الإنتاج
 - صور الأطعمة: أيقونات حسب الفئة فقط.
 - روابط DOI في `src/data/sources.ts` و`supplements.ts` يجب التحقق منها قبل أي استشهاد رسمي.
 - المحتوى تعليمي ولا يعوّض طبيباً أو أخصائياً.
+
+## تطبيق Android (APK)
+
+التطبيق مغلّف بـ Capacitor في المجلد `android/`. البناء يحتاج JDK 21 وAndroid SDK (platform 36):
+
+```bash
+cd ironcode
+export ANDROID_HOME=/chemin/vers/android-sdk
+export IRONCODE_KEYSTORE=/chemin/vers/ironcode-release.jks
+export IRONCODE_KEY_PASSWORD='…'
+npm run apk   # → android/app/build/outputs/apk/release/app-release.apk
+```
+
+مفتاح التوقيع **ليس** في المستودع. احتفظ به: كل تحديث يجب أن يُوقّع بنفس المفتاح، وإلا يرفض Android التثبيت فوق النسخة القديمة (ويجب حذفها مع بياناتها).
+في النسخة APK: النسخ الاحتياطي والـ CSV تُفتح عبر نافذة المشاركة (Drive، الملفات، البريد).

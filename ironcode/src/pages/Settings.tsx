@@ -303,7 +303,7 @@ function BackupSheet(props: { open: boolean; onClose: () => void }) {
     setBusy(true);
     try {
       const blob = await exportBackup({ includeMedia: media, passphrase: pass || undefined });
-      download(blob, `ironcode-backup-${today()}${pass ? '-encrypted' : ''}.json`);
+      await download(blob, `ironcode-backup-${today()}${pass ? '-encrypted' : ''}.json`);
       await saveSettings({ lastBackupAt: Date.now() });
       toast('تم إنشاء النسخة الاحتياطية');
       props.onClose();

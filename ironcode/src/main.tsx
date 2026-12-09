@@ -19,7 +19,10 @@ import { requestPersistence } from './lib/db';
 loadState();
 requestPersistence();
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+import { isNative } from './lib/backup';
+
+// Dans l'APK les fichiers sont déjà locaux : pas de service worker.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative()) {
   import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
 }
 

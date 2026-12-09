@@ -104,7 +104,17 @@ export async function restoreBackup(data: Record<string, unknown>): Promise<void
   }
 }
 
-export function download(blob: Blob, name: string): void {
+export const isNative = (): boolean => !!(globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+
+/** Navigateur : téléchargement classique. APK Android : fichier temporaire + feuille de partage (Drive, Fichiers, e-mail…). */
+export async function download(blob: Blob, name: string): Promise<void> {
+  if (isNative()) {
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+    const data = toB64(await blob.arrayBuffer());
+    const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+    await Share.share({ title: name, files: [uri], dialogTitle: 'حفظ أو إرسال الملف' });
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
