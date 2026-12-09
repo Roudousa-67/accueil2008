@@ -1,6 +1,6 @@
 {
-  "version": "8.11",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.11/Accueil2008GT_v8.11.apk",
-  "sha256": "60cd967e905553789d027fb0af7ffa6c20b3c5c103bfdec2ea776fe0a33870b4",
-  "notes": "Waze se recale tout seul quand la barre de gauche se plie ou s’ouvre ; raccourcis action (contact, page, mode nuit), 12 raccourcis sur 2 pages, appui long, recherche unique, glisser depuis le bord gauche, bouton Revenir."
+  "version": "8.12",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.12/Accueil2008GT_v8.12.apk",
+  "sha256": "132434c8a76f88dbbab8346dbb86d919334e29dd3cc7d060171e24010a4e7377",
+  "notes": "Raccourcis du bas : la barre redevient comme avant (compacte, mêmes raccourcis), Waze retrouve toute sa hauteur."
 }
