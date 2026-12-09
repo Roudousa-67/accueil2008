@@ -1,6 +1,6 @@
 {
   "version": "8.13",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.13/Accueil2008GT_v8.13.apk",
-  "sha256": "",
+  "sha256": "8a27db2ddb5b5fa5f2802ddfb932fd1f5a5ea609870b5250bb347919e51128a9",
   "notes": "Accueil : la barre de gauche s’ouvre par-dessus, le cadre Waze ne bouge plus (plus de bande vide) ; plus de débordement à droite sur Trajets."
 }
