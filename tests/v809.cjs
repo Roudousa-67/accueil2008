@@ -10,8 +10,9 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  const t=make({canvas:true,extraScripts:extra}),{run}=t;
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  run("store.set('onboard760',1);tab='home';render();");
- // 1. raccourcis du bas sans Radio, Réglages, Musique
- assert.deepEqual(JSON.parse(run("JSON.stringify(store.get('arApps_0',null))")),['d:carplay','d:car']);
+ // 8.10 : raccourcis du bas d'origine gardés (Radio, Réglages, Musique remis)
+ const ar=JSON.parse(run("JSON.stringify(store.get('arApps_0',null)||['d:radio','d:settings','d:music','d:carplay','d:car'])"));
+ assert(['d:radio','d:settings','d:music'].every(k=>ar.includes(k)),ar.join());
  // 2. plus de page des applis sur l'accueil
  run("store.set('onePage_'+profIdx(),false)");assert.equal(run("(()=>{window.noAppsPage809=false;const a=homePageCount();window.noAppsPage809=true;return a-homePageCount();})()"),1,'une page de moins');
  // 3 et 4. accueil d'origine rangé
