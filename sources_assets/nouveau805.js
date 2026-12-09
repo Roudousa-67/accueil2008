@@ -91,7 +91,7 @@
   return setRow(p, 'Assurance par an', 'Pour le coût réel de ta 2008 (Trajets › Bilan).', inp(p, 'bud:assur', b.assur, 'ex. 580', 120, 'num') + ' €')
    + setRow(p, 'Péages par an', 'Ce que tu dépenses à peu près en péages dans l’année.', inp(p, 'bud:peages', b.peages, 'ex. 200', 120, 'num') + ' €')
    + setRow(p, 'Autres frais par an', 'Parking, lavage, carte grise, crédit… (facultatif).', inp(p, 'bud:autres', b.autres, 'ex. 150', 120, 'num') + ' €')
-   + setRow(p, 'Voir mon budget', 'Trajets › Bilan, en haut.', chipBtn(p, 'tsub:bilan', 'Ouvrir', true)); });
+   + setRow(p, 'Voir mon budget', 'Trajets › Budget, en haut.', chipBtn(p, 'tsub:bilan', 'Ouvrir', true)); });
  after.push(() => {
   if (typeof tab === 'undefined' || tab !== 'trips' || tripSub !== 'bilan') return;
   const sc = document.querySelector('#screen .scroll'); if (!sc || sc.querySelector('[data-budget805]')) return;

@@ -188,8 +188,9 @@ function fAfterRender() {
 
 // nombre de pages glissables sur l'accueil
 function homePageCount() {
-  if (palette().layout === 'custom') return fCfg().pages.length + (editing ? 0 : 1);
-  return 3;
+  // 8.09 : la page « toutes les applis » quitte l'accueil (bouton Applis de la barre).
+  if (palette().layout === 'custom') return fCfg().pages.length + (editing || window.noAppsPage809 ? 0 : 1);
+  return window.noAppsPage809 ? 2 : 3;
 }
 function fStackMove(id, dir) {
   const c = fCfg(), f = fFind(c, id); if (!f) return; const n = f.it.b.length;

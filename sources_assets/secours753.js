@@ -24,7 +24,7 @@
  setTimeout(() => safe(() => localStorage.setItem(LOG, '[]')), 120000);
  const rescue = launches.length >= 3;
  setTimeout(() => {
-  if (rescue && Try750.list().some(x => Try750.state(x.id) === 'on')) { Try750.allOff('3 lancements en 3 minutes'); safe(() => localStorage.setItem(LOG, '[]')); safe(() => toast('Mode secours : les nouveautés sont coupées. Réglages → Système → Nouveautés à tester pour les remettre.')); safe(() => render()); }
+  if (rescue && Try750.list().some(x => Try750.state(x.id) === 'on')) { Try750.allOff('3 lancements en 3 minutes'); safe(() => localStorage.setItem(LOG, '[]')); safe(() => toast('Mode secours : les nouveautés sont coupées. Réglages → Aide et dépannage → Aide et visites guidées → « Tout remettre ».')); safe(() => render()); }
  }, 0);
 
  // ---------- Erreurs en série venant d'une nouveauté ----------
