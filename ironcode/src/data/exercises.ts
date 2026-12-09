@@ -1486,6 +1486,99 @@ export const EXERCISES: Exercise[] = [
     safety: ['يستهدف العضلة النعلية (Soleus) أكثر بسبب ثني الركبة.'],
     avoidIf: [],
     priority: 6
+  },
+  // ───────────── Compléments poids du corps ─────────────
+  {
+    id: 'reverse_lunge',
+    en: 'Reverse Lunge',
+    ar: 'الطعن العكسي',
+    group: 'legs',
+    primary: ['quads', 'glutes'],
+    secondary: ['adductors', 'hamstrings'],
+    equipment: ['bodyweight'],
+    level: 1,
+    mechanics: 'compound',
+    slots: ['lunge'],
+    anim: 'lunge',
+    load: 'bodyweight',
+    tempo: [2, 0, 1],
+    start: 'قف مستقيماً والقدمان بعرض الوركين، اليدان على الخصر أو تحملان دمبلات.',
+    grip: '—',
+    steps: ['خذ خطوة كبيرة للخلف وانزل حتى تقترب الركبة الخلفية من الأرض.', 'الجذع مستقيم والركبة الأمامية فوق القدم.', 'ادفع بالقدم الأمامية للعودة ثم بدّل.'],
+    breathing: 'شهيق في النزول، زفير في الصعود.',
+    mistakes: ['خطوة قصيرة', 'ميل الجذع للأمام كثيراً'],
+    safety: ['أخف على الركبة من الطعن الأمامي.'],
+    avoidIf: [],
+    priority: 6
+  },
+  {
+    id: 'single_leg_rdl',
+    en: 'Single-Leg Romanian Deadlift',
+    ar: 'الرفعة الرومانية برجل واحدة',
+    group: 'legs',
+    primary: ['hamstrings', 'glutes'],
+    secondary: ['lower_back', 'abs'],
+    equipment: ['bodyweight'],
+    level: 2,
+    mechanics: 'compound',
+    slots: ['hinge'],
+    anim: 'rdl',
+    load: 'bodyweight',
+    tempo: [3, 0, 1],
+    start: 'قف على رجل واحدة والركبة منثنية قليلاً، يمكن الإمساك بدمبل في اليد المقابلة.',
+    grip: '—',
+    steps: ['ادفع الورك للخلف وأمِل الجذع للأمام بينما ترتفع الرجل الحرة للخلف.', 'انزل حتى تمدد الفخذ الخلفي مع ظهر مستقيم.', 'عد للوقوف بعصر المؤخرة.'],
+    breathing: 'شهيق في النزول، زفير في الصعود.',
+    mistakes: ['دوران الحوض للخارج', 'تدوير الظهر'],
+    safety: ['استند بيد على جدار في البداية للتوازن.'],
+    avoidIf: [],
+    priority: 4
+  },
+  {
+    id: 'diamond_push_up',
+    en: 'Close-Grip Push-Up',
+    ar: 'الضغط بقبضة ضيقة',
+    group: 'triceps',
+    primary: ['triceps'],
+    secondary: ['chest', 'front_delt'],
+    equipment: ['bodyweight'],
+    level: 2,
+    mechanics: 'compound',
+    slots: ['triceps'],
+    anim: 'pushup',
+    load: 'bodyweight',
+    tempo: [2, 0, 1],
+    start: 'وضعية الضغط مع اليدين تحت الكتفين أو أقرب قليلاً.',
+    grip: 'الكفان على الأرض قرب بعضهما.',
+    steps: ['انزل والمرفقان ملتصقان بالجسم.', 'ادفع حتى المد الكامل.'],
+    breathing: 'شهيق في النزول، زفير في الدفع.',
+    mistakes: ['فتح المرفقين جانباً', 'ترهل الحوض'],
+    safety: ['للتسهيل: نفّذه على الركبتين.'],
+    avoidIf: ['wrist', 'elbow'],
+    priority: 4
+  },
+  {
+    id: 'prone_y_raise',
+    en: 'Prone Y-T Raise',
+    ar: 'رفع Y-T منبطحاً',
+    group: 'shoulders',
+    primary: ['rear_delt', 'upper_back'],
+    secondary: ['traps', 'lower_back'],
+    equipment: ['bodyweight'],
+    level: 1,
+    mechanics: 'isolation',
+    slots: ['rear_delt', 'hpull'],
+    anim: 'rear_fly',
+    load: 'bodyweight',
+    tempo: [2, 2, 1],
+    start: 'انبطح على بطنك والجبهة قرب الأرض، الذراعان ممدودتان أمامك بشكل حرف Y.',
+    grip: 'الإبهامان للأعلى.',
+    steps: ['ارفع الذراعين عن الأرض بضم لوحي الكتف للخلف والأسفل.', 'اثبت ثانيتين.', 'أنزل ثم كرّر بشكل حرف T.'],
+    breathing: 'زفير في الرفع، شهيق في النزول.',
+    mistakes: ['رفع الرأس والرقبة بقوة', 'رفع الكتفين نحو الأذنين'],
+    safety: ['بديل منزلي لتقوية أعلى الظهر عندما لا تتوفر عقلة أو أوزان.'],
+    avoidIf: [],
+    priority: 2
   }
 ];
 
@@ -1493,4 +1586,9 @@ export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERC
 
 export function findExercise(id: string): Exercise | undefined {
   return EXERCISE_BY_ID[id];
+}
+
+/** Exercices chronométrés (gainage, portés) : la « répétition » est une durée en secondes. */
+export function isTimed(ex: Exercise): boolean {
+  return ex.tempo[0] === 0 && ex.tempo[2] === 0;
 }

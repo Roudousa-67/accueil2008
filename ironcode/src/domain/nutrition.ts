@@ -79,7 +79,7 @@ export function computeTargets(p: Profile, weightOverride?: number): Targets {
   }
   const ref = referenceWeight({ ...p, weightKg: kg });
   const protein = PROTEIN_PER_KG[p.goal] * ref;
-  let fat = (p.goal === 'fat_loss' ? 0.8 : 0.9) * ref;
+  let fat = (p.goal === 'fat_loss' ? 0.8 : 1.0) * ref;
   fat = Math.max(fat, (kcal * 0.2) / 9); // ≥ 20 % des calories
   let carbs = (kcal - protein * 4 - fat * 9) / 4;
   if (carbs < 2 * ref) {
