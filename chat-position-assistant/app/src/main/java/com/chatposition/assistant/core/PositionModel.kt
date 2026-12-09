@@ -107,24 +107,45 @@ data class Jump(
  *  - une rafale d'événements de défilement (écart < burstGapMs),
  *  - qui finit collée à un bord,
  *  - alors qu'avant la rafale on était loin de ce bord,
- *  - et (mode strict) que la liste a grandi (nouveau message reçu ou envoyé).
+ *  - et (mode strict) qu'un message a été ajouté récemment (reçu ou envoyé).
+ *
+ * « Ajouté récemment » : la liste a grandi de peu (≤ smallGrowth éléments,
+ * ou moins d'un écran en mode pixels) dans les growthWindowMs précédentes.
+ * Un gros ajout d'un coup est un chargement d'historique, pas un message.
  *
  * Limite connue : Android ne dit pas si un défilement vient du doigt ou de
  * l'application. Un geste rapide de l'utilisateur jusqu'en bas au moment
  * précis où un message arrive sera aussi compté.
  */
-class JumpDetector(var requireGrowth: Boolean = true, val burstGapMs: Long = 700) {
+class JumpDetector(
+    var requireGrowth: Boolean = true,
+    val burstGapMs: Long = 700,
+    val growthWindowMs: Long = 8_000,
+    val smallGrowth: Int = 5,
+) {
 
     private var last: ScrollSample? = null
     private var anchor: ScrollSample? = null
     private var lastDirection = 0
     private var reportedThisBurst = false
+    private var lastMessageGrowthMs = Long.MIN_VALUE / 2
 
     /** Mis à vrai pendant que le service ramène lui-même la liste. */
     var suppressed = false
 
     fun reset() {
         last = null; anchor = null; lastDirection = 0; reportedThisBurst = false
+        lastMessageGrowthMs = Long.MIN_VALUE / 2
+    }
+
+    private fun isMessageGrowth(before: ScrollSample, after: ScrollSample): Boolean {
+        val d = after.size - before.size
+        if (d <= 0) return false
+        return when (after.mode) {
+            Mode.INDEX -> d <= smallGrowth
+            Mode.SCROLL -> d <= maxOf(1, if (after.viewportPx > 0) after.viewportPx * 3 / 2 else after.maxScrollY / 4)
+            Mode.NONE -> false
+        }
     }
 
     fun onSample(s: ScrollSample): Jump? {
@@ -134,6 +155,8 @@ class JumpDetector(var requireGrowth: Boolean = true, val burstGapMs: Long = 700
             anchor = s; lastDirection = 0; reportedThisBurst = false
             return null
         }
+        if (isMessageGrowth(prev, s)) lastMessageGrowthMs = s.timeMs
+
         val dir = Integer.signum(s.coord - prev.coord)
         if (s.timeMs - prev.timeMs >= burstGapMs) {
             // La liste était immobile : prev est une position « posée ».
@@ -150,7 +173,7 @@ class JumpDetector(var requireGrowth: Boolean = true, val burstGapMs: Long = 700
         if (start.mode != s.mode) return null
         val edge = s.atEdge() ?: return null
         if (start.distanceTo(edge) <= start.nearThreshold) return null
-        val grew = s.size > start.size
+        val grew = isMessageGrowth(start, s) || s.timeMs - lastMessageGrowthMs <= growthWindowMs
         if (requireGrowth && !grew) return null
         reportedThisBurst = true
         return Jump(start, s, edge, grew)

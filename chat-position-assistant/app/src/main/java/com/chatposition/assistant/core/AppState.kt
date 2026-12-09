@@ -20,6 +20,21 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("auto_return", false)
         set(v) = sp.edit().putBoolean("auto_return", v).apply()
 
+    /** Vrai = ne rien faire hors d'une conversation ouverte (champ de saisie présent). */
+    var chatOnly: Boolean
+        get() = sp.getBoolean("chat_only", true)
+        set(v) = sp.edit().putBoolean("chat_only", v).apply()
+
+    /** Petit point vert quand l'assistant est actif dans une conversation. */
+    var showDot: Boolean
+        get() = sp.getBoolean("show_dot", true)
+        set(v) = sp.edit().putBoolean("show_dot", v).apply()
+
+    /** Faire clignoter le vocal / message retrouvé. */
+    var highlight: Boolean
+        get() = sp.getBoolean("highlight", true)
+        set(v) = sp.edit().putBoolean("highlight", v).apply()
+
     /** Vrai = détecter même sans nouveau message (plus de fausses alertes). */
     var highSensitivity: Boolean
         get() = sp.getBoolean("high_sensitivity", false)
@@ -43,6 +58,8 @@ object AppState {
 
     data class Status(
         val serviceConnected: Boolean = false,
+        val inChat: Boolean = false,
+        val lastFocus: String = "—",
         val lastSnapchatSeen: Long = 0,
         val lastMode: Mode = Mode.NONE,
         val jumpsDetected: Int = 0,

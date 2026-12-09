@@ -3,5 +3,5 @@
     <string name="app_name">Chat Position Assistant</string>
     <string name="service_label">Chat Position Assistant</string>
     <string name="service_summary">يكشف كي محادثة Snapchat تهبط وحدها لتحت ويعطيك زر باش ترجع لبلاصتك.</string>
-    <string name="service_description">هذه الخدمة تراقب غير أحداث التمرير (scroll) في Snapchat: أرقام الموضع (index, scrollY) ونوع العنصر. ما تقراش نص الرسائل وما تخزن والو. ما تمنعش Snapchat يهبط: تكشف الهبوط وتعاود ترجّعك لبلاصتك القديمة كي تطلب (ولا وحدها إذا فعّلت الرجوع التلقائي). ما فيهاش أنترنت.</string>
+    <string name="service_description">هذه الخدمة تخدم غير في محادثة Snapchat محلولة. تشوف أحداث التمرير والضغط: أرقام الموضع (index, scrollY)، بلاصة العناصر في الشاشة، وتقدّم الفوكال (رقم برك). ما تقراش نص الرسائل وما تخزن والو. ما تمنعش Snapchat يهبط: تكشف الهبوط وتعاود ترجّعك لبلاصتك القديمة كي تطلب (ولا وحدها إذا فعّلت الرجوع التلقائي). ما فيهاش أنترنت.</string>
 </resources>

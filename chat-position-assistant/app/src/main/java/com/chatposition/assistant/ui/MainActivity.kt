@@ -74,6 +74,9 @@ private fun Screen(prefs: Prefs) {
     var monitoring by remember { mutableStateOf(prefs.monitoring) }
     var auto by remember { mutableStateOf(prefs.autoReturn) }
     var high by remember { mutableStateOf(prefs.highSensitivity) }
+    var chatOnly by remember { mutableStateOf(prefs.chatOnly) }
+    var dot by remember { mutableStateOf(prefs.showDot) }
+    var glow by remember { mutableStateOf(prefs.highlight) }
     val status by AppState.status.collectAsState()
     val log by AppState.log.collectAsState()
     val time = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
@@ -128,6 +131,24 @@ private fun Screen(prefs: Prefs) {
                     }
                     HorizontalDivider()
                     SwitchRow(
+                        "غير في الشات",
+                        "يخدم غير كي تكون محادثة محلولة (فيها خانة الكتابة). برّا الشات ولا برّا Snapchat ما يدير والو.",
+                        chatOnly,
+                    ) { chatOnly = it; prefs.chatOnly = it }
+                    HorizontalDivider()
+                    SwitchRow(
+                        "النقطة الخضراء",
+                        "نقطة صغيرة فوق على اليمين تبان غير كي يكون خدام في الشات.",
+                        dot,
+                    ) { dot = it; prefs.showDot = it }
+                    HorizontalDivider()
+                    SwitchRow(
+                        "ضوّي وين كنت",
+                        "كي يرجّعك، يشعل ويطفى مرتين على الفوكال ولا الميساج اللي كنت فيه.",
+                        glow,
+                    ) { glow = it; prefs.highlight = it }
+                    HorizontalDivider()
+                    SwitchRow(
                         "رجوع تلقائي",
                         "كي تهبط المحادثة، يرجّعك وحدو بلا ما تضغط. غادي تشوف الهبوط ثم الطلوع.",
                         auto,
@@ -147,6 +168,8 @@ private fun Screen(prefs: Prefs) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("الحالة", fontWeight = FontWeight.Bold)
                     Text("الخدمة متصلة: " + if (status.serviceConnected) "نعم" else "لا")
+                    Text("راك في شات دركا: " + if (status.inChat) "نعم" else "لا")
+                    Text("وين كنت (آخر repère): ${status.lastFocus}  — PLAYING = فوكال يخدم، TAPPED = ضغطت عليه، CENTER = وسط الشاشة")
                     Text(
                         "آخر مرة شفت Snapchat: " +
                             if (status.lastSnapchatSeen == 0L) "—" else time.format(Date(status.lastSnapchatSeen))
@@ -182,9 +205,9 @@ private fun Screen(prefs: Prefs) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = {
                             val text = buildString {
-                                appendLine("Chat Position Assistant 0.1.0 — journal (sans contenu de messages)")
+                                appendLine("Chat Position Assistant 0.2.0 — journal (sans contenu de messages)")
                                 appendLine("Android ${android.os.Build.VERSION.RELEASE} / ${android.os.Build.MODEL}")
-                                appendLine("monitoring=$monitoring auto=$auto high=$high")
+                                appendLine("monitoring=$monitoring auto=$auto high=$high chatOnly=$chatOnly dot=$dot glow=$glow")
                                 log.forEach { appendLine(it) }
                             }
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
