@@ -12,7 +12,7 @@ export default defineConfig({
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'IRON CODE',
-        short_name: 'IRON CODE',
+        short_name: 'SINOU_GYM',
         description: 'نظام شخصي لإدارة التدريب والتغذية والاستشفاء',
         lang: 'ar',
         dir: 'rtl',
