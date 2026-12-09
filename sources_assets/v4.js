@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.08';
+const APP_VERSION = '8.09';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.09','Décembre 2026',['Ménage : les doublons sont partis (Réglages, Radio et Musique en bas, page des applis, vitesse et météo en double, grande horloge)','Trajets : onglet Mois (venu d’Entretien), Budget, Tickets dans Pleins','Jeux : plus de rangée en double ni d’éco-conduite','Réglages : une seule page Panneaux, une seule page pour envoyer depuis le téléphone, pages de test retirées']],
  ['8.08','Décembre 2026',['La flèche de la barre de raccourcis disparaît après 10 secondes','Touche le bord gauche de l’écran pour la faire revenir']],
  ['8.07','Décembre 2026',['Barre de raccourcis de gauche repliable : une languette avec une flèche sur le bord, l’accueil et le GPS prennent toute la largeur','Formes régulières : mêmes arrondis partout (cartes, blocs, boutons)','Raccourcis en icônes fines sur des carrés identiques, boutons de musique assortis','Listes déroulantes et titres sans emoji, plus sobres']],
  ['8.06','Décembre 2026',['Nouveau design « Pro Graphite » pour toute l’appli : noir graphite, contours fins, ombres douces, rouge Peugeot gardé pour l’essentiel, onglet actif en pilule claire','Barre de raccourcis, cadre Waze et liste des Réglages au même style','Ancien style récupérable : Réglages › Apparence › « Revenir à mon ancien style »','Lignes clé USB, profil Bluetooth et 4G cachées tant qu’elles ne sont pas disponibles sur le poste']],

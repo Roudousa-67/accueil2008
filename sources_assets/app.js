@@ -873,7 +873,7 @@ function render() {
     if (!free && editing) editing = false;
     if (homePage > nPg - 1) homePage = nPg - 1;
     if (!free && homePage === 1) html = chromeFrame(p, pageCar(p), pos === 'auto' ? 'bas' : pos);
-    else if ((!free && homePage === 2) || (free && !editing && homePage === nPg - 1 && !store.get('onePage_' + profIdx(), false))) html = chromeFrame(p, pageApps(p), pos === 'auto' ? 'bas' : pos);
+    else if (!window.noAppsPage809 && ((!free && homePage === 2) || (free && !editing && homePage === nPg - 1 && !store.get('onePage_' + profIdx(), false)))) html = chromeFrame(p, pageApps(p), pos === 'auto' ? 'bas' : pos);
     else if (editing || (pos !== 'auto')) html = chromeFrame(p, LAYOUTS[p.layout](Object.assign({}, p, { noChrome: true })), pos === 'auto' ? 'bas' : pos);
     else html = LAYOUTS[p.layout](p);
     if (nPg > 1) html += dotsHtml(p);

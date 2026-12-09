@@ -37,9 +37,9 @@
    [set('GPS et navigation', 'Cacher Waze hors de l’accueil'), '#screen', 'Waze caché hors de l’accueil', 'Quand tu vas dans Trajets ou les réglages, l’appli compagnon cache Waze, puis il revient sur l’accueil.', 'Ici même : « Cacher Waze hors de l’accueil » → Non.'],
   ]],
   ['trajets', '🛣', 'Trajets et Bilan', [
-   [go('tsub:hist'), '[data-act="tsub:hist"]', 'Les onglets de Trajets', 'Trajets (la liste), Stats, Bilan, Éco, Pleins, Tickets et Stations : tout ce qui touche à tes trajets et à l’essence, au même endroit.', NO],
+   [go('tsub:hist'), '[data-act="tsub:hist"]', 'Les onglets de Trajets', 'Trajets (la liste), Stats, Mois, Budget, Éco, Pleins, Tickets et Stations : tout ce qui touche à tes trajets et à l’essence, au même endroit.', NO],
    [go('tsub:hist'), '#screen .j733', 'Tes trajets', 'Chaque trajet enregistré : date, départ, arrivée, km, coût. Touche-en un pour voir la carte et le détail. Les filtres en haut (période, conducteur) changent tout ce qui est affiché.', 'Réglages › Trajets › Enregistrement des trajets.'],
-   [go('tsub:bilan'), '#screen', 'Ton bilan', 'Le temps perdu dans les bouchons, la carte de chaleur de tes routes, les zones découvertes, les frais kilométriques pour les impôts (PDF) et le classement de tes stations.', 'Nouveautés à tester › Bilan (Trajets).'],
+   [go('tsub:bilan'), '#screen', 'Ton budget', 'Le temps perdu dans les bouchons, la carte de chaleur de tes routes, les zones découvertes, les frais kilométriques pour les impôts (PDF) et le classement de tes stations.', 'Nouveautés à tester › Bilan (Trajets).'],
    [go('tsub:eco'), '#screen', 'L’éco-conduite', 'Une note sur 100 à chaque trajet (accélérations, freinages, vitesse) et le classement de la famille du mois.', 'La note ne se coupe pas ; le classement : Nouveautés à tester.'],
   ]],
   ['pleins', '⛽', 'Pleins et carburant', [
@@ -57,7 +57,7 @@
   ]],
   ['entretien', '🔧', 'Entretien', [
    [go('tab:service'), '[data-act="ssub:plan"]', 'Plan constructeur', 'Les entretiens prévus pour ta 2008 et quand les faire.', NO],
-   [go('ssub:bilan'), '#screen', 'Bilan', 'Ce que t’a coûté l’entretien cette année.', NO],
+   [go('ssub:moteur'), '#screen', 'Moteur', 'Le suivi de l’huile, de la courroie et des bougies.', NO],
    [go('ssub:log'), '#screen', 'Mon carnet', 'Ton carnet d’entretien : ajoute chaque passage au garage.', NO],
   ]],
   ['musique', '🎵', 'Musique', [
