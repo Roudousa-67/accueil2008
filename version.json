@@ -1,6 +1,6 @@
 {
-  "version": "8.14",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.14/Accueil2008GT_v8.14.apk",
-  "sha256": "b5846b8826fbc09f9754c8788d3c9da0e98767a12bcc113b367f3ce31093d61a",
-  "notes": "La barre de gauche pousse le widget voiture, Waze garde sa place et sa taille ; écran noir qui cache Waze hors de l’accueil plus fiable ; loupe après Jeux, plus de bouton Revenir."
+  "version": "8.15",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.15/Accueil2008GT_v8.15.apk",
+  "sha256": "99fa2c0e96993cc5b2c2da9d97225e50181433fb70137a0d87484fd4f78514ff",
+  "notes": "L’écran noir qui cache Waze sur Trajets, Entretien et Réglages revient, même si le cadre était resté bloqué en mode plein ; bouton Essayer dans les réglages."
 }
