@@ -9,12 +9,17 @@
  const parse = html => { const d = document.createElement('div'); d.innerHTML = html; return d; };
  const rmBtn = (html, act) => String(html).split(new RegExp('<button data-act="' + act.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>[^<]*</button>')).join('');
 
+ // 8.10 : les raccourcis du bas Radio, Réglages et Musique reviennent (retirés par erreur en 8.09).
+ if (!store.get('restore810', false)) {
+  for (let i = 0; i < 3; i++) {
+   const L = store.get('arApps_' + i, null);
+   if (Array.isArray(L)) { const add = ['d:radio', 'd:settings', 'd:music'].filter(k => !L.includes(k)); if (add.length) store.set('arApps_' + i, add.concat(L).slice(0, 6)); }
+  }
+  store.set('restore810', true);
+ }
  // ---------- Migrations faites une seule fois ----------
  if (!store.get('menage809', false)) {
   for (let i = 0; i < 3; i++) {
-   // 1. Raccourcis du bas : Radio, Réglages et Musique sont déjà dans la barre de gauche.
-   const L = store.get('arApps_' + i, ['d:radio', 'd:settings', 'd:music', 'd:carplay', 'd:car']);
-   if (Array.isArray(L)) store.set('arApps_' + i, L.filter(k => !['d:radio', 'd:settings', 'd:music'].includes(k)));
    // 3 et 4. Accueil : vitesse et météo déjà dans la vue route, heure déjà en haut à droite.
    const c = store.get('home_v2_' + i, null);
    if (c && Array.isArray(c.pages)) { c.pages = c.pages.map(tidyPage); store.set('home_v2_' + i, c); }
