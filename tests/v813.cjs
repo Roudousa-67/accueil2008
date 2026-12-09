@@ -1,0 +1,24 @@
+'use strict';
+// 8.13 : sur l'accueil, la barre de gauche s'ouvre par-dessus : la grille (donc le cadre Waze) ne change pas.
+const assert=require('node:assert/strict');
+const fs=require('fs');
+const {make}=require('./regression.cjs');
+const extra=eval(fs.readFileSync(__dirname+'/v761.cjs','utf8').match(/const extra=(\[.*?\]);/)[1]);
+extra.splice(extra.indexOf('games761.js')+1,0,'settings764.js','settings765.js','decor766.js','view3d793.js');
+extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','resume799.js','musique799.js','signaux799.js','jeux800-data.js','jeux800.js','phares800.js','nouveau805.js','voyage805.js','distant805.js','design806.js','forme807.js','menage809.js','raccourcis811.js','barre813.js');
+(async()=>{
+ const t=make({canvas:true,extraScripts:extra}),{run}=t;
+ assert.equal(t.errors.length,0,t.errors.join('\n'));
+ const cols=()=>run("(chromeFrame(palette(),'<i></i>','gauche').match(/grid-template-columns:(\\d+)px minmax/)||[])[1]||''");
+ run("tab='home';store.set('dockFold807',true);");
+ const plie=cols();
+ run("store.set('dockFold807',false);");
+ assert.equal(cols(),plie,'accueil : même grille barre ouverte ou repliée');
+ assert.ok(run("Barre813.width()")>0);
+ run("tab='trips';");
+ assert.notEqual(cols(),'0','autres onglets : la barre pousse toujours le contenu');
+ run("tab='home';render();");
+ assert.equal(run("!!document.querySelector('[data-dessus813]')"),true);
+ assert.equal(t.errors.length,0,t.errors.join('\n'));
+ console.log('v813 ok');process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1);});
