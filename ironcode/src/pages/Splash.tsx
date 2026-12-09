@@ -9,6 +9,7 @@ export function Splash(props: { out: boolean }) {
           <i />
         </div>
         <div class="wordmark__tag latin">PERSONAL TRAINING SYSTEM</div>
+        <div class="wordmark__tag latin" style={{ opacity: 0.7 }}>BY SINOU_ZR</div>
       </div>
     </div>
   );

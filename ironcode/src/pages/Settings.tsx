@@ -205,6 +205,7 @@ export function SettingsPage() {
             <Info size={14} /> حول IRON CODE
           </span>
           <span class="dim">تطبيق شخصي يعمل بدون خادم: كل البيانات في IndexedDB على هذا الجهاز. صور الخلفيات من Unsplash (رخصة Unsplash). القيم الغذائية من USDA FoodData Central. الرسوم المتحركة للتمارين تخطيطية من إنتاج التطبيق.</span>
+          <span class="muted latin" style={{ direction: 'ltr', textAlign: 'right' }}>© hassane · Sinou_zr</span>
           <span class="dim">المحتوى تعليمي ولا يعوّض طبيباً أو أخصائي تغذية أو مدرباً مؤهلاً.</span>
         </div>
       </div>
