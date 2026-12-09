@@ -145,6 +145,8 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  console.log('OK applis ouvertes en plein écran (Waze caché), repli sinon');
  // 7.46 : changer de page dans l'appli met Waze derrière ; revenir à l'accueil le remet dans son cadre.
  let fronts=0,nav0=0;w.Display743Native.hideViaCompanion=()=>{fronts++;return '{"ok":true}';};w.Display743Native.hideNav=()=>{nav0++;return '{"ok":true}';};
+ { const b0=t.timers.length;run("tab='home';render();");t.timers.slice(b0).filter(x=>x.ms>=350&&x.ms<=800).forEach(x=>x.fn()); }   // 8.15 : Waze remis dans son cadre après un écran noir plus haut
+ assert(!run('V746.hidden()'));
  run("tab='home';render();gbKey='com.waze|1,2,3,4';store.set('gbMode','cadre');");
  run("tab='trips';render();");assert.equal(fronts,1,'Trajets : Waze passé derrière');assert(run('V746.hidden()'));
  run("tab='maint';render();");assert.equal(fronts,1,'pas deux fois');

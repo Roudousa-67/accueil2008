@@ -454,6 +454,8 @@ function gbLaunch(force, why, loose) {
   if (gbMode() === 'plein') { gbFull(); return; }                               // pas de petite fenêtre sur cet autoradio : plein écran direct
   let ok = false, err = ''; try { ok = !!(A.launchIn && A.launchIn(pk, r[0], r[1], r[2], r[3])); } catch (e) { ok = false; err = String(e && e.message || e); }
   dlogAdd('cadre', `ouverture dans le cadre (${why || 'appui sur le cadre'}) : ${pk} [${r.join(',')}] → ${A.launchIn ? (ok ? 'acceptée' : 'refusée') : 'fonction launchIn absente'}${err ? ' (' + err + ')' : ''}`);
+  // 8.15 : un refus pendant un simple recalage (cadre qui marchait déjà) ne fait plus passer en « plein » pour toujours.
+  if (!ok && loose && gbMode() === 'cadre') { dlogAdd('cadre', '8.15 : recalage refusé, le cadre reste en place'); return; }
   if (!ok) { store.set('gbMode', 'plein'); gbFail = true; gbFull(); return; }
   gbLive = true; gbLastWhy = why || 'appui sur le cadre'; const t = gbProbe = Date.now();
   // Si l'appli s'est mise en plein écran, notre écran passe derrière : la page devient « cachée » juste après le lancement.

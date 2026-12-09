@@ -329,9 +329,12 @@
  }
  function framed783(){
   if(typeof gbMode!=='function'||gbMode()==='cadre')return true;
-  // 8.03 : aussi quand Waze a été ouvert par l'autoradio lui-même (appli GPS choisie, mode autre que plein écran).
-  return gbMode()!=='plein'&&(typeof gbLive!=='undefined'&&gbLive||!!store.get('gbLastRect',null)?.pk||!!store.get('gpsLast','')||!!store.get('gbApp',''));
+  // 8.15 : plus de condition sur le mode « plein » / « auto » (une mémoire « plein » restée bloquée coupait l'écran noir
+  // pour toujours) : dès qu'une appli GPS est connue, Waze est caché hors de l'accueil, comme avant.
+  return !!(typeof gbLive!=='undefined'&&gbLive||store.get('gbLastRect',null)?.pk||store.get('gpsLast','')||store.get('gbApp','')||(typeof gbPk==='function'&&gbPk()));
  }
+ let lastReason815='',homeAt815=Date.now(),skipLog815='';
+ function skip815(why){if(why!==skipLog815){skipLog815=why;if(typeof dlogAdd==='function')dlogAdd('cadre','8.15 : écran noir pas lancé ('+why+')');}}
 function doHide783(reason){
   const n=window.Display743Native;if(!n)return false;
   // Séquence d'origine : autre appli noire, puis retour au premier plan de l'accueil.
@@ -353,12 +356,17 @@ function doHide783(reason){
  }
  function syncMask783(){
   if(typeof document==='undefined'||!document)return;
-  const reason=maskReason783();
+  const reason=maskReason783(),was=lastReason815;lastReason815=reason;
+  if(!reason&&was)homeAt815=Date.now();
   if(reason){
    if(restore783){clearTimeout(restore783);restore783=0;maskGeneration783++;}
-   const n=window.Display743Native;
-   if(hidden746||!framed783()||store.get('hideNav746',true)===false||!n)return;
-   doHide783(reason);
+   const n=window.Display743Native,leaving=!was;
+   if(!n){if(leaving)skip815('pont natif absent');return;}
+   if(store.get('hideNav746',true)===false){if(leaving)skip815('réglage « Cacher Waze » désactivé');return;}
+   if(!framed783()){if(leaving)skip815('aucune appli GPS connue');return;}
+   // 8.15 : en quittant l'accueil, on recache même si l'ancien état « déjà caché » est resté coincé.
+   if(hidden746&&!(leaving&&Date.now()-homeAt815>2000&&Date.now()-lastMaskAt783>1500))return;
+   skipLog815='';doHide783(reason);
    return;
   }
   if(!hidden746||restore783)return;
@@ -368,7 +376,8 @@ function doHide783(reason){
   restore783=setTimeout(()=>{
    restore783=0;if(generation!==maskGeneration783||maskReason783()||document.visibilityState==='hidden'||Date.now()-extLaunch802<2500)return;
    hidden746=false;maskGeneration783++;
-   if(typeof gbLaunch==='function')gbLaunch(true,'retour sur l’accueil');
+   // 8.15 : en mode « plein », pas de relance (elle ouvrirait Waze en grand par-dessus l'accueil).
+   if(typeof gbLaunch==='function'&&!(typeof gbMode==='function'&&gbMode()==='plein'))gbLaunch(true,'retour sur l’accueil');
   },delay);
  }
  // 8.02 : écran noir aussi avant d'ouvrir une autre appli (Radio, Musique, Réglages Android, CarPlay…), sinon la
@@ -388,6 +397,9 @@ function doHide783(reason){
    return true;
   };
  }
+ // 8.15 : déblocage unique. Si le cadre a déjà marché (position mémorisée) mais que l'appli est restée bloquée sur « plein »,
+ // on repasse en automatique : la prochaine ouverture refait l'essai normal.
+ try{if(!store.get('gbDeblocage815',false)){store.set('gbDeblocage815',true);if(store.get('gbMode','')==='plein'&&store.get('gbLastRect',null)?.pk){store.set('gbMode','');if(typeof dlogAdd==='function')dlogAdd('cadre','8.15 : mode « plein » débloqué (le cadre avait déjà marché)');}}}catch(e){}
  const render746=window.render;window.render=function(){const r=render746.apply(this,arguments);syncMask783();return r;};
  window.V746={hidden:()=>hidden746,sync:syncMask783,reason:maskReason783};
  if(typeof MutationObserver==='function'){
@@ -396,16 +408,21 @@ function doHide783(reason){
  }
  window.addEventListener('focus',syncMask783);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(syncMask783,2600);});   // 8.02 : Waze revient au retour d'une autre appli
+ let last815 = '';
  const COMPANION_APK = 'https://github.com/Roudousa-67/accueil2008/releases/download/compagnon-1/Accueil2008Masque.apk';
  function settingsCompanion(p) {
   const n = window.Display743Native, has = !!(n && typeof n.hasCompanion === 'function' && n.hasCompanion()), on = store.get('hideNav746', true) !== false;
   return setRow(p, 'Cacher Waze hors de l’accueil', 'Quand tu passes sur Trajets, Entretien ou Réglages, Waze est rangé (un bref écran noir) et revient dans son cadre sur l’Accueil.', chipBtn(p, 'v749:on:1', 'Activé', on) + chipBtn(p, 'v749:on:0', 'Désactivé', !on))
-   + setRow(p, 'Appli compagnon « Accueil 2008 Masque »', has ? 'Installée. Le système de l’autoradio ne range Waze que quand une autre appli passe devant : c’est son rôle. Pas d’icône, aucun droit.' : 'Pas encore installée. Elle est nécessaire : le système de l’autoradio ne range Waze que quand une autre appli passe devant. À installer une seule fois (comme une mise à jour). Pas d’icône, aucun droit.', has ? '<span style="font-weight:700;color:#2f9e44">✓ Installée</span>' : chipBtn(p, 'v749:install', 'Télécharger et installer', true));
+   + setRow(p, 'Appli compagnon « Accueil 2008 Masque »', has ? 'Installée. Le système de l’autoradio ne range Waze que quand une autre appli passe devant : c’est son rôle. Pas d’icône, aucun droit.' : 'Pas encore installée. Elle est nécessaire : le système de l’autoradio ne range Waze que quand une autre appli passe devant. À installer une seule fois (comme une mise à jour). Pas d’icône, aucun droit.', has ? '<span style="font-weight:700;color:#2f9e44">✓ Installée</span>' : chipBtn(p, 'v749:install', 'Télécharger et installer', true))
+   + setRow(p, 'Essayer l’écran noir', 'Lance l’écran noir tout de suite (Waze doit disparaître une seconde). État : mode du cadre « ' + ((typeof gbMode === 'function' && gbMode()) || 'auto') + ' », GPS « ' + ((typeof gbPk === 'function' && gbPk()) || 'aucun') + ' ».' + (last815 ? ' Dernier essai : ' + last815 : ''), chipBtn(p, 'v749:test', 'Essayer', false));
  }
  const act749 = window.act;
  window.act = function (a, long) {
   if (typeof a === 'string' && a.startsWith('v749:')) {
    if (a === 'v749:install') { if (typeof A !== 'undefined' && A && A.openUrl) A.openUrl(COMPANION_APK); else if (typeof toast === 'function') toast('Aperçu : téléchargement de l’appli compagnon'); return; }
+   if (a === 'v749:test') { const n = window.Display743Native; if (!n) { last815 = 'pont natif absent (aperçu)'; render(); return; }
+    let r = ''; try { r = typeof n.hideViaCompanion === 'function' ? n.hideViaCompanion() : 'fonction absente'; } catch (e) { r = 'refusé : ' + (e && e.message || e); }
+    last815 = /"ok":true/.test(r) ? 'écran noir lancé' : 'échec (' + r + ')'; if (/"ok":true/.test(r)) { hidden746 = true; lastMaskAt783 = Date.now(); } if (typeof dlogAdd === 'function') dlogAdd('cadre', '8.15 : essai de l’écran noir → ' + r); render(); return; }
    if (a.startsWith('v749:on:')) store.set('hideNav746', a.endsWith(':1'));
    render(); return;
   }
