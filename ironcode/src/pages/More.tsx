@@ -10,7 +10,7 @@ export function More() {
   const s = program.value!;
   return (
     <div class="page">
-      <Hero bg="hall" eyebrow={`${PHASES[s.phase - 1].code} · ${GOAL_INFO[p.goal].en}`} title={p.name || 'IRON CODE'} sub={`${p.age} سنة · ${p.heightCm} سم · ${p.weightKg} كغ`} backTo={false} size="compact" />
+      <Hero bg="hall" eyebrow={`${PHASES[s.phase - 1].code} · ${GOAL_INFO[p.goal].en}`} title={p.name || 'SINOU GYM'} sub={`${p.age} سنة · ${p.heightCm} سم · ${p.weightKg} كغ`} backTo={false} size="compact" />
       <div class="content stagger">
         <div class="more-grid">
           <Tile href="/coach" icon={<Bot size={22} />} title="المدرب الشخصي" sub="AI COACH" big />
@@ -32,7 +32,7 @@ export function More() {
           </ul>
         </div>
         <p class="dim latin" style={{ fontSize: 'var(--fs-xs)', textAlign: 'center' }}>
-          IRON CODE · v1.2 · BY HASSANE — SINOU_ZR
+          SINOU GYM · v1.3 · BY HASSANE — SINOU_ZR
         </p>
       </div>
     </div>

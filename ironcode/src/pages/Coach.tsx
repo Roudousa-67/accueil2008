@@ -108,7 +108,7 @@ export function Coach() {
       <div class="chat">
         {msgs && msgs.length === 0 && (
           <div class="chat__intro fade-up">
-            <span class="eyebrow latin">IRON CODE COACH</span>
+            <span class="eyebrow latin">SINOU GYM COACH</span>
             <h2 class="h2">اسألني عن تدريبك، أكلك، نومك أو تطورك.</h2>
             <p class="muted" style={{ fontSize: 'var(--fs-sm)' }}>
               أجاوب من بياناتك المسجلة فقط. لا أصف أدوية ولا هرمونات ولا منشطات، ولا أشخّص الأمراض.

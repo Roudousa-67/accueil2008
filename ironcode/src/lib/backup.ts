@@ -70,7 +70,7 @@ export async function exportBackup(opts: { includeMedia: boolean; passphrase?: s
 
 export async function readBackup(text: string, passphrase?: string): Promise<Record<string, unknown>> {
   const file = JSON.parse(text) as BackupFile;
-  if (file.format !== FORMAT) throw new Error('هذا الملف ليس نسخة احتياطية من IRON CODE.');
+  if (file.format !== FORMAT) throw new Error('هذا الملف ليس نسخة احتياطية من SINOU GYM.');
   let payload = file.payload;
   if (file.encrypted) {
     if (!passphrase) throw new Error('هذه النسخة مشفّرة: أدخل كلمة المرور.');

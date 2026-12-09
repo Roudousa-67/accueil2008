@@ -3,7 +3,7 @@ export function Splash(props: { out: boolean }) {
     <div class={`splash ${props.out ? 'out' : ''}`} aria-hidden={props.out}>
       <div class="wordmark">
         <div class="wordmark__text latin">
-          IRON <b>CODE</b>
+          SINOU <b>GYM</b>
         </div>
         <div class="wordmark__bar">
           <i />

@@ -131,7 +131,7 @@ export function Onboarding() {
         {step === 'welcome' && (
           <div class="onb__welcome">
             <div class="wordmark__text latin" style={{ fontSize: '3.4rem', textAlign: 'right' }}>
-              IRON <b>CODE</b>
+              SINOU <b>GYM</b>
             </div>
             <h1 class="h-display">نظامك التدريبي الشخصي.</h1>
             <p class="lead">بضع أسئلة لبناء ملفك البدني: البرنامج، التغذية والاستشفاء تُحسب كلها من بياناتك. بياناتك تبقى على هذا الجهاز فقط.</p>
@@ -277,7 +277,7 @@ export function Onboarding() {
               </div>
             </Field>
             <p class="dim" style={{ fontSize: 'var(--fs-sm)' }}>
-              لا يوجد طعام «ممنوع» في IRON CODE: كل الأطعمة تدخل بكميات محسوبة. هنا تستبعد فقط ما لا تريده أو لا تتحمّله.
+              لا يوجد طعام «ممنوع» في SINOU GYM: كل الأطعمة تدخل بكميات محسوبة. هنا تستبعد فقط ما لا تريده أو لا تتحمّله.
             </p>
           </div>
         )}

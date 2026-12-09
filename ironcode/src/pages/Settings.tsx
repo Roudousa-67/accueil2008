@@ -202,7 +202,7 @@ export function SettingsPage() {
 
         <div class="card stack" style={{ fontSize: 'var(--fs-xs)' }}>
           <span class="row muted" style={{ gap: 6 }}>
-            <Info size={14} /> حول IRON CODE
+            <Info size={14} /> حول SINOU GYM
           </span>
           <span class="dim">تطبيق شخصي يعمل بدون خادم: كل البيانات في IndexedDB على هذا الجهاز. صور الخلفيات من Unsplash (رخصة Unsplash). القيم الغذائية من USDA FoodData Central. الرسوم المتحركة للتمارين تخطيطية من إنتاج التطبيق.</span>
           <span class="muted latin" style={{ direction: 'ltr', textAlign: 'right' }}>© hassane · Sinou_zr</span>

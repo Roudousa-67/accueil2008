@@ -38,7 +38,7 @@ export function Lock() {
       <div class="lock__head">
         <LockIcon size={26} class="lime" />
         <div class="wordmark__text latin" style={{ fontSize: '2rem' }}>
-          IRON <b>CODE</b>
+          SINOU <b>GYM</b>
         </div>
         <p class="muted">أدخل الرمز السري</p>
       </div>

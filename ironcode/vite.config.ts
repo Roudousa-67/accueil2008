@@ -11,7 +11,7 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name: 'IRON CODE',
+        name: 'SINOU GYM',
         short_name: 'SINOU_GYM',
         description: 'نظام شخصي لإدارة التدريب والتغذية والاستشفاء',
         lang: 'ar',
