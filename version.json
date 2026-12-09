@@ -1,6 +1,6 @@
 {
-  "version": "8.09",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.09/Accueil2008GT_v8.09.apk",
-  "sha256": "594ce16a68d78097c02a5a931a0762f8e15845b41c50caf57de57a4d40797583",
-  "notes": "Ménage des doublons : raccourcis du bas, page des applis, vitesse/météo/horloge en double, Trajets (Mois, Budget, Tickets dans Pleins), Jeux, Réglages (Panneaux et envoi depuis le téléphone réunis, pages de test retirées)."
+  "version": "8.10",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.10/Accueil2008GT_v8.10.apk",
+  "sha256": "cb720e2324bade750eb02d8fcc264b13f701bcbfbd6c376f2ce0ad77f1b8d54e",
+  "notes": "Les raccourcis du bas Radio, Réglages et Musique sont de retour."
 }
