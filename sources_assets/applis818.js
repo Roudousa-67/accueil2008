@@ -163,6 +163,7 @@
  }
  function hue(t) { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
  function logo(r, n) {
+  n = Math.round(n * ({ s: 0.75, m: 1, l: 1.4 }[store.get('radLogo820', 'm')] || 1));   // 8.20 (538) : taille des logos
   const ini = String(r.name || '?').replace(/^(radio|la|le)\s+/i, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
   const box = `width:${n}px;height:${n}px;flex:none;border-radius:${Math.round(n / 5)}px;`;
   const fb = `<span style="${box}display:${r.logo ? 'none' : 'flex'};align-items:center;justify-content:center;background:hsl(${hue(r.name)},55%,38%);color:#fff;font-weight:800;font-size:${Math.round(n * .36)}px">${e(ini)}</span>`;
@@ -191,6 +192,8 @@
     ${R.res && R.res.length ? grid(R.res, 'res') : ''}
     ${R.busy ? `<div style="padding:16px;color:${p.mut}">Recherche dans l’annuaire…</div>` : R.more ? `<div style="text-align:center;margin-top:12px">${bigBtn(p, 'rd818:more', 'Plus de radios')}</div>` : ''}
     ${R.hidden ? `<div style="font-size:13px;color:${p.mut};margin-top:8px">${R.hidden} radio${R.hidden > 1 ? 's' : ''} écartée${R.hidden > 1 ? 's' : ''} (flux non sécurisé ou format que l’autoradio ne lit pas). Tu peux les ajouter à la main si tu as leur lien.</div>` : ''}`;
+  } else if (R.view === 'map820' && window.Radio820) {
+   body = Radio820.mapHtml(p);
   } else {
    const A0 = R.add;
    body = `<div style="${card(p, 'margin-top:12px;display:flex;flex-direction:column;gap:10px')}">
@@ -335,24 +338,111 @@
    <div style="text-align:center">${qr ? `<div style="background:#fff;padding:14px;border-radius:18px">${qr}</div><div style="font-size:18px;font-weight:700;margin-top:8px">📶 ${e(w.ssid)}</div>` : `<div style="${card(p, 'width:340px;height:340px;display:grid;place-items:center;color:' + p.mut)}">Le QR apparaît ici.</div>`}</div></div>`;
  }
 
- // ======================= 98 / 100 / 101. Autour de moi =======================
- const KINDS = { wc: ['🚻', 'Toilettes', 'node[amenity=toilets]', 5000, 'autour818'], atm: ['🏧', 'Distributeurs', 'node[amenity=atm];node[amenity=bank][atm=yes]', 4000, 'autour818'], view: ['🏞️', 'Points de vue', 'node[tourism=viewpoint]', 20000, 'autour818'] };
- const N = { kind: 'wc', res: null, busy: false, at: 0 };
+ // ======================= 98 / 100 / 101 (+ 8.20 : 96, 97, 183, 278-293, 473-482). Autour de moi =======================
+ // [icône, nom, requêtes Overpass séparées par « ; », rayon en m, interrupteur, filtre horaire]
+ // filtre horaire : 'now' = seulement ouvert maintenant (ou horaires inconnus en fin de liste), 'late' = ouvert à 22 h 30.
+ const KINDS = {
+  wc: ['🚻', 'Toilettes', 'nwr[amenity=toilets]', 5000, 'autour818'],
+  atm: ['🏧', 'Distributeurs', 'nwr[amenity=atm];nwr[amenity=bank][atm=yes]', 4000, 'autour818'],
+  view: ['🏞️', 'Points de vue', 'nwr[tourism=viewpoint]', 20000, 'autour818'],
+  aire: ['🅿️', 'Aires d’autoroute', 'nwr[highway=services];nwr[highway=rest_area]', 40000, 'aires820'],
+  eat: ['🍽️', 'Manger (ouvert)', 'nwr[amenity=restaurant];nwr[amenity=fast_food]', 3000, 'manger820', 'now'],
+  late: ['🌙', 'Manger tard', 'nwr[amenity=restaurant];nwr[amenity=fast_food]', 8000, 'tard820', 'late'],
+  shops: ['🥖', 'Commerces ouverts', 'nwr[shop=bakery];nwr[shop=supermarket];nwr[shop=convenience];nwr[amenity=pharmacy]', 3000, 'commerces820', 'now'],
+  pharma: ['💊', 'Pharmacies', 'nwr[amenity=pharmacy]', 8000, 'pharma820'],
+  picnic: ['🧺', 'Pique-nique', 'nwr[leisure=picnic_table];nwr[tourism=picnic_site]', 8000, 'piquenique820'],
+  play: ['🛝', 'Aires de jeux', 'nwr[leisure=playground]', 5000, 'jeuxenfants820'],
+  water: ['🚰', 'Eau potable', 'nwr[amenity=drinking_water]', 4000, 'eau820'],
+  dump: ['♻️', 'Déchetteries', 'nwr[amenity=recycling][recycling_type=centre]', 25000, 'dechets820'],
+  post: ['📮', 'Poste et relais', 'nwr[amenity=post_office];nwr[amenity=parcel_locker];nwr[post_office=post_partner]', 6000, 'poste820'],
+  swim: ['🏖️', 'Baignade', 'nwr[leisure=bathing_place];nwr[natural=beach]', 30000, 'baignade820'],
+  market: ['🧺', 'Marchés', 'nwr[amenity=marketplace]', 20000, 'marches820'],
+  pool: ['🏊', 'Piscines', 'nwr[leisure=sports_centre][sport=swimming];nwr[leisure=water_park];nwr[leisure=swimming_pool][access=yes]', 20000, 'piscines820'],
+  farm: ['🧀', 'Vente à la ferme', 'nwr[shop=farm];nwr[shop=wine][produce]', 20000, 'ferme820'],
+  pr: ['🚊', 'Parkings relais', 'nwr[amenity=parking][park_ride][park_ride!=no]', 20000, 'relais820'],
+  bike: ['🚲', 'Vélos, trottinettes', 'nwr[amenity=bicycle_rental];nwr[amenity=kick-scooter_rental]', 2000, 'velos820']
+ };
+ const N = { kind: 'wc', res: null, busy: false, at: 0, mine: false };
+ // ---- Horaires OpenStreetMap (opening_hours) : jours, plages, « off », 24/7, jours fériés ignorés ----
+ const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+ function ohRules(s) {
+  s = String(s || '').trim(); if (!s) return null;
+  if (/^24\/7$/.test(s)) return 'always';
+  const out = [];
+  for (let part of s.split(/;|\|\|/)) {
+   part = part.trim().replace(/\bPH\s*(off|closed)?,?\s*/g, '').trim(); if (!part) continue;
+   let m = part.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)+)\s*(.*)$/), days, rest;
+   if (m) { days = new Set(); m[1].split(',').map(x => x.trim()).filter(Boolean).forEach(r => { const [a, b] = r.split('-').map(x => DAYS.indexOf(x.trim())); if (a < 0) return; if (b == null || b < 0) days.add(a); else for (let i = a; ; i = (i + 1) % 7) { days.add(i); if (i === b) break; } }); rest = m[2]; }
+   else if (/^\d/.test(part)) { days = new Set([0, 1, 2, 3, 4, 5, 6]); rest = part; } else continue;
+   rest = rest.trim();
+   if (/^(off|closed)$/i.test(rest)) { out.push({ days, off: true }); continue; }
+   const spans = []; rest.split(',').forEach(r => { const q = r.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/); if (q) spans.push([+q[1] * 60 + +q[2], +q[3] * 60 + +q[4]]); });
+   if (spans.length) out.push({ days, spans });
+  }
+  return out.length ? out : null;
+ }
+ // { open: true|false|null, until: 'hh:mm' } — null = horaires inconnus ou illisibles.
+ function ohState(s, when) {
+  const R0 = ohRules(s); if (!R0) return { open: null };
+  if (R0 === 'always') return { open: true, until: '24 h/24' };
+  const d = when || new Date(), wd = d.getDay(), mn = d.getHours() * 60 + d.getMinutes(), pv = (wd + 6) % 7;
+  const rulesFor = w => { let r = null; R0.forEach(x => { if (x.days.has(w)) r = x; }); return r; };   // la dernière règle gagne
+  const hm = v => String(Math.floor(v / 60) % 24).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+  const today = rulesFor(wd), yest = rulesFor(pv);
+  if (yest && yest.spans) for (const [a, b] of yest.spans) if (b < a && mn < b) return { open: true, until: hm(b) };   // ouvert depuis hier soir
+  if (!today) return { open: false };
+  if (today.off) return { open: false };
+  for (const [a, b] of today.spans) { const end = b <= a ? b + 1440 : b; if (mn >= a && mn < end) return { open: true, until: hm(b) }; }
+  const nx = today.spans.map(x => x[0]).filter(a => a > mn).sort((x, y) => x - y)[0];
+  return { open: false, next: nx != null ? hm(nx) : '' };
+ }
+ window.OH820 = { rules: ohRules, state: ohState };
+ const lateAt = () => { const d = new Date(); d.setHours(22, 30, 0, 0); return d; };
+ // 97 : la prochaine sortie si l'autoroute la connaît (panneaux), sinon ma position.
+ function centre(kind) {
+  const me = here(); if (!me) return null;
+  if (kind === 'eat') { const H = safe(() => Highway738.state, null), x = H && H.next && Date.now() - (H.at || 0) < 120000 ? H.next : null; if (x && x.lat && x.lon) return { lat: x.lat, lon: x.lon, label: 'à moins de 3 km de la sortie ' + (x.ref || x.name || '') }; }
+  return { lat: me.lat, lon: me.lon };
+ }
  async function nearby(kind) {
-  const me = here(); N.kind = kind; if (!me) { N.res = []; toast('Position GPS inconnue pour l’instant.'); redraw(); return; }
+  const me = here(); N.kind = kind; N.mine = false; if (!me) { N.res = []; toast('Position GPS inconnue pour l’instant.'); redraw(); return; }
   N.busy = true; N.res = null; redraw();
-  const K = KINDS[kind], q = '[out:json][timeout:25];(' + K[2].split(';').map(s => `${s}(around:${K[3]},${me.lat.toFixed(4)},${me.lon.toFixed(4)});`).join('') + ');out body 60;';
+  const K = KINDS[kind], c = centre(kind) || me; N.label = c.label || '';
+  const q = '[out:json][timeout:25];(' + K[2].split(';').map(s => `${s}(around:${K[3]},${c.lat.toFixed(4)},${c.lon.toFixed(4)});`).join('') + ');out center tags 80;';
   try { const j = await getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), 30000);
-   N.res = (j.elements || []).map(x => { const t = x.tags || {}; return { name: t.name || t.operator || t.brand || K[1].replace(/s$/, ''), lat: x.lat, lon: x.lon, d: hav(me.lat, me.lon, x.lat, x.lon), info: [t.fee === 'no' ? 'gratuit' : t.fee === 'yes' ? 'payant' : '', t.wheelchair === 'yes' ? '♿' : '', t.opening_hours ? '🕑 ' + t.opening_hours : '', t.changing_table === 'yes' ? 'table à langer' : '', t.ele ? t.ele + ' m' : '', t.description || ''].filter(Boolean).join(' · ').slice(0, 90) }; }).sort((a, b) => a.d - b.d).slice(0, 25);
+   N.res = (j.elements || []).map(x => { const t = x.tags || {}, la = x.lat != null ? x.lat : x.center && x.center.lat, lo = x.lon != null ? x.lon : x.center && x.center.lon; if (la == null) return null;
+    const st = ohState(t.opening_hours, K[5] === 'late' ? lateAt() : null);
+    const serv = kind === 'aire' ? [t.toilets === 'yes' ? '🚻' : '', t.shower === 'yes' ? '🚿' : '', /yes/.test(t.restaurant || t.food || '') ? '🍽️' : '', t.playground === 'yes' ? '🛝' : '', t.fuel === 'yes' || t.amenity === 'fuel' ? '⛽' : '', t.highway === 'services' ? 'aire de services' : 'aire de repos'].filter(Boolean).join(' ') : '';
+    return { name: t.name || t.operator || t.brand || K[1].replace(/s$/, ''), lat: la, lon: lo, d: hav(me.lat, me.lon, la, lo), oh: t.opening_hours || '', open: st.open, until: st.until || '', next: st.next || '', kind,
+     info: [serv, t.cuisine ? t.cuisine.replace(/;/g, ', ').replace(/_/g, ' ') : '', t.produce ? t.produce.replace(/;/g, ', ') : '', t.fee === 'no' ? 'gratuit' : t.fee === 'yes' ? 'payant' : '', t.wheelchair === 'yes' ? '♿' : '', t.changing_table === 'yes' ? 'table à langer' : '', t.ele ? t.ele + ' m' : '', t.capacity ? t.capacity + ' places' : '', t.network || '', t.description || ''].filter(Boolean).join(' · ').slice(0, 90) }; }).filter(Boolean);
+   if (K[5]) { const o = N.res.filter(r => r.open === true), u = N.res.filter(r => r.open == null); N.res = o.sort((a, b) => a.d - b.d).concat(u.sort((a, b) => a.d - b.d)); N.hidden = N.res.length ? 0 : 0; }
+   else N.res.sort((a, b) => a.d - b.d);
+   N.res = N.res.slice(0, 30);
   } catch (err) { N.res = []; toast('Recherche impossible (4G ?)'); }
   N.busy = false; N.at = Date.now(); redraw();
  }
+ // 183 : mes lieux favoris, avec « ouvert / fermé » et l'heure de fermeture (calculé sans Internet).
+ const myPlaces = () => store.get('lieux820', []) || [];
+ function ohLabel(p, x) {
+  const s = ohState(x.oh); if (s.open == null) return `<span style="color:${p.mut}">horaires inconnus</span>`;
+  return s.open ? `<b style="color:#5BC07A">ouvert</b>${s.until && s.until !== '24 h/24' ? ' jusqu’à ' + s.until : s.until ? ' 24 h/24' : ''}` : `<b style="color:#E0605A">fermé</b>${s.next ? ' · ouvre à ' + s.next : ''}`;
+ }
  function aroundPage(p) {
-  if (N.res == null && !N.busy) setTimeout(() => nearby(N.kind), 0);
+  const ks = Object.entries(KINDS).filter(([, K]) => on(K[4]));
+  if (!KINDS[N.kind] || !on(KINDS[N.kind][4])) N.kind = ks.length ? ks[0][0] : 'wc';
+  if (!N.mine && N.res == null && !N.busy) setTimeout(() => nearby(N.kind), 0);
   const me = here(), brg = x => { if (!me) return ''; const y = Math.sin((x.lon - me.lon) * Math.PI / 180) * Math.cos(x.lat * Math.PI / 180), xx = Math.cos(me.lat * Math.PI / 180) * Math.sin(x.lat * Math.PI / 180) - Math.sin(me.lat * Math.PI / 180) * Math.cos(x.lat * Math.PI / 180) * Math.cos((x.lon - me.lon) * Math.PI / 180); return ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((Math.atan2(y, xx) * 180 / Math.PI) + 360) % 360 / 45) % 8]; };
-  return `<div style="display:flex;gap:10px;margin-bottom:12px">${Object.entries(KINDS).map(([k, K]) => bigBtn(p, 'nb818:' + k, K[0] + ' ' + K[1], N.kind === k)).join('')}<span style="flex:1"></span>${bigBtn(p, 'nb818:' + N.kind, '↻ Actualiser')}</div>
-   ${N.busy ? `<div style="padding:16px;color:${p.mut};font-size:17px">Recherche autour de toi…</div>` : (N.res || []).length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${N.res.map((x, i) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><span style="flex:1;min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.name)}</b><span style="font-size:14px;color:${p.mut}">${n1(x.d)} km ${brg(x)}${x.info ? ' · ' + e(x.info) : ''}</span></span>${bigBtn(p, 'nb818:go:' + i, 'Y aller', true)}</div>`).join('')}</div>` : N.res ? `<div style="padding:16px;color:${p.mut};font-size:17px">Rien trouvé dans un rayon de ${KINDS[N.kind][3] / 1000} km.</div>` : ''}
-   <div style="font-size:13px;color:${p.mut};margin-top:12px">Données OpenStreetMap : elles peuvent être incomplètes, surtout pour les toilettes.</div>`;
+  const chip = (a, t, sel) => `<button data-act="${a}" style="flex:none;min-height:46px;padding:0 14px;border-radius:23px;font-size:15.5px;font-weight:700;white-space:nowrap;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc || '#fff' : p.txt}">${t}</button>`;
+  const mine = myPlaces(), isMine = x => mine.some(m => Math.abs(m.lat - x.lat) < 1e-5 && Math.abs(m.lon - x.lon) < 1e-5);
+  const chips = `<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none">${on('lieux820') ? chip('nb818:mine', '⭐ Mes lieux (' + mine.length + ')', N.mine) : ''}${ks.map(([k, K]) => chip('nb818:' + k, K[0] + ' ' + K[1], !N.mine && N.kind === k)).join('')}</div>`;
+  const tile = (x, i, act) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><span style="flex:1;min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.name)}</b><span style="font-size:14px;color:${p.mut}">${me ? n1(hav(me.lat, me.lon, x.lat, x.lon)) + ' km ' + brg(x) : ''}${x.oh || /^(eat|late|shops|pharma|post|market|pool|dump)$/.test(x.kind || '') ? ' · ' + ohLabel(p, x) : ''}${x.info ? ' · ' + e(x.info) : ''}</span></span>
+   ${on('lieux820') ? `<button data-act="${act}:star:${i}" aria-label="Favori" style="width:46px;height:52px;flex:none;border-radius:12px;background:${p.card2};color:${p.txt};font-size:20px">${isMine(x) ? '★' : '☆'}</button>` : ''}${bigBtn(p, act + ':go:' + i, 'Waze', true)}</div>`;
+  let body;
+  if (N.mine) body = mine.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${mine.map((x, i) => tile(x, i, 'nb818:m')).join('')}</div>` : `<div style="${card(p, 'color:' + p.mut)}">Aucun lieu favori : touche ☆ à côté d’une boulangerie, d’une pharmacie, d’un garage… Ses horaires sont gardés et « ouvert / fermé » se calcule même sans 4G.</div>`;
+  else body = N.busy ? `<div style="padding:16px;color:${p.mut};font-size:17px">Recherche ${N.label ? N.label : 'autour de toi'}…</div>` : (N.res || []).length ? `${N.label ? `<div style="font-size:15px;color:${p.mut};margin-bottom:8px">Restaurants ${e(N.label)}</div>` : ''}<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${N.res.map((x, i) => tile(x, i, 'nb818:r')).join('')}</div>` : `<div style="padding:16px;color:${p.mut};font-size:17px">${N.res ? 'Rien trouvé à proximité.' : ''}</div>`;
+  const extra = !N.mine && N.kind === 'swim' ? `<div style="margin-top:10px">${bigBtn(p, 'nb818:eau', '💧 Qualité de l’eau (ministère de la Santé)')}</div>` : '';
+  return `${chips}<div style="display:flex;justify-content:flex-end;margin:4px 0 10px">${N.mine ? '' : bigBtn(p, 'nb818:' + N.kind, '↻ Actualiser')}</div>${body}${extra}
+   <div style="font-size:13px;color:${p.mut};margin-top:12px">Données OpenStreetMap : elles peuvent être incomplètes. Les horaires viennent des contributeurs : vérifie avant un long détour.</div>`;
  }
 
  // ======================= Page et navigation =======================
@@ -361,7 +451,10 @@
   ['livres', '📖', 'Livres audio', 'livres818', () => AU.kind === 'book' && AU.item ? '🔊 ' + AU.item.name : 'Gratuits, reprise automatique'],
   ['depart', '🧳', 'Grand départ', 'depart818', () => D.r && D.to ? '→ ' + D.to.name.split(',')[0] : 'Pauses, carburant, péages'],
   ['wifi', '📶', 'Wi-Fi passagers', 'wifi818', () => store.get('wifi818', {}).ssid ? 'QR prêt' : 'Un QR à scanner'],
-  ['autour', '📍', 'Autour de moi', 'autour818', () => 'Toilettes, distributeurs, points de vue']];
+  ['autour', '📍', 'Autour de moi', 'autour818', () => 'Toilettes, commerces ouverts, aires, piscines, marchés…']];
+ // 8.20 : les autres fichiers ajoutent leurs applis ici : [clé, icône, nom, interrupteur, sous-titre, page(p)].
+ const EXTRA = [];
+ const addApp = (k, ic, t, flag, sub, page) => { if (!APPS.some(a => a[0] === k)) { APPS.push([k, ic, t, flag, sub]); EXTRA.push([k, page]); } };
  const subs = () => APPS.filter(a => on(a[3])).map(a => [a[0], a[2]]);
  function redraw() { if (typeof tab !== 'undefined' && tab === 'outils') safe(() => render()); }
  let tick = 0;
@@ -375,8 +468,9 @@
   else if (S.sub === 'depart') body = departPage(p);
   else if (S.sub === 'wifi') body = wifiPage(p);
   else if (S.sub === 'autour') body = aroundPage(p);
-  else body = playerBar(p) + `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${A0.map(([k, ic, t, , sub]) => `<button data-act="asub818:${k}" style="${box(p, 'padding:20px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:150px')};color:${p.txt}"><span style="font-size:44px">${ic}</span><b style="font-size:20px">${t}</b><span style="font-size:14px;color:${p.mut}">${e(safe(sub, ''))}</span></button>`).join('')}</div>`;
-  const chips = [['home', 'Toutes']].concat(A0.map(a => [a[0], a[2]])).map(([k, l]) => chipBtn(p, 'asub818:' + k, l, S.sub === k)).join('');
+  else if (EXTRA.some(x => x[0] === S.sub) && on((APPS.find(a => a[0] === S.sub) || [])[3])) body = safe(() => EXTRA.find(x => x[0] === S.sub)[1](p), '<div style="padding:20px">Cette appli n’a pas pu s’ouvrir.</div>');
+  else body = playerBar(p) + `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${A0.map(([k, ic, t, , sub]) => `<button data-act="asub818:${k}" style="${box(p, 'padding:20px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:132px')};color:${p.txt}"><span style="font-size:44px">${ic}</span><b style="font-size:20px">${t}</b><span style="font-size:14px;color:${p.mut}">${e(safe(sub, ''))}</span></button>`).join('')}</div>`;
+  const chips = [['home', 'Toutes']].concat((A0.length > 8 && S.sub !== 'home' ? A0.filter(a => a[0] === S.sub) : A0).map(a => [a[0], a[2]])).map(([k, l]) => chipBtn(p, 'asub818:' + k, l, S.sub === k)).join('');
   clearInterval(tick); if (AU.item && AU.kind === 'book') tick = setInterval(() => { const el = document.querySelector('[data-act="au818:toggle"]'); if (!el || tab !== 'outils') { clearInterval(tick); return; } const sp = el.parentElement.querySelector('span span:last-child'); if (sp && AU.el && isFinite(AU.el.duration)) sp.textContent = (AU.item.sub ? AU.item.sub + ' · ' : '') + clock(AU.el.currentTime) + ' / ' + clock(AU.el.duration); }, 1000);
   return pageFrame(p, `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${chips}</div><div class="scroll" style="overflow:auto;padding:4px 2px;min-height:0;position:relative">${body}</div>`);
  };
@@ -455,7 +549,14 @@
   }
   if (k === 'nb818') {
    if (op === 'go') { const r = N.res && N.res[+x]; if (r) openWaze(r.lat, r.lon); return; }
-   nearby(op); return;
+   if (op === 'mine') { N.mine = true; render(); return; }
+   if (op === 'eau') { if (!(typeof A !== 'undefined' && A && A.openUrl && A.openUrl('https://baignades.sante.gouv.fr/'))) toast('Navigateur introuvable sur le poste.'); return; }
+   if (op === 'r' || op === 'm') {
+    const L = op === 'm' ? myPlaces() : (N.res || []), r = L[+y]; if (!r) return;
+    if (x === 'go') { openWaze(r.lat, r.lon); return; }
+    if (x === 'star') { const M = myPlaces(), i = M.findIndex(m => Math.abs(m.lat - r.lat) < 1e-5 && Math.abs(m.lon - r.lon) < 1e-5); if (i >= 0) M.splice(i, 1); else M.unshift({ name: r.name, lat: r.lat, lon: r.lon, oh: r.oh || '', kind: r.kind || '', info: r.info || '' }); store.set('lieux820', M.slice(0, 40)); render(); return; }
+   }
+   if (KINDS[op]) nearby(op); return;
   }
   return act0.apply(this, arguments);
  };
@@ -468,5 +569,5 @@
   const r0 = Transfer738.onReceived;
   Transfer738.onReceived = function (info) { const out = r0.apply(this, arguments); safe(() => { if (P.edit && info && /^(jpg|png)$/.test(info.type)) { P.edit.photo = String(info.name); Transfer738.close(); if (tab === 'outils') render(); } }); return out; };
  }
- window.Applis818 = { S, AU, R, COUNTRIES, GENRES, radioSearch, logo, B, D, N, P, subs, papers, stopAll, radios: RF, KINDS };
+ window.Applis818 = { S, AU, R, COUNTRIES, GENRES, radioSearch, logo, B, D, N, P, subs, papers, stopAll, radios: RF, KINDS, nearby, addApp, play, playing, favs, rbGet, station, OKCODEC, openWaze, playerBar, myPlaces, redraw };
 })();

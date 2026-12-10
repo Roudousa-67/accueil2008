@@ -26,7 +26,7 @@
  <h1>Jeux de la 2008 🚗</h1>
  <div class="card" id="nom"><label>Ton prénom<input id="n" maxlength="20" placeholder="Prénom"></label><button id="go" class="on">Jouer</button></div>
  <div id="jeux" hidden>
-  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button><button id="t6">🎛 Télécommande</button><button id="t7">📍 Le coin</button></div>
+  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button><button id="t6">🎛 Télécommande</button><button id="t7">📍 Le coin</button><button id="t8">📻 Radio</button><button id="t9">🎲 À deux</button><button id="t10">📝 Petit bac</button></div>
   <div class="card" id="plaques"></div>
   <div class="card" id="ville" hidden></div>
   <div class="card" id="quiz" hidden></div>
@@ -36,6 +36,11 @@
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px"><button data-cmd="prev" style="font-size:26px;padding:16px 0">⏮</button><button data-cmd="toggle" style="font-size:26px;padding:16px 0" class="on">⏯</button><button data-cmd="next" style="font-size:26px;padding:16px 0">⏭</button><button data-cmd="vol-" style="font-size:20px;padding:14px 0">🔉 Moins</button><span></span><button data-cmd="vol+" style="font-size:20px;padding:14px 0">🔊 Plus</button></div>
    <div class="petit" id="tstat" style="margin-top:10px">Le conducteur peut verrouiller la télécommande et limiter le volume.</div></div>
   <div class="card" id="coin" hidden><b>📍 Le coin</b><div class="petit">Les lieux près de la voiture, d’après Wikipédia. Ils arrivent tout seuls pendant le trajet.</div><div id="coinList" style="margin-top:10px"></div></div>
+  <div class="card" id="radio" hidden><b>📻 Choisir la radio de la voiture</b><div class="petit">Cherche une radio et touche-la : elle se lance sur l’autoradio (si le conducteur a ouvert la télécommande).</div>
+   <select id="rcc" style="font:inherit;padding:12px;border-radius:12px"><option value="FR">🇫🇷 France</option><option value="">🌍 Monde</option><option value="MA">🇲🇦 Maroc</option><option value="DZ">🇩🇿 Algérie</option><option value="TN">🇹🇳 Tunisie</option><option value="BE">🇧🇪 Belgique</option><option value="CH">🇨🇭 Suisse</option><option value="DE">🇩🇪 Allemagne</option><option value="ES">🇪🇸 Espagne</option><option value="IT">🇮🇹 Italie</option><option value="GB">🇬🇧 Royaume-Uni</option><option value="US">🇺🇸 États-Unis</option></select>
+   <div style="display:flex;gap:8px"><input id="rq" placeholder="Nom (facultatif) : Skyrock, NRJ…"><button id="rgo" class="on">🔎</button></div><div class="petit" id="rstat"></div><div id="rlist" style="display:flex;flex-direction:column;gap:6px"></div></div>
+  <div class="card" id="duel" hidden></div>
+  <div class="card" id="bac" hidden></div>
   <p class="petit" id="etat"></p>
  </div>
 </main>
@@ -115,8 +120,143 @@
   } catch (e) { /* hors ligne */ }
  }
  setInterval(poll, 5000); showCoin();
- const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique', 'tele', 'coin'];
- function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); if (v === 5) { cmd('hello'); poll(); } if (v === 6) poll(); }
+ // ===== 8.20 : la radio choisie par le passager (512), jeux à deux (317, 324, 503), petit bac (308) =====
+ const post = o => topic ? fetch('https://ntfy.sh/' + topic, { method: 'POST', body: JSON.stringify(Object.assign({ name: name || 'Passager' }, o)) }).then(r => r.ok).catch(() => false) : Promise.resolve(false);
+ // -- Radio : l'annuaire radio-browser.info est lu directement par le téléphone --
+ const RB = ['de1.api.radio-browser.info', 'nl1.api.radio-browser.info', 'at1.api.radio-browser.info'];
+ async function rb(path) { for (const h of RB) { try { const r = await fetch('https://' + h + path); if (r.ok) return await r.json(); } catch (e) { /* suivant */ } } return []; }
+ let RL = [];
+ async function radioSearch() {
+  const q = $('rq').value.trim(), cc = $('rcc').value; $('rstat').textContent = 'Recherche…';
+  const L = await rb('/json/stations/search?limit=40&hidebroken=true&order=clickcount&reverse=true' + (cc ? '&countrycode=' + cc : '') + (q ? '&name=' + encodeURIComponent(q) : ''));
+  RL = (Array.isArray(L) ? L : []).filter(s => /^https:\/\//.test(s.url_resolved || '') && /^(MP3|AAC|AAC\+|OGG|OPUS)$/i.test(s.codec || '') && !s.hls).map(s => ({ name: String(s.name || '').trim().slice(0, 60), url: s.url_resolved, logo: /^https:\/\//.test(s.favicon || '') ? s.favicon : '', tags: (s.tags || '').split(',').slice(0, 2).join(', '), kbps: +s.bitrate || 128 }));
+  $('rstat').textContent = RL.length ? RL.length + ' radios · touche pour la lancer sur l’autoradio' : 'Aucune radio trouvée.';
+  $('rlist').innerHTML = RL.map((r, i) => `<button data-r="${i}" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%">${r.logo ? `<img src="${esc(r.logo)}" alt="" style="width:36px;height:36px;object-fit:contain;background:#fff;border-radius:8px" onerror="this.remove()">` : '📻'}<span><b>${esc(r.name)}</b><br><span class="petit">${esc(r.tags)}</span></span></button>`).join('');
+ }
+ $('rgo').onclick = radioSearch; $('rq').addEventListener('keydown', e => { if (e.key === 'Enter') radioSearch(); });
+ $('rlist').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = RL[+b.dataset.r]; if (!r) return; post({ radio: r }).then(ok => { $('rstat').textContent = ok ? '✓ Demandé : ' + r.name + ' (si le conducteur a ouvert la télécommande)' : 'Envoi impossible, réessaie.'; }); });
+ // -- Jeux à deux : chaque téléphone publie l'état complet de la partie ; le plus récent gagne --
+ const me = ls('j820id', '') || Math.random().toString(36).slice(2, 10); save('j820id', me);
+ const DU = { g: '', lobby: {}, gid: '', seat: -1, opp: '', st: null, n: 0, since: Math.floor(Date.now() / 1000) - 60, seen: {}, my: null, shots: null };
+ const G2 = { p4: 'Puissance 4', dames: 'Dames', pfc: 'Pierre-feuille-ciseaux', naval: 'Bataille navale' };
+ function duelSend(o) { return post({ duel: Object.assign({ g: DU.g, id: me, gid: DU.gid }, o) }); }
+ function newState(g) {
+  if (g === 'p4') return { b: Array(42).fill(-1), turn: 0, win: -1 };
+  if (g === 'dames') { const b = Array(64).fill(null); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) { if (r < 3) b[r * 8 + c] = { s: 1, k: 0 }; else if (r > 4) b[r * 8 + c] = { s: 0, k: 0 }; } return { b, turn: 0, win: -1, chain: -1 }; }
+  if (g === 'pfc') return { round: 1, picks: {}, sc: [0, 0], last: null };
+  if (g === 'naval') return { turn: 0, win: -1, hits: [[], []] };
+  return {};
+ }
+ function join(g) { DU.g = g; DU.gid = ''; DU.seat = -1; DU.st = null; DU.n = 0; DU.lobby = {}; DU.lobby[me] = Date.now(); duelSend({ op: 'join', at: Date.now() }); duel(); }
+ function pair() {   // les deux premiers arrivés jouent ensemble ; la partie porte leurs deux identifiants
+  const L = Object.entries(DU.lobby).filter(([, t]) => Date.now() - t < 10 * 60000).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  if (DU.gid || L.length < 2 || !L.slice(0, 2).includes(me)) return;
+  DU.gid = L[0] + '-' + L[1]; DU.seat = L[0] === me ? 0 : 1; DU.st = newState(DU.g); DU.n = 0;
+  if (DU.g === 'naval') { DU.my = fleet(); DU.shots = Array(100).fill(0); }
+ }
+ function push() { DU.n++; duelSend({ op: 'state', n: DU.n, s: DU.st }); duel(); }
+ function over(w) { if (w === DU.seat) post({ duelWin: { g: DU.g, vs: DU.opp || '' } }); }
+ // Puissance 4
+ function p4win(b) { const at = (r, c) => r >= 0 && r < 6 && c >= 0 && c < 7 ? b[r * 7 + c] : -2; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) { const v = at(r, c); if (v < 0) continue; for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) if ([1, 2, 3].every(k => at(r + dr * k, c + dc * k) === v)) return v; } return b.every(x => x >= 0) ? 2 : -1; }
+ // Dames : pions en diagonale vers l'avant, prise en sautant ; une dame va d'une case en diagonale dans tous les sens.
+ function dMoves(b, i, s) {
+  const p = b[i]; if (!p || p.s !== s) return []; const r = i >> 3, c = i & 7, dirs = p.k ? [-1, 1] : [s === 0 ? -1 : 1], out = [];
+  for (const dr of [-1, 1]) for (const dc of [-1, 1]) {
+   const r1 = r + dr, c1 = c + dc, r2 = r + 2 * dr, c2 = c + 2 * dc;
+   if (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8) { const m = b[r1 * 8 + c1]; if (m && m.s !== s && !b[r2 * 8 + c2]) out.push({ to: r2 * 8 + c2, cap: r1 * 8 + c1 }); }
+   if (dirs.includes(dr) && r1 >= 0 && r1 < 8 && c1 >= 0 && c1 < 8 && !b[r1 * 8 + c1]) out.push({ to: r1 * 8 + c1, cap: -1 });
+  }
+  return out;
+ }
+ let dSel = -1;
+ // Bataille navale : flotte placée au hasard sur 10×10 (5, 4, 3, 3, 2)
+ function fleet() { const g = Array(100).fill(0); let id = 1; for (const n of [5, 4, 3, 3, 2]) { for (let t = 0; t < 500; t++) { const h = Math.random() < .5, r = Math.floor(Math.random() * (h ? 10 : 11 - n)), c = Math.floor(Math.random() * (h ? 11 - n : 10)), cells = [...Array(n)].map((_, k) => (r + (h ? 0 : k)) * 10 + c + (h ? k : 0)); if (cells.every(x => !g[x])) { cells.forEach(x => { g[x] = id; }); break; } } id++; } return g; }
+ function duel() {
+  const el = $('duel'); if (!DU.g) { el.innerHTML = `<b>Jeux à deux</b><div class="petit">Deux passagers ouvrent cette page et choisissent le même jeu. Le score arrive sur l’autoradio.</div><div class="grid">${Object.entries(G2).map(([k, l]) => `<button data-j="${k}" style="flex:1 1 45%">${l}</button>`).join('')}</div>`; return; }
+  pair();
+  const head = `<div style="display:flex;justify-content:space-between;align-items:center"><b>${G2[DU.g]}</b><button data-j="">‹ Jeux</button></div>`;
+  if (!DU.gid) { el.innerHTML = head + `<div class="petit">En attente d’un adversaire… Il doit choisir « ${G2[DU.g]} » sur son téléphone.</div>`; return; }
+  const S = DU.st, mine = DU.seat, vs = esc(DU.opp || 'adversaire');
+  if (DU.g === 'p4') {
+   const w = S.win, msg = w === 2 ? 'Match nul !' : w >= 0 ? (w === mine ? '🎉 Gagné !' : '😕 Perdu') : S.turn === mine ? 'À toi de jouer' : 'Au tour de ' + vs;
+   el.innerHTML = head + `<div>${msg} · tu as les ${mine === 0 ? '🔴' : '🟡'}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#1f4fb8;padding:6px;border-radius:12px">${S.b.map((v, i) => `<button data-p4="${i % 7}" style="aspect-ratio:1;border-radius:50%;padding:0;background:${v === 0 ? '#e0312b' : v === 1 ? '#f5c518' : '#0f1622'}"></button>`).join('')}</div>${w >= 0 ? '<button data-again class="on">Rejouer</button>' : ''}`; return;
+  }
+  if (DU.g === 'dames') {
+   const flip = mine === 1, idx = k => flip ? 63 - k : k, w = S.win;
+   const msg = w >= 0 ? (w === mine ? '🎉 Gagné !' : '😕 Perdu') : S.turn === mine ? (S.chain >= 0 ? 'Continue la prise !' : 'À toi : touche un pion puis sa case') : 'Au tour de ' + vs;
+   const tg = dSel >= 0 ? dMoves(S.b, dSel, mine).map(m => m.to) : [];
+   el.innerHTML = head + `<div>${msg} · tu as les ${mine === 0 ? '⚪ blancs' : '⚫ noirs'}</div><div style="display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden">${[...Array(64)].map((_, k) => { const i = idx(k), r = i >> 3, c = i & 7, p = S.b[i], dark = (r + c) % 2 === 1; return `<button data-dm="${i}" style="aspect-ratio:1;border-radius:0;padding:0;font-size:22px;background:${dSel === i ? '#e0312b' : tg.includes(i) ? '#2f9e44' : dark ? '#7a5230' : '#e8d3a8'}">${p ? (p.s === 0 ? (p.k ? '♕' : '⚪') : (p.k ? '♛' : '⚫')) : ''}</button>`; }).join('')}</div>${w >= 0 ? '<button data-again class="on">Rejouer</button>' : ''}`; return;
+  }
+  if (DU.g === 'pfc') {
+   const my = S.picks[mine], his = S.picks[1 - mine], E = { p: '✊', f: '✋', c: '✌️' };
+   el.innerHTML = head + `<div style="font-size:20px">Toi ${S.sc[mine]} – ${S.sc[1 - mine]} ${vs}</div>${S.last ? `<div>Manche précédente : toi ${E[S.last[mine]]} · ${vs} ${E[S.last[1 - mine]]}</div>` : ''}<div class="petit">Manche ${S.round} : ${my ? 'tu as choisi ' + E[my] + (his ? '' : ', on attend ' + vs + '…') : 'choisis'}</div><div class="grid">${Object.entries(E).map(([k, v]) => `<button data-pf="${k}" style="flex:1;font-size:36px" ${my ? 'disabled' : ''}>${v}</button>`).join('')}</div>`; return;
+  }
+  if (DU.g === 'naval') {
+   const w = S.win, hitsOnMe = S.hits[1 - mine] || [], msg = w >= 0 ? (w === mine ? '🎉 Toute sa flotte est coulée !' : '😕 Ta flotte est coulée') : S.turn === mine ? 'À toi de tirer (grille du haut)' : vs + ' tire…';
+   const cell = (bg, t, at) => `<button ${at || ''} style="aspect-ratio:1;border-radius:3px;padding:0;font-size:12px;background:${bg}">${t || ''}</button>`;
+   el.innerHTML = head + `<div>${msg}</div><div class="petit">Ses eaux</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:2px">${DU.shots.map((v, i) => cell(v === 2 ? '#e0312b' : v === 1 ? '#3a4a60' : '#123a6b', v === 2 ? '💥' : v === 1 ? '·' : '', `data-nv="${i}"`)).join('')}</div><div class="petit">Ta flotte</div><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:2px">${DU.my.map((v, i) => cell(hitsOnMe.includes(i) ? (v ? '#e0312b' : '#3a4a60') : v ? '#8a96a8' : '#123a6b', hitsOnMe.includes(i) && v ? '💥' : '')).join('')}</div>${w >= 0 ? '<button data-again class="on">Rejouer</button>' : ''}`;
+  }
+ }
+ $('duel').addEventListener('click', e => {
+  const j = e.target.closest('[data-j]'); if (j) { if (j.dataset.j) join(j.dataset.j); else { DU.g = ''; duel(); } return; }
+  if (e.target.closest('[data-again]')) { join(DU.g); return; }
+  const S = DU.st; if (!S || !DU.gid) return; const mine = DU.seat;
+  const c4 = e.target.closest('[data-p4]');
+  if (c4 && S.turn === mine && S.win < 0) { const c = +c4.dataset.p4; for (let r = 5; r >= 0; r--) if (S.b[r * 7 + c] < 0) { S.b[r * 7 + c] = mine; S.win = p4win(S.b); S.turn = 1 - mine; push(); over(S.win); return; } return; }
+  const dm = e.target.closest('[data-dm]');
+  if (dm && S.turn === mine && S.win < 0) {
+   const i = +dm.dataset.dm, p = S.b[i];
+   if (p && p.s === mine && (S.chain < 0 || S.chain === i)) { dSel = i; duel(); return; }
+   if (dSel >= 0) { const m = dMoves(S.b, dSel, mine).find(x => x.to === i); if (!m) return; S.b[i] = S.b[dSel]; S.b[dSel] = null; if (m.cap >= 0) S.b[m.cap] = null; if ((mine === 0 && i < 8) || (mine === 1 && i > 55)) S.b[i].k = 1;
+    const again = m.cap >= 0 && dMoves(S.b, i, mine).some(x => x.cap >= 0); S.chain = again ? i : -1; dSel = again ? i : -1; if (!again) S.turn = 1 - mine;
+    const left = s => S.b.some((q, k) => q && q.s === s && dMoves(S.b, k, s).length); if (!left(1 - mine)) S.win = mine; push(); over(S.win); }
+   return;
+  }
+  const pf = e.target.closest('[data-pf]');
+  if (pf && !S.picks[mine]) { S.picks[mine] = pf.dataset.pf; resolvePfc(S); push(); return; }
+  const nv = e.target.closest('[data-nv]');
+  if (nv && S.turn === mine && S.win < 0) { const i = +nv.dataset.nv; if (DU.shots[i]) return; DU.shots[i] = 3; DU.pend = i; duelSend({ op: 'shot', i }); duel(); }
+ });
+ function resolvePfc(S) { const a = S.picks[0], b = S.picks[1]; if (!a || !b) return; const beat = { p: 'c', f: 'p', c: 'f' }; if (beat[a] === b) S.sc[0]++; else if (beat[b] === a) S.sc[1]++; S.last = { 0: a, 1: b }; S.picks = {}; S.round++; if (S.sc[DU.seat] === 3) over(DU.seat); }
+ function onDuel(d, from) {
+  if (!d || d.g !== DU.g || d.id === me) return;
+  if (d.op === 'join') { DU.lobby[d.id] = +d.at || Date.now(); DU.names = DU.names || {}; DU.names[d.id] = from; if (!DU.gid) { pair(); if (DU.gid) duelSend({ op: 'join', at: DU.lobby[me] }); } if (DU.gid && DU.gid.split('-').includes(d.id)) DU.opp = from; duel(); return; }
+  if (d.gid !== DU.gid) return; DU.opp = from;
+  if (d.op === 'state' && d.s && +d.n >= DU.n) {
+   if (DU.g === 'pfc' && DU.st) { const mine = DU.seat, keep = DU.st.picks[mine]; DU.st = d.s; if (keep && !DU.st.picks[mine] && DU.st.round === d.s.round) DU.st.picks[mine] = keep; resolvePfc(DU.st); if (keep && DU.st.picks[mine] === keep && DU.st.picks[1 - mine]) push(); }
+   else if (DU.g === 'naval') { DU.st.turn = d.s.turn; DU.st.win = d.s.win; }
+   else DU.st = d.s;
+   DU.n = Math.max(DU.n, +d.n); duel(); return;
+  }
+  if (d.op === 'shot' && DU.g === 'naval') { const i = +d.i, hit = DU.my[i] > 0; DU.st.hits[1 - DU.seat] = (DU.st.hits[1 - DU.seat] || []).concat([i]); const all = DU.my.every((v, k) => !v || DU.st.hits[1 - DU.seat].includes(k)); if (all) DU.st.win = 1 - DU.seat; if (!hit) DU.st.turn = DU.seat; duelSend({ op: 'res', i, hit, win: DU.st.win, turn: DU.st.turn }); duel(); return; }
+  if (d.op === 'res' && DU.g === 'naval') { DU.shots[+d.i] = d.hit ? 2 : 1; DU.st.win = d.win; DU.st.turn = d.turn; if (d.win === DU.seat) over(DU.seat); duel(); }
+ }
+ // -- Petit bac : l'autoradio tire la lettre et les catégories ; chacun répond ici --
+ let BAC = ls('j820bac', null);
+ function bac() {
+  const el = $('bac'); if (!BAC) { el.innerHTML = '<b>Petit bac</b><div class="petit">Le conducteur lance une manche depuis l’autoradio (Jeux › Plus de jeux › Petit bac). Elle apparaît ici toute seule.</div>'; return; }
+  const left = Math.max(0, Math.round((BAC.until - Date.now()) / 1000)), sent = BAC.sent;
+  el.innerHTML = `<b>Manche ${BAC.round} · lettre <span style="font-size:30px;color:#e0312b">${esc(BAC.letter)}</span></b><div class="petit">${sent ? '✓ Réponses envoyées' : left ? left + ' s restantes' : 'Temps écoulé : envoie vite !'}</div>` + BAC.cats.map((c, i) => `<label>${esc(c)}<input data-b="${i}" value="${esc((BAC.ans || [])[i] || '')}" ${sent ? 'disabled' : ''}></label>`).join('') + (sent ? '' : '<button id="bsend" class="on">Envoyer mes réponses</button>');
+ }
+ $('bac').addEventListener('input', e => { const i = e.target.dataset && e.target.dataset.b; if (i == null || !BAC) return; BAC.ans = BAC.ans || []; BAC.ans[+i] = e.target.value.slice(0, 40); save('j820bac', BAC); });
+ $('bac').addEventListener('click', e => { if (e.target.id !== 'bsend' || !BAC) return; post({ bac: { round: BAC.round, a: BAC.cats.map((c, i) => String((BAC.ans || [])[i] || '').trim().slice(0, 40)) } }).then(ok => { if (ok) { BAC.sent = true; save('j820bac', BAC); bac(); } }); });
+ setInterval(() => { if (BAC && !BAC.sent && !$('bac').hidden) { const s = $('bac').querySelector('.petit'); if (s) { const l = Math.max(0, Math.round((BAC.until - Date.now()) / 1000)); s.textContent = l ? l + ' s restantes' : 'Temps écoulé : envoie vite !'; } } }, 1000);
+ async function poll2() {
+  if (!topic || document.hidden) return;
+  try {
+   const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${DU.since}`); if (!r.ok) return;
+   for (const line of (await r.text()).split('\n')) {
+    let m = null; try { m = JSON.parse(line); } catch (e) { continue; }
+    if (!m || m.event !== 'message' || DU.seen[m.id]) continue; DU.seen[m.id] = 1; DU.since = Math.max(DU.since, (m.time || 0) - 2);
+    let d = null; try { d = JSON.parse(m.message); } catch (e) { continue; }
+    if (d && d.duel) onDuel(d.duel, String(d.name || 'Passager').slice(0, 20));
+    if (d && d.from === 'car' && d.type === 'bac' && d.round && (!BAC || BAC.round !== d.round || BAC.letter !== d.letter)) { BAC = { round: d.round, letter: String(d.letter).slice(0, 1), cats: (d.cats || []).slice(0, 8).map(String), until: +d.until || Date.now() + 120000, ans: [], sent: false }; save('j820bac', BAC); bac(); }
+   }
+  } catch (e) { /* hors ligne */ }
+ }
+ setInterval(poll2, 3000);
+ const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique', 'tele', 'coin', 'radio', 'duel', 'bac'];
+ function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); if (v === 5) { cmd('hello'); poll(); } if (v === 6) poll(); if (v === 7 && !RL.length) radioSearch(); if (v === 8) duel(); if (v === 9) bac(); }
  PAGES.forEach((id, k) => { $('t' + (k + 1)).onclick = () => onglet(k); });
  $('go').onclick = () => { name = $('n').value.trim().slice(0, 20) || 'Passager'; save('j751n', name); $('nom').hidden = true; $('jeux').hidden = false; plaques(); send(); };
  if (!topic) $('etat').textContent = 'Ouvre cette page en scannant le QR de l’autoradio (onglet Jeux).';
