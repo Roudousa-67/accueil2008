@@ -1,6 +1,6 @@
 {
-  "version": "8.23",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.23/Accueil2008GT_v8.23.apk",
-  "sha256": "bf76ed039941a147fb7a77f5d111b90ae604afdc16410ec61860b2cb561b57b3",
-  "notes": "Onglet TV plus clair : accueil TV en grandes tuiles, ajout de liste guidé (lien complet reconnu), mode Organiser expliqué, Reprendre."
+  "version": "8.24",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.24/Accueil2008GT_v8.24.apk",
+  "sha256": "424e4555f7f360e1da2045b8e907ed1c30b65c44afd82cd4f3274c3922a77173",
+  "notes": "Programme TV sur chaque chaîne (en cours, suivante, suite de la soirée) et petite fenêtre de la télé déplaçable au doigt n’importe où."
 }
