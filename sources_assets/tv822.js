@@ -31,7 +31,7 @@
 
  // ======================= Chargement =======================
  const D = { id: null, busy: {}, err: {}, acct: null, acctErr: '', cats: {}, items: {}, ep: {}, epBusy: false };
- const reset = () => { D.id = activeId(); D.busy = {}; D.err = {}; D.acct = null; D.acctErr = ''; D.cats = {}; D.items = {}; D.ep = {}; };
+ const reset = () => { safe(() => { Object.keys(EP).forEach(k => delete EP[k]); XM.d = null; }); D.id = activeId(); D.busy = {}; D.err = {}; D.acct = null; D.acctErr = ''; D.cats = {}; D.items = {}; D.ep = {}; };
  const base = l => String(l.srv || '').trim().replace(/\/+$/, '').replace(/\/player_api\.php.*$/, '');
  const api = (l, action, extra) => base(l) + '/player_api.php?username=' + enc(l.user) + '&password=' + enc(l.pass) + (action ? '&action=' + action : '') + (extra || '');
  async function getJ(u) { try { return await getJSON(u, 120000); } catch (err) { const r = await fetch(u); if (!r.ok) throw err; return r.json(); } }
@@ -96,6 +96,57 @@
   return b + 'live/' + up + it.id + '.m3u8';
  }
 
+ // ======================= Programme TV (8.24) =======================
+ // Pour chaque chaîne : l'émission en cours (avec sa barre d'avancement) et la suivante ; dans le lecteur, la suite de la soirée.
+ // Compte Xtream : le guide court du serveur (get_short_epg), chaîne par chaîne, seulement pour les chaînes affichées.
+ // Lien M3U ou guide XMLTV donné : le guide complet, lu une fois (gardé 3 h).
+ const EP = {}, EQ = [], EQS = new Set(); let eRun = 0, lastP = null;
+ const XM = { at: 0, d: null, busy: null, url: '' };
+ const b64 = x => { x = String(x || ''); if (!/^[A-Za-z0-9+/]+={0,2}$/.test(x) || x.length % 4) return x; try { return decodeURIComponent(escape(atob(x))); } catch (err) { try { return atob(x); } catch (e2) { return x; } } };
+ function xmlUrl(l) { if (!l) return ''; if (l.epg) return l.epg; if (l.type === 'm3u') { const k = parseLink(l.m3u || ''); return k ? k.srv + '/xmltv.php?username=' + enc(k.user) + '&password=' + enc(k.pass) : ''; } return ''; }
+ const epgMode = () => { const l = curList(); return !l ? '' : xmlUrl(l) ? 'xml' : l.type === 'xtream' ? 'short' : ''; };
+ async function loadXml() {
+  const l = curList(), u = xmlUrl(l); if (!u) return null;
+  if (XM.d && XM.url === u && Date.now() - XM.at < 3 * 3600000) return XM.d;
+  if (XM.busy) return XM.busy;
+  XM.busy = (async () => { try { const ids = (D.items.live || []).map(x => x.epg).filter(Boolean); XM.d = IP.parseXmltv(await getT(u), ids); XM.at = Date.now(); XM.url = u; } catch (err) { XM.d = {}; XM.at = Date.now() - 2.5 * 3600000; XM.url = u; } XM.busy = null; return XM.d; })();
+  return XM.busy;
+ }
+ async function epgFetch(it) {
+  const l = curList(), m = epgMode(); if (!l || !m) return;
+  let L = [];
+  if (m === 'xml') { const d = await loadXml(); L = ((d || {})[it.epg] || []).map(x => ({ s: x.s, e: x.e, t: x.t, d: x.c || '' })); }
+  else { try { const j = await getJ(api(l, 'get_short_epg', '&stream_id=' + enc(it.id) + '&limit=10')); L = ((j && j.epg_listings) || []).map(x => ({ s: +x.start_timestamp * 1000 || Date.parse(String(x.start || '').replace(' ', 'T')), e: +x.stop_timestamp * 1000 || Date.parse(String(x.end || x.stop || '').replace(' ', 'T')), t: b64(x.title).slice(0, 90), d: b64(x.description).slice(0, 300) })).filter(x => x.s && x.e && x.t).sort((a, b) => a.s - b.s); } catch (err) { L = null; } }
+  EP[it.k] = { at: Date.now(), L: L || [], err: L === null };
+  epgPaint(it.k);
+ }
+ function epgWant(it) { if (!it || it.t !== 'live' || EQS.has(it.k)) return; const c = EP[it.k]; if (c && Date.now() - c.at < (c.err ? 5 : 20) * 60000 && !(c.L.length && !nowNextL(c.L)[0] && !nowNextL(c.L)[1])) return; EQS.add(it.k); EQ.push(it); setTimeout(epgPump, 0); }
+ function epgPump() { while (eRun < 3 && EQ.length) { const it = EQ.shift(); eRun++; epgFetch(it).catch(() => {}).then(() => { eRun--; EQS.delete(it.k); epgPump(); }); } }
+ const nowNextL = L => { const t = Date.now(), i = L.findIndex(x => x.s <= t && x.e > t); return i < 0 ? [null, L.find(x => x.s > t) || null] : [L[i], L[i + 1] || null]; };
+ const epgOf = it => (it && EP[it.k] && EP[it.k].L) || [];
+ const pct = x => Math.max(0, Math.min(100, (Date.now() - x.s) / (x.e - x.s) * 100));
+ function epgLine(it, p) {
+  p = p || lastP; if (!p || !epgMode()) return ''; const c = EP[it.k]; if (!c) return `<span style="opacity:.5">Programme…</span>`;
+  const [n, x] = nowNextL(c.L); if (!n && !x) return `<span style="opacity:.5">Pas de programme</span>`;
+  return `${n ? `<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${p.txt}"><b style="color:${p.acc}">${hm(n.s)}</b> ${e(n.t)}</span><span style="display:block;height:3px;border-radius:2px;background:#ffffff22;margin:3px 0"><span style="display:block;height:100%;width:${pct(n)}%;background:${p.acc};border-radius:2px"></span></span>` : ''}${x ? `<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ensuite ${hm(x.s)} · ${e(x.t)}</span>` : ''}`;
+ }
+ function epgBlock(it, p) {
+  p = p || lastP; if (!p || !it) return ''; const m = epgMode();
+  if (!m) return `<div style="font-size:13.5px;color:${p.mut}">Pas de programme TV pour cette liste : ajoute le lien du guide (EPG) dans ⚙ Mes listes › Modifier.</div>`;
+  const c = EP[it.k]; if (!c) { epgWant(it); return `<div style="font-size:14px;color:${p.mut}">Programme TV…</div>`; }
+  const t = Date.now(), L = c.L.filter(x => x.e > t).slice(0, 6); if (!L.length) return `<div style="font-size:14px;color:${p.mut}">Pas de programme pour cette chaîne.</div>`;
+  const n = L[0].s <= t ? L[0] : null;
+  return `${n ? `<div style="${box(p, 'padding:10px 12px;background:' + p.card2)}"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${p.acc}">MAINTENANT · ${hm(n.s)} – ${hm(n.e)}</span><b style="display:block;font-size:17px;margin:2px 0 6px">${e(n.t)}</b><span style="display:block;height:5px;border-radius:3px;background:#ffffff22"><span style="display:block;height:100%;width:${pct(n)}%;background:${p.acc};border-radius:3px"></span></span><span style="display:block;font-size:12.5px;color:${p.mut};margin-top:4px">encore ${Math.max(1, Math.round((n.e - t) / 60000))} min</span>${n.d ? `<div style="font-size:13px;color:${p.mut};margin-top:4px;max-height:54px;overflow:hidden">${e(n.d)}</div>` : ''}</div>` : ''}
+   <div style="display:flex;flex-direction:column;gap:2px;margin-top:6px">${L.slice(n ? 1 : 0).map(x => `<div style="display:flex;gap:10px;font-size:14.5px;padding:4px 2px"><b style="width:48px;flex:none;color:${p.mut}">${hm(x.s)}</b><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.t)}</span></div>`).join('')}</div>`;
+ }
+ function epgPaint(k) {
+  const it = (D.items.live || []).find(x => x.k === k);
+  document.querySelectorAll('#screen [data-epg822]').forEach(el => { if (el.dataset.epg822 === k && it) el.innerHTML = epgLine(it); });
+  const cur = V.cur && V.cur.it; if (cur && cur.k === k) { const el = document.querySelector('#screen [data-epgcur822]'); if (el) el.innerHTML = epgBlock(cur); }
+ }
+ const hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+ setInterval(() => safe(() => { if (typeof tab === 'undefined' || tab !== 'tv') return; const seen = new Set(); document.querySelectorAll('#screen [data-epg822]').forEach(el => seen.add(el.dataset.epg822)); seen.forEach(k => { const it = (D.items.live || []).find(x => x.k === k); if (it) { epgPaint(k); epgWant(it); } }); }), 60000);
+
  // ======================= Vue (8.23 : plus claire) =======================
  const V = { sec: 'home', cat: '', edit: false, n: 120, q: '', ser: null, season: null, form: null, del: null, showHidden: false, pw: false, cur: null };
  const WORD = { live: ['chaîne', 'chaînes'], vod: ['film', 'films'], series: ['série', 'séries'] };
@@ -123,7 +174,7 @@
   return `<div style="${box(p, `position:relative;overflow:hidden;${playing ? 'outline:3px solid ' + p.acc : ''}`)}">
    <button data-act="tv822:open:${list}:${i}" style="width:100%;display:flex;${poster ? 'flex-direction:column' : 'align-items:center;gap:10px;padding:8px ' + (edit ? 118 : 44) + 'px 8px 8px'};text-align:left;color:${p.txt}">
     <span style="${poster ? 'aspect-ratio:2/3;width:100%' : 'width:56px;height:42px;flex:none;border-radius:8px'};display:flex;align-items:center;justify-content:center;background:#0006;overflow:hidden">${imgOf(it, poster)}</span>
-    <span style="${poster ? 'padding:6px 8px' : 'min-width:0;flex:1'}"><b style="display:block;font-size:${poster ? 13.5 : 15}px;line-height:1.25;${poster ? 'height:34px;overflow:hidden' : 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'}">${e(it.name)}</b>${playing ? `<span style="font-size:12px;color:${p.acc};font-weight:800">▶ En cours</span>` : it.rating && poster ? `<span style="font-size:12px;color:${p.mut}">★ ${e(it.rating)}</span>` : ''}</span></button>
+    <span style="${poster ? 'padding:6px 8px' : 'min-width:0;flex:1'}"><b style="display:block;font-size:${poster ? 13.5 : 15}px;line-height:1.25;${poster ? 'height:34px;overflow:hidden' : 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'}">${e(it.name)}</b>${!poster && epgMode() ? (epgWant(it), `<span data-epg822="${e(it.k)}" style="display:block;font-size:12.5px;color:${p.mut};line-height:1.3;margin-top:2px">${epgLine(it, p)}</span>`) : ''}${playing && poster ? `<span style="font-size:12px;color:${p.acc};font-weight:800">▶ En cours</span>` : it.rating && poster ? `<span style="font-size:12px;color:${p.mut}">★ ${e(it.rating)}</span>` : ''}</span></button>
    ${res && res.d ? `<div style="position:absolute;left:0;right:0;bottom:0;height:5px;background:#0008"><div style="height:100%;width:${Math.min(100, res.t / res.d * 100)}%;background:${p.acc}"></div></div>` : ''}${edit ? '' : star}${hide}</div>`;
  }
  const LIST = {};   // listes affichées (pour retrouver l'élément touché)
@@ -139,7 +190,7 @@
    ${IP.T.perr ? `<div style="position:absolute;left:0;right:0;bottom:0;padding:10px;background:#000c;color:#F0B070">${e(IP.T.perr)}</div>` : ''}</div>
    <div class="scroll" style="${box(p, 'padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:' + h)}"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${p.acc}">${vod ? '▶ EN LECTURE' : '● EN DIRECT'}</span><b style="font-size:19px;line-height:1.2">${e(c.name)}</b>${c.sub822 ? `<span style="color:${p.mut};font-size:14px">${e(c.sub822)}</span>` : ''}
    <div style="display:flex;gap:6px;flex-wrap:wrap">${c.next822 ? btn(p, 'tv822:next', '⏭ Épisode suivant', true, 'min-height:44px') : ''}${btn(p, 'tv822:big', V.big ? '↙ Réduire' : '⛶ Agrandir', false, 'min-height:44px')}${btn(p, 'tv820:pip', '🗗 Dans un coin', false, 'min-height:44px')}${btn(p, 'tv820:stop', '■ Arrêter', false, 'min-height:44px')}</div>
-   ${vod ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['-30', '⏪ 30 s'], ['-10', '−10 s'], ['pp', '⏸ Pause'], ['10', '+10 s'], ['30', '30 s ⏩']].map(([k, l]) => btn(p, 'tv822:seek:' + k, l, k === 'pp', 'min-height:44px;padding:0 10px;font-size:15px')).join('')}<span data-tvtime822 style="font-size:15px;color:${p.mut};margin-left:4px"></span></div>` : ''}
+   ${vod ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['-30', '⏪ 30 s'], ['-10', '−10 s'], ['pp', '⏸ Pause'], ['10', '+10 s'], ['30', '30 s ⏩']].map(([k, l]) => btn(p, 'tv822:seek:' + k, l, k === 'pp', 'min-height:44px;padding:0 10px;font-size:15px')).join('')}<span data-tvtime822 style="font-size:15px;color:${p.mut};margin-left:4px"></span></div>` : V.cur && V.cur.it ? `<div data-epgcur822>${epgBlock(V.cur.it, p)}</div>` : ''}
    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;color:${p.mut}">Image :</span>${[['contain', 'Entière'], ['cover', 'Plein écran'], ['fill', 'Étirée']].map(([k, l]) => chipBtn(p, 'tv820:fit:' + k, l, conf.fit === k, 'height:36px;font-size:13px')).join('')}</div></div></div>`;
  }
  const fmt = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -233,6 +284,7 @@
    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px">${small('tv822:sec:fav', '★', 'Mes favoris', nf ? nf + ' enregistré' + (nf > 1 ? 's' : '') : 'Aucun pour l’instant')}${small('tv822:sec:search', '🔎', 'Rechercher', 'Chaînes, films et séries')}${small('tv822:sec:lists', '⚙', 'Mes listes IPTV', lists().length + ' liste' + (lists().length > 1 ? 's' : '') + ' · ajouter, modifier')}</div>${resume}</div>`;
  }
  window.pageTv822 = function (p) {
+  lastP = p;
   if (D.id !== activeId()) reset();
   const L = lists(), c = curList();
   if (!L.length && !V.form) V.form = { type: 'xtream' };
@@ -309,5 +361,5 @@
  };
  function fixLink() { const f = V.form; if (!f) return; const src = f.type === 'xtream' ? f.srv : f.m3u, r = parseLink(src || ''); if (!r || (f.type === 'xtream' && f.user && f.pass && !/username=/.test(f.srv))) return; if (f.type === 'xtream') { Object.assign(f, r); toast('Lien reconnu : serveur, identifiant et mot de passe remplis.'); } }
  function keep() { const f = V.form; if (!f) return; const g = (id, k) => { if (document.getElementById(id)) f[k] = val(id); }; g('tvn822', 'name'); g('tvs822', 'srv'); g('tvu822', 'user'); g('tvp822', 'pass'); g('tvm822', 'm3u'); g('tve822', 'epg'); }
- window.Tv822 = { V, D, P, parseLink, lists, curList, load, fromM3U, urlOf, api, account, episodes, itemsOf, catsOf, play };
+ window.Tv822 = { V, D, P, parseLink, EP, epgFetch, epgMode, b64, nowOf: ch => { const it = ch && V.cur && V.cur.it && V.cur.k === ch.k822 ? V.cur.it : null; return it ? nowNextL(epgOf(it))[0] : null; }, lists, curList, load, fromM3U, urlOf, api, account, episodes, itemsOf, catsOf, play };
 })();
