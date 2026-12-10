@@ -93,7 +93,7 @@
  const hash=s=>{let h=17;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h;};
  function scenery(a){
   const m=a.network792;if(!m||!['ville','village'].includes(a.scene))return null;
-  const C=window.City768,p=window.Regions777?.current(),region=p?.id||'central',signature=[cached.signature,region,a.scene,C?.on(),store.get('urban780',true),Object.keys(C?.A||{}).filter(k=>C.A[k].ready).join(',')].join('|');
+  const C=window.City768,p=window.Regions777?.current(),region=p?.id||'central',signature=[cached.signature,region,a.scene,C?.on(),store.get('urban780',true),Object.keys(C?.A||{}).filter(k=>C.A[k].loaded).join(',')].join('|');
   if(lots?.signature===signature)return lots.items;
   const items=[],segments=m.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,half:r.width/2}))).concat(m.rails.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,half:2}))));
   const inside=(p,g)=>{let hit=false;for(let i=0,j=g.length-1;i<g.length;j=i++){const a=g[i],b=g[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;}return hit;};

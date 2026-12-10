@@ -304,21 +304,30 @@
  });
 
  // ======================= 1. Zones d'appui =======================
- function zones() {
+ // 8.18 : lectures puis écritures en deux passes, après l'affichage. Avant, chaque bouton
+ // mesuré puis modifié forçait une nouvelle mise en page (≈ 300 ms par changement d'onglet, processeur ×6).
+ let zRaf = 0;
+ function zones() { if (zRaf) return; zRaf = requestAnimationFrame(() => { zRaf = 0; safe(zones0); }); }
+ function zones0() {
   const s = scr(); if (!s || !on('zones816')) return;
+  const todo = [];
   s.querySelectorAll('[data-act],button').forEach(e => {
    if (e.dataset.hit816 !== undefined) return;
-   const r = e.getBoundingClientRect(); e.dataset.hit816 = '';
-   if (r.width < 1 || r.height < 1) return;
+   const r = e.getBoundingClientRect();
+   if (r.width < 1 || r.height < 1) { todo.push([e]); return; }
    const k = r.width / Math.max(1, e.offsetWidth || r.width);   // écran mis à l'échelle : on raisonne en px de l'appli
    const w = r.width / k, h = r.height / k;
-   if (w >= 40 && h >= 40) return;
-   if (e.closest('[data-plpad],#o816,.leaflet-container')) return;
-   if (safe(() => getComputedStyle(e, '::after').content, 'none') !== 'none') return;
-   const hx = Math.min(12, Math.max(0, (48 - w) / 2)), hy = Math.min(12, Math.max(0, (48 - h) / 2));
-   if (getComputedStyle(e).position === 'static') e.classList.add('hit816r');
-   e.classList.add('hit816'); e.style.setProperty('--hx', hx + 'px'); e.style.setProperty('--hy', hy + 'px');
+   if (w >= 40 && h >= 40) { todo.push([e]); return; }
+   if (e.closest('[data-plpad],#o816,.leaflet-container')) { todo.push([e]); return; }
+   if (safe(() => getComputedStyle(e, '::after').content, 'none') !== 'none') { todo.push([e]); return; }
+   todo.push([e, Math.min(12, Math.max(0, (48 - w) / 2)), Math.min(12, Math.max(0, (48 - h) / 2)), getComputedStyle(e).position === 'static']);
   });
+  for (const [e, hx, hy, st] of todo) {
+   e.dataset.hit816 = '';
+   if (hx === undefined) continue;
+   if (st) e.classList.add('hit816r');
+   e.classList.add('hit816'); e.style.setProperty('--hx', hx + 'px'); e.style.setProperty('--hy', hy + 'px');
+  }
  }
 
  // ======================= 4. Dates lisibles =======================

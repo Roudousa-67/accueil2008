@@ -6,7 +6,7 @@
  function layout(a){
   const {path,scene,s,ring}=a,C=window.City768,detail=C?.on()!==false,urban=scene==='ville'||scene==='village',highway=scene==='autoroute';
   const profile=window.Regions777?.current(),region=profile?.id||'central',bucket=Math.floor(s/80),ref=window.Road723?.cache,at=window.Road723?.at;
-  const ready=C?Object.keys(C.A).filter(k=>C.A[k].ready).join(','):'';
+  const ready=C?Object.keys(C.A).filter(k=>C.A[k].loaded).join(','):'';
   const key=[path.id,scene,bucket,ring?.id,region,detail,ready,store.get('urban780',true),store.get('regions777',true)].join('|');
   if(cache?.key===key&&cache.ref===ref&&cache.at===at)return cache.items;
   const segments=[],add=pts=>{for(let i=1;i<pts.length;i++)segments.push([pts[i-1],pts[i]]);};
