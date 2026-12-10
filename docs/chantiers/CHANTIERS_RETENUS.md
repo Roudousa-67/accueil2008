@@ -14,3 +14,24 @@ Mesures de départ pour le n° 2, prises sur ordinateur avec le processeur ralen
 - accueil utilisable après environ 6,4 s ;
 - appli figée environ 3 s ;
 - 70 à 80 ms pour redessiner l'écran.
+
+## Lot « 18 améliorations » : choix du 10 décembre 2026
+
+Retenus (à faire) : 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 17, 18.
+
+| N° | Amélioration | Constat de départ |
+|---|---|---|
+| 1 | Zones d'appui agrandies à 56 px sans changer le dessin | précédent/suivant 38 px, crayon 30 px, poignée de barre 22 px |
+| 2 | Taille du texte réglable pour toute l'appli (Normal / Grand / Très grand) | Trajets › Mois : 34 textes sur 57 sous 13 px |
+| 3 | Stations : 3 grosses cartes (moins chère, plus proche, ouverte) + « Y aller » | 13 textes sous 11 px sur Stations |
+| 4 | Dates lisibles dans les graphiques (« mer. 3 », « aujourd'hui ») | dates affichées « 2026-12-03 » |
+| 5 | Ne plus afficher les messages « indisponible » | « Trafic indisponible », « Adresse indisponible » en permanence |
+| 6 | Page vide : explication + un gros bouton | « 0,0 L », « — » sur Pleins, Budget, Éco… |
+| 7 | « J'ai fait ma révision » : tout valider d'un coup | chaque opération à valider seule |
+| 8 | Plein à la pompe : station, prix, km pré-remplis, on tape le montant | formulaire replié à plusieurs champs |
+| 9 | Une cloche pour toutes les alertes, triées par urgence | alertes en messages de 3 s |
+| 10 | « Annuler » 5 s au lieu des fenêtres de confirmation | lien « Suppr. » et window.confirm |
+| 17 | Mode garage : masque trajets, adresses, favoris jusqu'au code | historique visible par tous |
+| 18 | Carnet d'entretien sur le téléphone du garagiste par QR | carnet lisible seulement dans la voiture |
+
+Non retenus : 11, 12, 13, 14, 15, 16.
