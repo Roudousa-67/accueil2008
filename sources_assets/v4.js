@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.24';
+const APP_VERSION = '8.25';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+['8.25','Décembre 2026',['La radio de l’appli s’affiche dans le lecteur de l’accueil (nom, titre en cours) : ⏮ ⏭ passent à la radio favorite précédente / suivante, ⏯ pause ; touches multimédia et commandes au volant si le poste les envoie à l’appli','IPTV : clavier de l’appli avec / . : http:// .com :8080 pour taper le serveur (le clavier Android reste au choix)','IPTV : « Remplir avec mon téléphone » — un QR, tu tapes ou colles tes infos sur le téléphone, elles arrivent chiffrées dans le formulaire']],
 ['8.24','Décembre 2026',['Programme TV sur chaque chaîne : émission en cours avec sa barre d’avancement et la suivante ; dans le lecteur, MAINTENANT, le temps restant et la suite de la soirée (guide de ton IPTV)','Petite fenêtre de la télé : prends-la au doigt et pose-la où tu veux, la position est gardée ; ⇲ la renvoie dans un coin']],
 ['8.23','Décembre 2026',['Onglet TV plus clair : accueil TV avec Direct, Films, Séries en grand, Favoris, Recherche, Mes listes et « Reprendre »','Ajout de liste guidé en 3 étapes, avec « Où trouver ces infos ? » ; colle le lien complet de ton fournisseur, serveur, identifiant et mot de passe se remplissent seuls','Mode Organiser expliqué, boutons écrits en clair (Masquer, Afficher, Retirer) ; lecteur « EN DIRECT / EN LECTURE » mieux rangé']],
 ['8.22','Décembre 2026',['Nouvel onglet TV : vraie appli IPTV — ajoute tes listes (Xtream : serveur, identifiant, mot de passe ; ou lien M3U), plusieurs listes à modifier ou supprimer, test de connexion','Direct, Films et Séries par catégories, saisons et épisodes, épisode suivant, reprise où tu t’étais arrêté','Favoris, recherche, mode Ranger : déplacer ou cacher des catégories, cacher des chaînes, éléments cachés à remettre','Lecteur compact avec Agrandir ; en roulant, son seul, l’image revient à l’arrêt']],
