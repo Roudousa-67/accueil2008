@@ -80,11 +80,14 @@
   safe(() => tripSubs.forEach(([id, l]) => L.push(['tsub:' + id, l, 'Trajets', ICON_FOR[id] || 'route'])));
   safe(() => svcSubs.forEach(([id, l]) => L.push(['ssub:' + id, l, 'Entretien', ICON_FOR[id] || 'wrench'])));
   if (safe(() => TABS.some(t => t[0] === 'games'), false)) L.push(['tab:games', 'Jeux', 'Jeux', 'game']);
+  if (safe(() => TABS.some(t => t[0] === 'outils'), false)) L.push(['tab:outils', 'Applis', 'Applis', 'page']);   // 8.18
+  if (window.Stats818) L.push(['tsub:stats818', 'Mes stats', 'Trajets', 'chart']);
+  safe(() => (window.Applis818 ? Applis818.subs() : []).forEach(([id, l]) => L.push(['asub818:' + id, l, 'Applis', 'page'])));
   return L;
  }
  const favs = () => safe(() => Import805.favs(), []) || [];
  const nightOn = () => store.get('nightMode', '') === 'toujours';
- const ACTIONS = { nuit: ['Mode nuit', 'moon'], cherche: ['Rechercher', 'search'] };
+ const ACTIONS = { nuit: ['Mode nuit', 'moon'], cherche: ['Rechercher', 'search'], soleil: ['Plein soleil', 'sun'] };   // 8.18 : plein soleil
  function iconBox(s, inner, bg, round) {
   return `<span class="fic" style="--ics:${s}px;background:${bg};${round ? 'border-radius:50%;' : ''}box-shadow:0 5px 12px #000a;color:#fff">${inner}</span>`;
  }
@@ -115,6 +118,7 @@
    safe(() => lumApply()); render(); toast(nightOn() ? 'Mode nuit' : 'Mode jour (réglage d’avant remis)'); return true;
   }
   if (n.act === 'cherche') { openSearch(); return true; }
+  if (n.act === 'soleil') { safe(() => window.Divers818 && Divers818.sun()); return true; }
   return true;
  }
 
@@ -155,7 +159,7 @@
    return `<button data-act="arapp:set:${esc(k)}" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:14px;color:${p.txt};${on ? `background:${p.acc}22;box-shadow:inset 0 0 0 2px ${p.acc}` : ''}">${tile}<span style="font-size:13px;font-weight:600;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)}</span></button>`; };
   const grid = (t, keys) => keys.length ? `<div style="font-size:13px;opacity:.75;margin:14px 0 8px">${t}</div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${keys.map(cell).join('')}</div>` : '';
   const fl = favs().filter(c => c && c.tel).map(c => 'c:' + c.tel);
-  const extra = grid('Actions', ['x:nuit', 'x:cherche']) + grid('Pages de l\'appli', pages().map(x => 'p:' + x[0]))
+  const extra = grid('Actions', ['x:nuit', 'x:cherche', 'x:soleil']) + grid('Pages de l\'appli', pages().map(x => 'p:' + x[0]))
    + (fl.length ? grid('Appeler un contact favori', fl) : `<div style="font-size:13px;opacity:.6;margin:14px 0 0">Contacts favoris : ajoute-les dans Réglages → Transfert → Thème et contacts, ils apparaîtront ici.</div>`);
   const anchor = '<div style="font-size:13px;opacity:.75;margin:14px 0 8px">Tes applis installées</div>';
   const out = html.indexOf(anchor) >= 0 ? html.replace(anchor, extra + anchor) : html;
@@ -199,6 +203,7 @@
   safe(() => allApps().forEach(a => E.push({ g: 'Applis', t: a.l, s: 'Appli installée', m: a.l, pk: a.p, run: () => launch('a:' + a.p) })));
   favs().filter(c => c && c.tel).forEach(c => E.push({ g: 'Contacts', t: c.name || c.nom || c.tel, s: 'Appeler · ' + c.tel, m: (c.name || c.nom || '') + ' appeler ' + c.tel, ic: 'phone', run: () => runKey('c:' + c.tel) }));
   E.push({ g: 'Pages de l’appli', t: nightOn() ? 'Mode jour' : 'Mode nuit', s: 'Action', m: 'mode nuit jour sombre', ic: 'moon', run: () => runKey('x:nuit') });
+  E.push({ g: 'Pages de l’appli', t: 'Plein soleil', s: 'Action · contraste maximal', m: 'plein soleil contraste lumiere lisible', ic: 'sun', run: () => runKey('x:soleil') });
   return E;
  }
  function results(q) {

@@ -1,0 +1,388 @@
+/* 8.18 : onglet « Applis » : les petites applications dans l'application.
+   Papiers de la voiture (35), radios Internet (37), livres audio (38), préparer un grand départ (39),
+   Wi-Fi des passagers en QR (49), toilettes (98), distributeurs (100) et points de vue (101) autour de moi.
+   Tout passe par la 4G de l'autoradio ; rien n'est envoyé ailleurs que vers les services cités. */
+(() => {
+ 'use strict';
+ const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
+ const LIST = [
+  ['applis818', 'Onglet « Applis »', 'Un onglet à côté de Jeux : papiers, radios, livres audio, grand départ, Wi-Fi des passagers, autour de moi.'],
+  ['papiers818', 'Papiers de la voiture', 'Carte grise, assurance, contrôle technique… avec photo, date d’échéance et rappel dans la cloche.'],
+  ['radio818', 'Radios Internet', 'Radio France et des milliers de radios en direct par la 4G.'],
+  ['livres818', 'Livres audio', 'Livres libres de droits (LibriVox) lus en ligne, reprise là où tu t’es arrêté.'],
+  ['depart818', 'Préparer un grand départ', 'Distance, durée, pauses toutes les 2 h, stations près des pauses, péages estimés.'],
+  ['wifi818', 'Wi-Fi des passagers', 'Un QR à scanner pour se connecter au point d’accès sans taper le mot de passe.'],
+  ['autour818', 'Autour de moi', 'Toilettes, distributeurs de billets et points de vue les plus proches.']
+ ];
+ if (window.Try750) LIST.forEach(([id, l, d]) => Try750.register(id, l, d, '8.18'));
+ const on = id => !window.Try750 || Try750.on(id);
+ const e = s => (typeof escH === 'function' ? escH : esc)(s);
+ const SELF = 'fr.gtline.accueil2008';
+ const n1 = v => (Math.round(v * 10) / 10).toLocaleString('fr-FR');
+ const dur = m => { m = Math.round(m); const h = Math.floor(m / 60); return h ? h + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
+ const card = (p, x) => `background:${p.card};border-radius:16px;padding:14px 16px;${x || ''}`;
+ const inp = p => `height:48px;padding:0 14px;border-radius:12px;border:1px solid ${p.line || '#ffffff22'};background:${p.card2};color:${p.txt};font-size:17px;min-width:0`;
+ const bigBtn = (p, a, t, main, x) => `<button data-act="${a}" style="min-height:52px;padding:0 18px;border-radius:14px;font-size:17px;font-weight:700;${main ? `background:${p.acc};color:${p.onAcc}` : `background:${p.card2};color:${p.txt}`};${x || ''}">${t}</button>`;
+ const val = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+ const here = () => (typeof loc !== 'undefined' && loc && loc.lat) ? loc : null;
+ const S = { sub: 'home' };
+ if (on('applis818') && typeof TABS !== 'undefined' && !TABS.some(t => t[0] === 'outils')) {
+  const i = TABS.findIndex(t => t[0] === 'games'); TABS.splice(i < 0 ? TABS.length : i + 1, 0, ['outils', 'Applis']);
+ }
+
+ // ======================= 35. Papiers de la voiture =======================
+ const DOCS = [['cg', 'Carte grise', '🪪'], ['assu', 'Assurance', '🛡️'], ['ct', 'Contrôle technique', '🔧'], ['permis', 'Permis de conduire', '🚘'], ['carb', 'Carte carburant', '⛽'], ['autre', 'Autre papier', '📄']];
+ const papers = () => store.get('papiers818', []) || [];
+ const P = { edit: null, unlocked: false, pick: null };
+ const days = d => d ? Math.ceil((new Date(d + 'T12:00:00') - Date.now()) / 864e5) : null;
+ const pinOk = () => !store.get('papiersPin818', '') || P.unlocked;
+ const thumbs = new Map();
+ function photoUrl(name) {
+  if (!name) return '';
+  if (!thumbs.has(name)) thumbs.set(name, safe(() => Transfer738.dataUrl(name), '') || '');
+  if (thumbs.size > 30) thumbs.delete(thumbs.keys().next().value);
+  return thumbs.get(name);
+ }
+ const images = () => safe(() => Transfer738.list(), []).filter(f => /\.(jpe?g|png|webp)$/i.test(f.name)).sort((a, b) => b.time - a.time).slice(0, 12);
+ function papersPage(p) {
+  if (!pinOk()) return `<div style="${card(p, 'max-width:460px;margin:30px auto;text-align:center')}"><div style="font-size:46px">🔒</div><div style="font-size:22px;font-weight:800;margin:6px 0 12px">Papiers protégés</div>
+   <input id="pin818" type="password" inputmode="numeric" maxlength="8" placeholder="Code" style="${inp(p)};width:200px;text-align:center;font-size:24px;letter-spacing:.3em"><div style="margin-top:12px">${bigBtn(p, 'ap818:pin', 'Ouvrir', true)}</div></div>`;
+  const L = papers();
+  if (P.edit) return paperForm(p);
+  const row = x => { const d = days(x.date), T = DOCS.find(t => t[0] === x.type) || DOCS[5], col = d == null ? p.mut : d < 0 ? '#E0312B' : d <= 30 ? '#F0A030' : '#5BC07A';
+   const ph = photoUrl(x.photo);
+   return `<button data-act="ap818:open:${e(x.id)}" style="display:flex;gap:14px;align-items:center;width:100%;min-height:86px;padding:10px 14px;border-radius:16px;background:${p.card};color:${p.txt};text-align:left;margin-bottom:10px">
+    ${ph ? `<img src="${ph}" alt="" style="width:96px;height:64px;object-fit:cover;border-radius:10px;flex:none">` : `<span style="width:96px;height:64px;border-radius:10px;background:${p.card2};display:grid;place-items:center;font-size:30px;flex:none">${T[2]}</span>`}
+    <span style="flex:1;min-width:0"><b style="font-size:19px;display:block">${e(x.label || T[1])}</b><span style="font-size:15px;color:${p.mut}">${x.num ? 'N° ' + e(x.num) + ' · ' : ''}${x.date ? 'Échéance ' + new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR') : 'Sans échéance'}</span></span>
+    ${d != null ? `<span style="flex:none;font-size:16px;font-weight:800;color:${col}">${d < 0 ? 'Expiré' : d === 0 ? 'Aujourd’hui' : 'J−' + d}</span>` : ''}</button>`; };
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><div style="font-size:15px;color:${p.mut};flex:1;min-width:240px">Les dates arrivent dans la cloche 30 jours avant. Les photos viennent du téléphone (QR).</div>${bigBtn(p, 'ap818:new', '＋ Ajouter un papier', true)}${bigBtn(p, 'ap818:pinset', store.get('papiersPin818', '') ? '🔒 Changer le code' : '🔒 Mettre un code')}</div>
+   ${L.length ? L.slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')).map(row).join('') : `<div style="${card(p, 'text-align:center;padding:30px;font-size:18px;color:' + p.mut)}">Aucun papier enregistré.<br><span style="font-size:15px">Commence par l’assurance et le contrôle technique : ce sont ceux qui ont une date.</span></div>`}
+   ${P.pin ? `<div style="${card(p, 'margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap')}"><span style="font-size:16px;flex:1">Nouveau code (vide = aucun code)</span><input id="pinnew818" type="password" inputmode="numeric" maxlength="8" style="${inp(p)};width:160px">${bigBtn(p, 'ap818:pinsave', 'Enregistrer', true)}</div>` : ''}`;
+ }
+ function paperForm(p) {
+  const x = P.edit, imgs = images();
+  return `<div style="${card(p)}"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div style="font-size:22px;font-weight:800;flex:1">${x.id ? 'Modifier' : 'Nouveau papier'}</div>${x.id ? bigBtn(p, 'ap818:del', '🗑 Supprimer') : ''}${bigBtn(p, 'ap818:cancel', 'Annuler')}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${DOCS.map(([k, l, i]) => chipBtn(p, 'ap818:type:' + k, i + ' ' + l, x.type === k)).join('')}</div>
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+    <label style="font-size:13px;color:${p.mut}">Nom affiché<input id="pl818" value="${e(x.label || '')}" placeholder="${e((DOCS.find(t => t[0] === x.type) || DOCS[5])[1])}" style="${inp(p)};width:100%;margin-top:4px"></label>
+    <label style="font-size:13px;color:${p.mut}">Numéro (contrat, immatriculation…)<input id="pn818" value="${e(x.num || '')}" style="${inp(p)};width:100%;margin-top:4px"></label>
+    <label style="font-size:13px;color:${p.mut}">Date d’échéance<input id="pd818" type="date" value="${e(x.date || '')}" style="${inp(p)};width:100%;margin-top:4px"></label></div>
+   <label style="display:block;font-size:13px;color:${p.mut};margin-top:10px">Note (téléphone de l’assistance, agence…)<input id="pt818" value="${e(x.note || '')}" style="${inp(p)};width:100%;margin-top:4px"></label>
+   <div style="font-size:16px;font-weight:700;margin:14px 0 8px">Photo</div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${imgs.map(f => `<button data-act="ap818:ph:${encodeURIComponent(f.name)}" style="padding:0;border-radius:10px;overflow:hidden;outline:${x.photo === f.name ? '4px solid ' + p.acc : 'none'}"><img src="${photoUrl(f.name)}" alt="" style="display:block;width:110px;height:74px;object-fit:cover"></button>`).join('')}
+    ${bigBtn(p, 'ap818:recv', '📱 Envoyer une photo du téléphone')}</div>
+   <div style="margin-top:16px">${bigBtn(p, 'ap818:save', 'Enregistrer', true)}</div></div>`;
+ }
+ function paperView(p, x) {
+  const ph = photoUrl(x.photo), T = DOCS.find(t => t[0] === x.type) || DOCS[5];
+  return `<div style="position:absolute;inset:0;background:#000d;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px" data-act="ap818:close">
+   <div style="${card(p, 'max-width:1000px;width:100%;max-height:100%;overflow:auto')}" onclick="event.stopPropagation()"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:24px;font-weight:800;flex:1">${T[2]} ${e(x.label || T[1])}</div>${bigBtn(p, 'ap818:edit:' + e(x.id), 'Modifier')}${bigBtn(p, 'ap818:close', '✕ Fermer')}</div>
+   <div style="font-size:17px;color:${p.mut};margin:6px 0 10px">${x.num ? 'N° ' + e(x.num) : ''}${x.date ? ' · échéance ' + new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR') : ''}${x.note ? '<br>' + e(x.note) : ''}</div>
+   ${ph ? `<img src="${ph}" alt="" style="display:block;max-width:100%;max-height:470px;margin:auto;border-radius:12px">` : `<div style="text-align:center;padding:30px;color:${p.mut}">Pas de photo.</div>`}</div></div>`;
+ }
+ // Rappels dans la cloche (et « Le point au démarrage »).
+ if (typeof window.brfRows === 'function') {
+  const b0 = window.brfRows;
+  window.brfRows = function () {
+   const out = b0.apply(this, arguments);
+   if (on('papiers818')) safe(() => papers().forEach(x => { const d = days(x.date); if (d == null || d > 30) return; const T = DOCS.find(t => t[0] === x.type) || DOCS[5];
+    out.push({ k: 'pap' + x.id + x.date, tone: d < 0 ? 'bad' : d <= 7 ? 'warn' : 'n', ic: T[2], t: (x.label || T[1]) + (d < 0 ? ' : expiré' : d === 0 ? ' : expire aujourd’hui' : ' : expire dans ' + d + ' j'), s: 'Applis › Papiers', b: [['tab:outils', 'Voir']] }); }));
+   return out;
+  };
+ }
+
+ // ======================= 37 / 38. Lecteur audio commun =======================
+ const RF = [['FIP', 'fip'], ['France Inter', 'franceinter'], ['franceinfo', 'franceinfo'], ['France Culture', 'franceculture'], ['France Musique', 'francemusique'], ['Mouv’', 'mouv'], ['FIP Rock', 'fiprock'], ['FIP Jazz', 'fipjazz'], ['FIP Groove', 'fipgroove'], ['FIP Électro', 'fipelectro']]
+  .map(([n, k]) => ({ name: n, url: 'https://icecast.radiofrance.fr/' + k + '-midfi.mp3', tags: 'Radio France', kbps: 128 }));
+ const AU = { el: null, kind: '', item: null, err: '', since: 0 };
+ function audio() {
+  if (AU.el) return AU.el;
+  const a = document.createElement('audio'); a.preload = 'none'; a.setAttribute('data-audio818', '');
+  a.addEventListener('error', () => { AU.err = 'Lecture impossible (flux coupé ou pas de 4G).'; redraw(); });
+  a.addEventListener('playing', () => { AU.err = ''; AU.since = Date.now(); redraw(); });
+  a.addEventListener('pause', () => { countAudio(); redraw(); });
+  a.addEventListener('ended', () => { if (AU.kind === 'book') bookNext(); });
+  a.addEventListener('timeupdate', () => { if (AU.kind === 'book' && AU.item && (a.currentTime | 0) % 10 === 0) savePos(); });
+  document.body.appendChild(a); AU.el = a; return a;
+ }
+ function countAudio() {   // pour le compteur 4G (estimation au débit du flux)
+  if (!AU.since) return; const s = (Date.now() - AU.since) / 1000; AU.since = 0;
+  safe(() => window.Divers818 && Divers818.addData(s * ((AU.item && AU.item.kbps) || 64) * 125, AU.kind === 'radio' ? 'Radio' : 'Livres audio'));
+ }
+ function stopAll() { if (AU.el) { countAudio(); AU.el.pause(); AU.el.removeAttribute('src'); AU.el.load(); } AU.kind = ''; AU.item = null; }
+ function play(kind, item, url, at) {
+  // la musique d'une autre appli est mise en pause pour ne pas jouer deux sons à la fois
+  safe(() => { if (typeof media !== 'undefined' && media && media.playing && media.pkg !== SELF && A) A.media('pause'); });
+  const a = audio(); countAudio(); AU.kind = kind; AU.item = item; AU.err = '';
+  a.src = url; if (at) a.addEventListener('loadedmetadata', function f() { a.removeEventListener('loadedmetadata', f); safe(() => { a.currentTime = at; }); });
+  a.play().catch(err => { AU.err = 'Lecture refusée : ' + (err && err.message || err); redraw(); });
+  if (kind === 'radio') { const h = store.get('radioLast818', []).filter(r => r.url !== item.url); h.unshift(item); store.set('radioLast818', h.slice(0, 8)); }
+  redraw();
+ }
+ const playing = () => AU.el && !AU.el.paused && AU.el.src;
+ function playerBar(p) {
+  if (!AU.item) return '';
+  const a = AU.el, t = a && isFinite(a.duration) ? `${clock(a.currentTime)} / ${clock(a.duration)}` : (playing() ? 'En direct' : 'En pause');
+  return `<div style="display:flex;align-items:center;gap:12px;background:${p.acc}22;border:1px solid ${p.acc}66;border-radius:16px;padding:8px 12px;margin-bottom:12px">
+   <span style="font-size:28px">${AU.kind === 'radio' ? '📻' : '📖'}</span><span style="flex:1;min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(AU.item.name)}</b><span style="font-size:14px;color:${AU.err ? '#F08070' : p.mut}">${e(AU.err || (AU.item.sub ? AU.item.sub + ' · ' : '') + t)}</span></span>
+   ${AU.kind === 'book' ? bigBtn(p, 'au818:back', '−30 s') : ''}${bigBtn(p, 'au818:toggle', playing() ? '⏸ Pause' : '▶ Lecture', true)}${bigBtn(p, 'au818:stop', '■ Arrêter')}</div>`;
+ }
+ const clock = s => { s = Math.max(0, s | 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+
+ // ---------- 37. Radios ----------
+ const R = { q: '', res: null, busy: false };
+ async function radioSearch(q) {
+  R.q = q; R.busy = true; R.res = null; redraw();
+  const u = 'https://de1.api.radio-browser.info/json/stations/search?limit=30&hidebroken=true&order=clickcount&reverse=true&codec=MP3&name=' + encodeURIComponent(q);
+  try { const j = await getJSON(u); R.res = (Array.isArray(j) ? j : []).filter(s => /^https:/.test(s.url_resolved || '')).map(s => ({ name: String(s.name || '').trim().slice(0, 60), url: s.url_resolved, tags: [s.country, (s.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · '), kbps: +s.bitrate || 128 })); }
+  catch (err) { R.res = []; toast('Recherche de radios impossible (4G ?)'); }
+  R.busy = false; redraw();
+ }
+ function radioPage(p) {
+  const favs = store.get('radioFav818', []), isFav = u => favs.some(f => f.url === u);
+  const tile = (r, i, list) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><button data-act="rd818:play:${list}:${i}" style="flex:1;min-width:0;text-align:left;color:${p.txt};min-height:52px"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${AU.item && AU.item.url === r.url ? '🔊 ' : ''}${e(r.name)}</b><span style="font-size:14px;color:${p.mut}">${e(r.tags || '')}</span></button><button data-act="rd818:fav:${list}:${i}" aria-label="Favori" style="width:48px;height:48px;border-radius:50%;background:${p.card2};font-size:22px;color:${isFav(r.url) ? '#F5C542' : p.mut}">${isFav(r.url) ? '★' : '☆'}</button></div>`;
+  const grid = (L, k) => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${L.map((r, i) => tile(r, i, k)).join('')}</div>`;
+  const h = (t) => `<div style="font-size:19px;font-weight:800;margin:14px 0 8px">${t}</div>`;
+  return `${playerBar(p)}<div style="display:flex;gap:10px"><input id="rq818" value="${e(R.q)}" placeholder="Nom d’une radio : Nostalgie, RTL, Skyrock…" style="${inp(p)};flex:1">${bigBtn(p, 'rd818:search', '🔎 Chercher', true)}</div>
+   ${R.busy ? `<div style="padding:16px;color:${p.mut}">Recherche…</div>` : R.res ? h('Résultats (' + R.res.length + ')') + (R.res.length ? grid(R.res, 'res') : `<div style="color:${p.mut}">Aucune radio trouvée.</div>`) : ''}
+   ${favs.length ? h('★ Mes favoris') + grid(favs, 'fav') : ''}${h('Radio France')}${grid(RF, 'rf')}
+   <div style="font-size:13px;color:${p.mut};margin-top:12px">Une radio consomme environ 55 Mo par heure de 4G (comptés dans Réglages › Système › Données 4G). Annuaire : radio-browser.info.</div>`;
+ }
+ const radioList = k => k === 'rf' ? RF : k === 'fav' ? store.get('radioFav818', []) : k === 'res' ? (R.res || []) : [];
+
+ // ---------- 38. Livres audio (LibriVox, domaine public, via archive.org) ----------
+ const B = { q: '', res: null, busy: false, book: null, files: null };
+ async function bookSearch(q) {
+  B.q = q; B.busy = true; B.res = null; B.book = null; redraw();
+  const qq = 'collection:librivoxaudio AND language:(French OR fre)' + (q ? ' AND (title:(' + q + ') OR creator:(' + q + '))' : '');
+  const u = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(qq) + '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=runtime&sort[]=downloads+desc&rows=30&output=json';
+  try { const j = await getJSON(u); B.res = safe(() => j.response.docs, []).map(d => ({ id: d.identifier, title: String(d.title || ''), author: Array.isArray(d.creator) ? d.creator[0] : String(d.creator || '') })); }
+  catch (err) { B.res = []; toast('Recherche de livres impossible (4G ?)'); }
+  B.busy = false; redraw();
+ }
+ async function bookOpen(b) {
+  B.book = b; B.files = null; redraw();
+  try { const j = await getJSON('https://archive.org/metadata/' + encodeURIComponent(b.id) + '/files');
+   const F = (j.result || []).filter(f => /\.mp3$/i.test(f.name) && !/_128kb|_vbr|_256kb/i.test(f.name) && (f.source === 'derivative' || f.source === 'original'));
+   const pick = F.filter(f => /_64kb\.mp3$/i.test(f.name)); B.files = (pick.length ? pick : F).sort((x, y) => x.name.localeCompare(y.name, 'fr', { numeric: true })).map(f => ({ name: f.name, title: String(f.title || f.name.replace(/_64kb\.mp3$/i, '').replace(/_/g, ' ')), len: +f.length || 0 }));
+  } catch (err) { B.files = []; toast('Chapitres introuvables.'); }
+  redraw();
+ }
+ const posKey = 'livrePos818';
+ function savePos() { if (!AU.item || AU.kind !== 'book' || !AU.el) return; const o = store.get(posKey, {}); o[AU.item.book] = { file: AU.item.file, i: AU.item.i, t: Math.floor(AU.el.currentTime), title: AU.item.bookTitle, at: Date.now() }; store.set(posKey, o); }
+ function bookPlay(i, at) {
+  const f = B.files && B.files[i]; if (!f) return;
+  play('book', { name: B.book.title, sub: f.title, book: B.book.id, bookTitle: B.book.title, author: B.book.author, file: f.name, i, kbps: 64, files: B.files }, 'https://archive.org/download/' + encodeURIComponent(B.book.id) + '/' + encodeURIComponent(f.name), at);
+ }
+ function bookNext() { savePos(); const it = AU.item; if (!it) return; B.book = { id: it.book, title: it.bookTitle, author: it.author }; B.files = it.files; if (it.i + 1 < (it.files || []).length) bookPlay(it.i + 1, 0); else { toast('Fin du livre.'); stopAll(); redraw(); } }
+ function booksPage(p) {
+  const pos = store.get(posKey, {}), cont = Object.entries(pos).sort((a, b) => b[1].at - a[1].at).slice(0, 4);
+  let body = '';
+  if (B.book) {
+   const ps = pos[B.book.id];
+   body = `<div style="${card(p)}"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${e(B.book.title)}</div><div style="font-size:16px;color:${p.mut}">${e(B.book.author || '')}</div></div>${ps ? bigBtn(p, 'bk818:resume', '▶ Reprendre (chap. ' + (ps.i + 1) + ')', true) : ''}${bigBtn(p, 'bk818:back', '‹ Retour')}</div>
+    ${B.files == null ? `<div style="padding:14px;color:${p.mut}">Chargement des chapitres…</div>` : `<div style="margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${B.files.map((f, i) => `<button data-act="bk818:ch:${i}" style="min-height:52px;padding:6px 12px;border-radius:12px;background:${AU.item && AU.item.file === f.name ? p.acc : p.card2};color:${AU.item && AU.item.file === f.name ? p.onAcc : p.txt};text-align:left;font-size:16px">${i + 1}. ${e(f.title)}</button>`).join('')}</div>`}</div>`;
+  } else {
+   body = `<div style="display:flex;gap:10px"><input id="bq818" value="${e(B.q)}" placeholder="Titre ou auteur : Verne, Maupassant, Les Misérables…" style="${inp(p)};flex:1">${bigBtn(p, 'bk818:search', '🔎 Chercher', true)}</div>
+    ${cont.length ? `<div style="font-size:19px;font-weight:800;margin:14px 0 8px">Continuer</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${cont.map(([id, o]) => `<button data-act="bk818:cont:${encodeURIComponent(id)}" style="${card(p, 'text-align:left;color:' + p.txt)}"><b style="font-size:18px">${e(o.title || id)}</b><div style="font-size:14px;color:${p.mut}">Chapitre ${o.i + 1} · ${clock(o.t)}</div></button>`).join('')}</div>` : ''}
+    ${B.busy ? `<div style="padding:14px;color:${p.mut}">Recherche…</div>` : B.res ? `<div style="font-size:19px;font-weight:800;margin:14px 0 8px">Livres (${B.res.length})</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${B.res.map((b, i) => `<button data-act="bk818:open:${i}" style="${card(p, 'text-align:left;color:' + p.txt + ';min-height:80px')}"><b style="font-size:17px">${e(b.title)}</b><div style="font-size:14px;color:${p.mut}">${e(b.author)}</div></button>`).join('')}</div>` : `<div style="${card(p, 'margin-top:12px;color:' + p.mut + ';font-size:16px')}">Livres lus par des bénévoles (LibriVox), libres de droits, en français. Touche « Chercher » sans rien taper pour voir les plus écoutés.</div>`}`;
+  }
+  return playerBar(p) + body + `<div style="font-size:13px;color:${p.mut};margin-top:12px">Lecture en ligne (environ 30 Mo par heure). Les fichiers audio ne peuvent pas être envoyés depuis le téléphone : le transfert n’accepte que photos, PDF et GPX.</div>`;
+ }
+
+ // ======================= 39. Préparer un grand départ =======================
+ const D = { q: '', cands: null, to: null, r: null, busy: '', stops: null };
+ async function geocode(q) {
+  D.q = q; D.busy = 'Recherche de l’adresse…'; D.cands = null; redraw();
+  try { const j = await getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&q=' + encodeURIComponent(q)); D.cands = (j || []).map(x => ({ name: String(x.display_name || '').split(',').slice(0, 3).join(','), lat: +x.lat, lon: +x.lon })); }
+  catch (err) { D.cands = []; toast('Adresse introuvable (4G ?)'); }
+  D.busy = ''; redraw();
+ }
+ async function route(to) {
+  const me = here(); if (!me) { toast('Position GPS inconnue pour l’instant.'); return; }
+  D.to = to; D.cands = null; D.r = null; D.stops = null; D.busy = 'Calcul de l’itinéraire…'; redraw();
+  const base = 'https://router.project-osrm.org/route/v1/driving/' + me.lon.toFixed(5) + ',' + me.lat.toFixed(5) + ';' + to.lon.toFixed(5) + ',' + to.lat.toFixed(5) + '?overview=full&geometries=geojson&steps=true';
+  try {
+   const j = await getJSON(base, 30000), r = j.routes && j.routes[0]; if (!r) throw new Error('aucun itinéraire');
+   let motorway = 0; (r.legs || []).forEach(l => (l.steps || []).forEach(s => { if (/^A\s?\d/.test(s.ref || '') || /^A\d/.test(s.name || '')) motorway += s.distance; }));
+   const pts = r.geometry.coordinates;
+   D.r = { km: r.distance / 1000, min: r.duration / 60, motorway: motorway / 1000, pts, noToll: null };
+   D.busy = ''; redraw();
+   safe(() => getJSON(base.replace('&steps=true', '') + '&exclude=toll', 30000).then(k => { const x = k.routes && k.routes[0]; if (x && D.r) { D.r.noToll = { km: x.distance / 1000, min: x.duration / 60 }; redraw(); } }).catch(() => {}));
+   pauses();
+  } catch (err) { D.busy = ''; toast('Itinéraire impossible : ' + (err.message || err)); redraw(); }
+ }
+ function pointAt(frac) {   // point de l'itinéraire à une fraction de la distance
+  const P = D.r.pts; let tot = 0; const seg = [];
+  for (let i = 1; i < P.length; i++) { const d = hav(P[i - 1][1], P[i - 1][0], P[i][1], P[i][0]); seg.push(d); tot += d; }
+  let goal = tot * frac; for (let i = 0; i < seg.length; i++) { if (goal <= seg[i]) return { lat: P[i + 1][1], lon: P[i + 1][0] }; goal -= seg[i]; }
+  return { lat: P[P.length - 1][1], lon: P[P.length - 1][0] };
+ }
+ async function pauses() {
+  const every = +store.get('pause818', 120), n = Math.floor(D.r.min / every); if (n < 1) { D.stops = []; redraw(); return; }
+  D.stops = []; for (let k = 1; k <= Math.min(n, 8); k++) { const pt = pointAt(k * every / D.r.min); D.stops.push(Object.assign(pt, { at: k * every, fuel: null, wc: null })); }
+  redraw();
+  const q = '[out:json][timeout:25];(' + D.stops.map(s => `node[amenity=fuel](around:5000,${s.lat.toFixed(4)},${s.lon.toFixed(4)});node[amenity=toilets](around:5000,${s.lat.toFixed(4)},${s.lon.toFixed(4)});`).join('') + ');out body 200;';
+  try {
+   const j = await getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), 30000), el = j.elements || [];
+   D.stops.forEach(s => {
+    const near = t => el.filter(x => x.tags && x.tags.amenity === t).map(x => ({ name: x.tags.brand || x.tags.name || (t === 'fuel' ? 'Station' : 'Toilettes'), lat: x.lat, lon: x.lon, d: hav(s.lat, s.lon, x.lat, x.lon) })).filter(x => x.d < 5).sort((a, b) => a.d - b.d);
+    s.fuel = near('fuel').slice(0, 2); s.wc = near('toilets').length;
+   });
+  } catch (err) { D.stops.forEach(s => { s.fuel = []; }); }
+  redraw();
+ }
+ function departPage(p) {
+  const rows = [];
+  if (D.r) {
+   const cons = +safe(() => Trajets817.kpis(Journeys733.rows().slice(0, 50)).cons, 0) || 6.5, price = +safe(() => fuelPrice(), 0) || 1.85;
+   const litres = D.r.km * cons / 100, toll = D.r.motorway * 0.095;
+   const kpi = (a, b, s) => `<div style="${card(p)}"><div style="font-size:14px;color:${p.mut};font-weight:600">${a}</div><div style="font-size:28px;font-weight:800">${b}</div>${s ? `<div style="font-size:13px;color:${p.mut}">${s}</div>` : ''}</div>`;
+   rows.push(`<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px">${kpi('Distance', n1(D.r.km) + ' km')}${kpi('Durée sans pause', dur(D.r.min), 'Avec les pauses : ' + dur(D.r.min + (D.stops || []).length * 15))}${kpi('Carburant', n1(litres) + ' L', '≈ ' + Math.round(litres * price) + ' € à ' + price.toFixed(2).replace('.', ',') + ' €/L')}${kpi('Péages (estimation)', D.r.motorway > 5 ? '≈ ' + Math.round(toll) + ' €' : '—', D.r.motorway > 5 ? n1(D.r.motorway) + ' km d’autoroute × 0,095 €/km' : 'Pas d’autoroute')}</div>`);
+   if (D.r.noToll) rows.push(`<div style="font-size:15px;color:${p.mut};margin-top:8px">Sans péage : ${n1(D.r.noToll.km)} km, ${dur(D.r.noToll.min)} (${D.r.noToll.min - D.r.min >= 0 ? '+' : ''}${dur(Math.abs(D.r.noToll.min - D.r.min))}).</div>`);
+   rows.push(`<div style="font-size:19px;font-weight:800;margin:14px 0 8px">Pauses conseillées (toutes les ${dur(+store.get('pause818', 120))})</div>`);
+   rows.push(D.stops && D.stops.length ? D.stops.map((s, i) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;margin-bottom:8px')}"><span style="font-size:24px">☕</span><span style="flex:1;min-width:0"><b style="font-size:17px">Pause ${i + 1} · après ${dur(s.at)} de route</b><div style="font-size:14px;color:${p.mut}">${s.fuel == null ? 'Recherche des stations…' : s.fuel.length ? '⛽ ' + s.fuel.map(f => e(f.name) + ' (' + n1(f.d) + ' km)').join(', ') : 'Pas de station repérée à moins de 5 km'}${s.wc ? ' · 🚻 ' + s.wc + ' toilettes' : ''}</div></span>${bigBtn(p, 'dp818:go:' + i, 'Waze')}</div>`).join('') : `<div style="color:${p.mut}">Moins de ${dur(+store.get('pause818', 120))} de route : pas de pause obligatoire.</div>`);
+   rows.push(`<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">${bigBtn(p, 'dp818:waze', '🧭 Lancer l’itinéraire dans Waze', true)}${[90, 120, 150].map(m => chipBtn(p, 'dp818:every:' + m, 'Pause toutes les ' + dur(m), +store.get('pause818', 120) === m)).join('')}</div>`);
+  }
+  return `<div style="display:flex;gap:10px"><input id="dq818" value="${e(D.q)}" placeholder="Où pars-tu ? Ville, adresse…" style="${inp(p)};flex:1">${bigBtn(p, 'dp818:find', '🔎 Préparer', true)}</div>
+   ${D.busy ? `<div style="padding:14px;color:${p.mut}">${D.busy}</div>` : ''}
+   ${D.cands ? (D.cands.length ? D.cands.map((c, i) => `<button data-act="dp818:to:${i}" style="${card(p, 'display:block;width:100%;text-align:left;margin-top:8px;color:' + p.txt + ';font-size:17px')}">📍 ${e(c.name)}</button>`).join('') : `<div style="padding:10px;color:${p.mut}">Aucune adresse trouvée.</div>`) : ''}
+   ${D.to && D.r ? `<div style="font-size:22px;font-weight:800;margin-top:12px">→ ${e(D.to.name)}</div>` : ''}${rows.join('')}
+   <div style="font-size:13px;color:${p.mut};margin-top:12px">Itinéraire OSRM (OpenStreetMap), sans le trafic : Waze reste la référence le jour J. Péages : estimation moyenne, les tarifs réels varient selon la société d’autoroute.</div>`;
+ }
+
+ // ======================= 49. Wi-Fi des passagers =======================
+ function wifiPage(p) {
+  const w = store.get('wifi818', { ssid: '', pass: '', sec: 'WPA' });
+  const esc2 = s => String(s).replace(/([\\;,:"])/g, '\\$1');
+  let qr = ''; if (w.ssid) try { const q = qrcode(0, 'M'); q.addData(`WIFI:T:${w.sec === 'nopass' ? 'nopass' : w.sec};S:${esc2(w.ssid)};${w.sec === 'nopass' ? '' : 'P:' + esc2(w.pass) + ';'};`); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 3, scalable: true }).replace('<svg ', '<svg style="display:block;width:340px;height:340px" '); } catch (err) { qr = ''; }
+  return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start">
+   <div style="${card(p)}"><div style="font-size:22px;font-weight:800;margin-bottom:10px">Point d’accès de l’autoradio</div>
+    <label style="display:block;font-size:13px;color:${p.mut}">Nom du réseau (SSID)<input id="ws818" value="${e(w.ssid)}" style="${inp(p)};width:100%;margin-top:4px"></label>
+    <label style="display:block;font-size:13px;color:${p.mut};margin-top:10px">Mot de passe<input id="wp818" value="${e(w.pass)}" style="${inp(p)};width:100%;margin-top:4px"></label>
+    <div style="display:flex;gap:8px;margin-top:10px">${[['WPA', 'WPA/WPA2'], ['WEP', 'WEP'], ['nopass', 'Sans mot de passe']].map(([k, l]) => chipBtn(p, 'wf818:sec:' + k, l, w.sec === k)).join('')}</div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">${bigBtn(p, 'wf818:save', 'Enregistrer', true)}${bigBtn(p, 'wf818:hotspot', 'Réglages du point d’accès')}</div>
+    <div style="font-size:14px;color:${p.mut};margin-top:12px;line-height:1.5">Le nom et le mot de passe se lisent dans Android › Réseau › Point d’accès. Les passagers scannent le QR avec l’appareil photo : le téléphone se connecte tout seul.</div></div>
+   <div style="text-align:center">${qr ? `<div style="background:#fff;padding:14px;border-radius:18px">${qr}</div><div style="font-size:18px;font-weight:700;margin-top:8px">📶 ${e(w.ssid)}</div>` : `<div style="${card(p, 'width:340px;height:340px;display:grid;place-items:center;color:' + p.mut)}">Le QR apparaît ici.</div>`}</div></div>`;
+ }
+
+ // ======================= 98 / 100 / 101. Autour de moi =======================
+ const KINDS = { wc: ['🚻', 'Toilettes', 'node[amenity=toilets]', 5000, 'autour818'], atm: ['🏧', 'Distributeurs', 'node[amenity=atm];node[amenity=bank][atm=yes]', 4000, 'autour818'], view: ['🏞️', 'Points de vue', 'node[tourism=viewpoint]', 20000, 'autour818'] };
+ const N = { kind: 'wc', res: null, busy: false, at: 0 };
+ async function nearby(kind) {
+  const me = here(); N.kind = kind; if (!me) { N.res = []; toast('Position GPS inconnue pour l’instant.'); redraw(); return; }
+  N.busy = true; N.res = null; redraw();
+  const K = KINDS[kind], q = '[out:json][timeout:25];(' + K[2].split(';').map(s => `${s}(around:${K[3]},${me.lat.toFixed(4)},${me.lon.toFixed(4)});`).join('') + ');out body 60;';
+  try { const j = await getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), 30000);
+   N.res = (j.elements || []).map(x => { const t = x.tags || {}; return { name: t.name || t.operator || t.brand || K[1].replace(/s$/, ''), lat: x.lat, lon: x.lon, d: hav(me.lat, me.lon, x.lat, x.lon), info: [t.fee === 'no' ? 'gratuit' : t.fee === 'yes' ? 'payant' : '', t.wheelchair === 'yes' ? '♿' : '', t.opening_hours ? '🕑 ' + t.opening_hours : '', t.changing_table === 'yes' ? 'table à langer' : '', t.ele ? t.ele + ' m' : '', t.description || ''].filter(Boolean).join(' · ').slice(0, 90) }; }).sort((a, b) => a.d - b.d).slice(0, 25);
+  } catch (err) { N.res = []; toast('Recherche impossible (4G ?)'); }
+  N.busy = false; N.at = Date.now(); redraw();
+ }
+ function aroundPage(p) {
+  if (N.res == null && !N.busy) setTimeout(() => nearby(N.kind), 0);
+  const me = here(), brg = x => { if (!me) return ''; const y = Math.sin((x.lon - me.lon) * Math.PI / 180) * Math.cos(x.lat * Math.PI / 180), xx = Math.cos(me.lat * Math.PI / 180) * Math.sin(x.lat * Math.PI / 180) - Math.sin(me.lat * Math.PI / 180) * Math.cos(x.lat * Math.PI / 180) * Math.cos((x.lon - me.lon) * Math.PI / 180); return ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((Math.atan2(y, xx) * 180 / Math.PI) + 360) % 360 / 45) % 8]; };
+  return `<div style="display:flex;gap:10px;margin-bottom:12px">${Object.entries(KINDS).map(([k, K]) => bigBtn(p, 'nb818:' + k, K[0] + ' ' + K[1], N.kind === k)).join('')}<span style="flex:1"></span>${bigBtn(p, 'nb818:' + N.kind, '↻ Actualiser')}</div>
+   ${N.busy ? `<div style="padding:16px;color:${p.mut};font-size:17px">Recherche autour de toi…</div>` : (N.res || []).length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${N.res.map((x, i) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><span style="flex:1;min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.name)}</b><span style="font-size:14px;color:${p.mut}">${n1(x.d)} km ${brg(x)}${x.info ? ' · ' + e(x.info) : ''}</span></span>${bigBtn(p, 'nb818:go:' + i, 'Y aller', true)}</div>`).join('')}</div>` : N.res ? `<div style="padding:16px;color:${p.mut};font-size:17px">Rien trouvé dans un rayon de ${KINDS[N.kind][3] / 1000} km.</div>` : ''}
+   <div style="font-size:13px;color:${p.mut};margin-top:12px">Données OpenStreetMap : elles peuvent être incomplètes, surtout pour les toilettes.</div>`;
+ }
+
+ // ======================= Page et navigation =======================
+ const APPS = [['papiers', '🪪', 'Papiers de la voiture', 'papiers818', () => { const L = papers(), s = L.map(x => days(x.date)).filter(d => d != null && d <= 30).length; return L.length ? L.length + ' papier' + (L.length > 1 ? 's' : '') + (s ? ' · ' + s + ' à renouveler' : '') : 'Assurance, CT, carte grise…'; }],
+  ['radio', '📻', 'Radios', 'radio818', () => AU.kind === 'radio' && AU.item ? '🔊 ' + AU.item.name : 'Radio France et le monde entier'],
+  ['livres', '📖', 'Livres audio', 'livres818', () => AU.kind === 'book' && AU.item ? '🔊 ' + AU.item.name : 'Gratuits, reprise automatique'],
+  ['depart', '🧳', 'Grand départ', 'depart818', () => D.r && D.to ? '→ ' + D.to.name.split(',')[0] : 'Pauses, carburant, péages'],
+  ['wifi', '📶', 'Wi-Fi passagers', 'wifi818', () => store.get('wifi818', {}).ssid ? 'QR prêt' : 'Un QR à scanner'],
+  ['autour', '📍', 'Autour de moi', 'autour818', () => 'Toilettes, distributeurs, points de vue']];
+ const subs = () => APPS.filter(a => on(a[3])).map(a => [a[0], a[2]]);
+ function redraw() { if (typeof tab !== 'undefined' && tab === 'outils') safe(() => render()); }
+ let tick = 0;
+ window.pageOutils818 = function (p) {
+  if (!on('applis818')) return pageFrame(p, '<div style="padding:20px">L’onglet Applis est désactivé dans Nouveautés à tester.</div>');
+  const A0 = APPS.filter(a => on(a[3]));
+  let body;
+  if (S.sub === 'papiers') body = papersPage(p) + (P.pick ? safe(() => paperView(p, papers().find(x => x.id === P.pick)), '') : '');
+  else if (S.sub === 'radio') body = radioPage(p);
+  else if (S.sub === 'livres') body = booksPage(p);
+  else if (S.sub === 'depart') body = departPage(p);
+  else if (S.sub === 'wifi') body = wifiPage(p);
+  else if (S.sub === 'autour') body = aroundPage(p);
+  else body = playerBar(p) + `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${A0.map(([k, ic, t, , sub]) => `<button data-act="asub818:${k}" style="${box(p, 'padding:20px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:150px')};color:${p.txt}"><span style="font-size:44px">${ic}</span><b style="font-size:20px">${t}</b><span style="font-size:14px;color:${p.mut}">${e(safe(sub, ''))}</span></button>`).join('')}</div>`;
+  const chips = [['home', 'Toutes']].concat(A0.map(a => [a[0], a[2]])).map(([k, l]) => chipBtn(p, 'asub818:' + k, l, S.sub === k)).join('');
+  clearInterval(tick); if (AU.item && AU.kind === 'book') tick = setInterval(() => { const el = document.querySelector('[data-act="au818:toggle"]'); if (!el || tab !== 'outils') { clearInterval(tick); return; } const sp = el.parentElement.querySelector('span span:last-child'); if (sp && AU.el && isFinite(AU.el.duration)) sp.textContent = (AU.item.sub ? AU.item.sub + ' · ' : '') + clock(AU.el.currentTime) + ' / ' + clock(AU.el.duration); }, 1000);
+  return pageFrame(p, `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${chips}</div><div class="scroll" style="overflow:auto;padding:4px 2px;min-height:0;position:relative">${body}</div>`);
+ };
+
+ // ======================= Actions =======================
+ const act0 = window.act;
+ window.act = function (a) {
+  if (typeof a !== 'string' || !/^(asub818|ap818|au818|rd818|bk818|dp818|wf818|nb818):/.test(a)) return act0.apply(this, arguments);
+  const [k, op, x, y] = a.split(':');
+  if (k === 'asub818') { S.sub = op; tab = 'outils'; render(); return; }
+  if (k === 'ap818') {
+   const L = papers();
+   if (op === 'pin') { const v = val('pin818'); if (v && v === store.get('papiersPin818', '')) P.unlocked = true; else toast('Code faux.'); }
+   else if (op === 'pinset') P.pin = !P.pin;
+   else if (op === 'pinsave') { store.set('papiersPin818', val('pinnew818')); P.pin = false; P.unlocked = true; toast(val('pinnew818') ? 'Code enregistré.' : 'Code retiré.'); }
+   else if (op === 'new') P.edit = { type: 'assu' };
+   else if (op === 'cancel') P.edit = null;
+   else if (op === 'type' && P.edit) { keepForm(); P.edit.type = x; }
+   else if (op === 'ph' && P.edit) { keepForm(); P.edit.photo = decodeURIComponent(x); }
+   else if (op === 'recv') { keepForm(); safe(() => Transfer738.open('fichier')); return; }
+   else if (op === 'save' && P.edit) { keepForm(); const it = Object.assign({ id: P.edit.id || 'p' + Date.now().toString(36) }, P.edit); store.set('papiers818', L.filter(z => z.id !== it.id).concat([it])); if (it.photo) safe(() => Transfer738.keep(it.photo, true)); P.edit = null; toast('Papier enregistré.'); }
+   else if (op === 'del' && P.edit) { store.set('papiers818', L.filter(z => z.id !== P.edit.id)); P.edit = null; }
+   else if (op === 'open') P.pick = x;
+   else if (op === 'close') P.pick = null;
+   else if (op === 'edit') { P.pick = null; P.edit = Object.assign({}, L.find(z => z.id === x)); }
+   render(); return;
+  }
+  if (k === 'au818') {
+   if (op === 'toggle' && AU.el) { if (AU.el.paused) AU.el.play().catch(() => {}); else { AU.el.pause(); savePos(); } }
+   else if (op === 'stop') { savePos(); stopAll(); }
+   else if (op === 'back' && AU.el) AU.el.currentTime = Math.max(0, AU.el.currentTime - 30);
+   render(); return;
+  }
+  if (k === 'rd818') {
+   if (op === 'search') { radioSearch(val('rq818')); return; }
+   const r = radioList(x)[+y]; if (!r) return;
+   if (op === 'play') { if (AU.item && AU.item.url === r.url && playing()) { AU.el.pause(); render(); } else play('radio', r, r.url); return; }
+   if (op === 'fav') { const f = store.get('radioFav818', []); store.set('radioFav818', f.some(z => z.url === r.url) ? f.filter(z => z.url !== r.url) : f.concat([r]).slice(-24)); render(); return; }
+  }
+  if (k === 'bk818') {
+   if (op === 'search') { bookSearch(val('bq818')); return; }
+   if (op === 'open') { const b = B.res && B.res[+x]; if (b) bookOpen(b); return; }
+   if (op === 'back') { B.book = null; render(); return; }
+   if (op === 'ch') { bookPlay(+x, 0); return; }
+   if (op === 'cont') { const id = decodeURIComponent(x), o = store.get(posKey, {})[id]; if (o) { bookOpen({ id, title: o.title, author: '' }).then(() => bookPlay(o.i, o.t)); } return; }
+   if (op === 'resume') { const o = store.get(posKey, {})[B.book.id]; if (o && B.files) bookPlay(o.i, o.t); return; }
+  }
+  if (k === 'dp818') {
+   if (op === 'find') { const q = val('dq818'); if (q) geocode(q); return; }
+   if (op === 'to') { const c = D.cands && D.cands[+x]; if (c) route(c); return; }
+   if (op === 'every') { store.set('pause818', +x); if (D.r) pauses(); else render(); return; }
+   if (op === 'waze' && D.to) { openWaze(D.to.lat, D.to.lon); return; }
+   if (op === 'go') { const s = D.stops && D.stops[+x], f = s && s.fuel && s.fuel[0]; if (s) openWaze(f ? f.lat : s.lat, f ? f.lon : s.lon); return; }
+  }
+  if (k === 'wf818') {
+   const w = Object.assign({ ssid: '', pass: '', sec: 'WPA' }, store.get('wifi818', {}));
+   if (document.getElementById('ws818')) { w.ssid = val('ws818'); w.pass = val('wp818'); }
+   if (op === 'sec') w.sec = x;
+   if (op === 'hotspot') { safe(() => act0.call(this, 'transfer738:hotspot')); return; }
+   store.set('wifi818', w); if (op === 'save') toast('QR du Wi-Fi prêt.'); render(); return;
+  }
+  if (k === 'nb818') {
+   if (op === 'go') { const r = N.res && N.res[+x]; if (r) openWaze(r.lat, r.lon); return; }
+   nearby(op); return;
+  }
+  return act0.apply(this, arguments);
+ };
+ function keepForm() { if (!P.edit || !document.getElementById('pl818')) return; P.edit.label = val('pl818'); P.edit.num = val('pn818'); P.edit.date = val('pd818'); P.edit.note = val('pt818'); }
+ function openWaze(lat, lon) { const u = `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`; if (!(typeof A !== 'undefined' && A && A.openUrl && A.openUrl(u))) toast('Waze introuvable'); }
+ // Entrée de la recherche : Entrée = Chercher
+ document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' || !ev.target || !ev.target.id) return; const m = { rq818: 'rd818:search', bq818: 'bk818:search', dq818: 'dp818:find', pin818: 'ap818:pin' }[ev.target.id]; if (m) { ev.preventDefault(); act(m); } });
+ // Photo reçue pendant qu'on remplit un papier : elle est choisie toute seule.
+ if (window.Transfer738 && Transfer738.onReceived) {
+  const r0 = Transfer738.onReceived;
+  Transfer738.onReceived = function (info) { const out = r0.apply(this, arguments); safe(() => { if (P.edit && info && /^(jpg|png)$/.test(info.type)) { P.edit.photo = String(info.name); Transfer738.close(); if (tab === 'outils') render(); } }); return out; };
+ }
+ window.Applis818 = { S, AU, R, B, D, N, P, subs, papers, stopAll, radios: RF, KINDS };
+})();
