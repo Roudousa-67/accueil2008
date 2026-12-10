@@ -1,6 +1,6 @@
 {
-  "version": "8.24",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.24/Accueil2008GT_v8.24.apk",
-  "sha256": "424e4555f7f360e1da2045b8e907ed1c30b65c44afd82cd4f3274c3922a77173",
-  "notes": "Programme TV sur chaque chaîne (en cours, suivante, suite de la soirée) et petite fenêtre de la télé déplaçable au doigt n’importe où."
+  "version": "8.25",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.25/Accueil2008GT_v8.25.apk",
+  "sha256": "e1e1d26bf8dbe9d6044d38fcaf84d5ab86e463b45fad0e27807e6dc8755c27f3",
+  "notes": "Radio de l’appli dans le lecteur de l’accueil (⏮ ⏭ ⏯, touches multimédia), clavier avec / . : pour l’IPTV, et liste IPTV remplie depuis le téléphone par QR."
 }
