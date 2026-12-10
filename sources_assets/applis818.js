@@ -124,31 +124,100 @@
   if (!AU.item) return '';
   const a = AU.el, t = a && isFinite(a.duration) ? `${clock(a.currentTime)} / ${clock(a.duration)}` : (playing() ? 'En direct' : 'En pause');
   return `<div style="display:flex;align-items:center;gap:12px;background:${p.acc}22;border:1px solid ${p.acc}66;border-radius:16px;padding:8px 12px;margin-bottom:12px">
-   <span style="font-size:28px">${AU.kind === 'radio' ? '📻' : '📖'}</span><span style="flex:1;min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(AU.item.name)}</b><span style="font-size:14px;color:${AU.err ? '#F08070' : p.mut}">${e(AU.err || (AU.item.sub ? AU.item.sub + ' · ' : '') + t)}</span></span>
+   ${AU.kind === 'radio' ? logo(AU.item, 44) : '<span style="font-size:28px">📖</span>'}<span style="flex:1;min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(AU.item.name)}</b><span style="font-size:14px;color:${AU.err ? '#F08070' : p.mut}">${e(AU.err || (AU.item.sub ? AU.item.sub + ' · ' : '') + t)}</span></span>
    ${AU.kind === 'book' ? bigBtn(p, 'au818:back', '−30 s') : ''}${bigBtn(p, 'au818:toggle', playing() ? '⏸ Pause' : '▶ Lecture', true)}${bigBtn(p, 'au818:stop', '■ Arrêter')}</div>`;
  }
  const clock = s => { s = Math.max(0, s | 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
- // ---------- 37. Radios ----------
- const R = { q: '', res: null, busy: false };
- async function radioSearch(q) {
-  R.q = q; R.busy = true; R.res = null; redraw();
-  const u = 'https://de1.api.radio-browser.info/json/stations/search?limit=30&hidebroken=true&order=clickcount&reverse=true&codec=MP3&name=' + encodeURIComponent(q);
-  try { const j = await getJSON(u); R.res = (Array.isArray(j) ? j : []).filter(s => /^https:/.test(s.url_resolved || '')).map(s => ({ name: String(s.name || '').trim().slice(0, 60), url: s.url_resolved, tags: [s.country, (s.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · '), kbps: +s.bitrate || 128 })); }
-  catch (err) { R.res = []; toast('Recherche de radios impossible (4G ?)'); }
+ // ---------- 37 (+ 8.19). Radios : annuaire facile, logos, ajout à la main ----------
+ const RB = ['de1.api.radio-browser.info', 'nl1.api.radio-browser.info', 'at1.api.radio-browser.info'];
+ const COUNTRIES = [['', '🌍', 'Monde'], ['FR', '🇫🇷', 'France'], ['MA', '🇲🇦', 'Maroc'], ['DZ', '🇩🇿', 'Algérie'], ['TN', '🇹🇳', 'Tunisie'], ['BE', '🇧🇪', 'Belgique'], ['CH', '🇨🇭', 'Suisse'], ['DE', '🇩🇪', 'Allemagne'], ['ES', '🇪🇸', 'Espagne'], ['IT', '🇮🇹', 'Italie'], ['PT', '🇵🇹', 'Portugal'], ['GB', '🇬🇧', 'Royaume-Uni'], ['US', '🇺🇸', 'États-Unis'], ['TR', '🇹🇷', 'Turquie'], ['SN', '🇸🇳', 'Sénégal'], ['CI', '🇨🇮', 'Côte d’Ivoire'], ['CA', '🇨🇦', 'Canada'], ['NL', '🇳🇱', 'Pays-Bas']];
+ const GENRES = [['', 'Tous', 0], ['pop', 'Pop', 0], ['hip-hop', 'Rap', 0], ['rnb', 'RnB', 1], ['rock', 'Rock', 0], ['dance', 'Dance', 0], ['electronic', 'Électro', 0], ['jazz', 'Jazz', 0], ['classical', 'Classique', 0], ['news', 'Infos', 0], ['talk', 'Débats', 0], ['oldies', 'Oldies', 0], ['80s', 'Années 80', 1], ['reggae', 'Reggae', 0], ['arabic', 'Arabe', 0], ['rai', 'Raï', 1], ['chaabi', 'Chaâbi', 1], ['african', 'Afrique', 0], ['latin', 'Latino', 0], ['sport', 'Sport', 0], ['kids', 'Enfants', 0]];
+ const OKCODEC = /^(MP3|AAC|AAC\+|OGG|OPUS)$/i;
+ const R = { q: '', cc: 'FR', g: '', res: null, busy: false, off: 0, more: false, view: '', hidden: 0, add: { n: '', u: '', l: '' }, msg: '' };
+ const favs = () => store.get('radioFav818', []);
+ function rbGet(path) {   // 3 serveurs de l'annuaire, le premier qui répond
+  let i = 0; const next = () => getJSON('https://' + RB[i] + path).catch(err => { if (++i < RB.length) return next(); throw err; });
+  return next();
+ }
+ function station(s) {
+  const fav = String(s.favicon || '');
+  return { name: String(s.name || '').trim().replace(/\s+/g, ' ').slice(0, 60), url: s.url_resolved || s.url, logo: /^https:\/\//.test(fav) ? fav : '',
+   tags: [s.countrycode ? (COUNTRIES.find(c => c[0] === s.countrycode) || [0, '', s.countrycode])[1] || s.countrycode : '', (s.tags || '').split(',').filter(Boolean).slice(0, 2).join(', ')].filter(Boolean).join(' '), kbps: +s.bitrate || 128, codec: s.codec || '' };
+ }
+ async function radioSearch(reset) {
+  if (reset) { R.off = 0; R.res = null; }
+  R.busy = true; R.view = 'annu'; redraw();
+  const g = GENRES.find(x => x[0] === R.g) || GENRES[0];
+  const qs = ['limit=60', 'offset=' + R.off, 'hidebroken=true', 'order=clickcount', 'reverse=true'];
+  if (R.cc) qs.push('countrycode=' + R.cc);
+  if (g[0]) qs.push('tag=' + encodeURIComponent(g[0]), 'tagExact=' + (g[2] ? 'true' : 'false'));
+  if (R.q) qs.push('name=' + encodeURIComponent(R.q));
+  try {
+   const j = await rbGet('/json/stations/search?' + qs.join('&')), raw = Array.isArray(j) ? j : [];
+   const ok = raw.filter(s => /^https:\/\//.test(s.url_resolved || '') && OKCODEC.test(s.codec || '') && !s.hls);
+   const seen = new Set((R.res || []).map(r => r.url)), add = ok.map(station).filter(r => r.name && !seen.has(r.url) && seen.add(r.url));
+   R.res = (R.res || []).concat(add); R.hidden = (reset ? 0 : R.hidden) + raw.length - ok.length; R.more = raw.length === 60; R.off += 60;
+  } catch (err) { if (!R.res) R.res = []; toast('Annuaire des radios injoignable (4G ?)'); }
   R.busy = false; redraw();
  }
- function radioPage(p) {
-  const favs = store.get('radioFav818', []), isFav = u => favs.some(f => f.url === u);
-  const tile = (r, i, list) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><button data-act="rd818:play:${list}:${i}" style="flex:1;min-width:0;text-align:left;color:${p.txt};min-height:52px"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${AU.item && AU.item.url === r.url ? '🔊 ' : ''}${e(r.name)}</b><span style="font-size:14px;color:${p.mut}">${e(r.tags || '')}</span></button><button data-act="rd818:fav:${list}:${i}" aria-label="Favori" style="width:48px;height:48px;border-radius:50%;background:${p.card2};font-size:22px;color:${isFav(r.url) ? '#F5C542' : p.mut}">${isFav(r.url) ? '★' : '☆'}</button></div>`;
-  const grid = (L, k) => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${L.map((r, i) => tile(r, i, k)).join('')}</div>`;
-  const h = (t) => `<div style="font-size:19px;font-weight:800;margin:14px 0 8px">${t}</div>`;
-  return `${playerBar(p)}<div style="display:flex;gap:10px"><input id="rq818" value="${e(R.q)}" placeholder="Nom d’une radio : Nostalgie, RTL, Skyrock…" style="${inp(p)};flex:1">${bigBtn(p, 'rd818:search', '🔎 Chercher', true)}</div>
-   ${R.busy ? `<div style="padding:16px;color:${p.mut}">Recherche…</div>` : R.res ? h('Résultats (' + R.res.length + ')') + (R.res.length ? grid(R.res, 'res') : `<div style="color:${p.mut}">Aucune radio trouvée.</div>`) : ''}
-   ${favs.length ? h('★ Mes favoris') + grid(favs, 'fav') : ''}${h('Radio France')}${grid(RF, 'rf')}
-   <div style="font-size:13px;color:${p.mut};margin-top:12px">Une radio consomme environ 55 Mo par heure de 4G (comptés dans Réglages › Système › Données 4G). Annuaire : radio-browser.info.</div>`;
+ function hue(t) { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+ function logo(r, n) {
+  const ini = String(r.name || '?').replace(/^(radio|la|le)\s+/i, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+  const box = `width:${n}px;height:${n}px;flex:none;border-radius:${Math.round(n / 5)}px;`;
+  const fb = `<span style="${box}display:${r.logo ? 'none' : 'flex'};align-items:center;justify-content:center;background:hsl(${hue(r.name)},55%,38%);color:#fff;font-weight:800;font-size:${Math.round(n * .36)}px">${e(ini)}</span>`;
+  return r.logo ? `<img src="${e(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="${box}object-fit:contain;background:#fff" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">${fb}` : fb;
  }
- const radioList = k => k === 'rf' ? RF : k === 'fav' ? store.get('radioFav818', []) : k === 'res' ? (R.res || []) : [];
+ function radioPage(p) {
+  const F = favs(), isFav = u => F.some(f => f.url === u), last = store.get('radioLast818', []);
+  if (!R.view) R.view = F.length ? 'mine' : 'annu';
+  if (R.view === 'annu' && !R.res && !R.busy) setTimeout(() => radioSearch(true), 0);
+  const tile = (r, i, list, extra) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><button data-act="rd818:play:${list}:${i}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;color:${p.txt};min-height:56px">${logo(r, 52)}<span style="min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${AU.item && AU.item.url === r.url ? '🔊 ' : ''}${e(r.name)}</b><span style="font-size:14px;color:${p.mut};display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(r.tags || '')}</span></span></button>${extra || ''}<button data-act="rd818:fav:${list}:${i}" aria-label="Favori" style="width:48px;height:48px;flex:none;border-radius:50%;background:${p.card2};font-size:22px;color:${isFav(r.url) ? '#F5C542' : p.mut}">${isFav(r.url) ? '★' : '☆'}</button></div>`;
+  const grid = (L, k, ex) => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${L.map((r, i) => tile(r, i, k, ex && ex(i))).join('')}</div>`;
+  const h = t => `<div style="font-size:19px;font-weight:800;margin:14px 0 8px">${t}</div>`;
+  const chip = (a, t, sel) => `<button data-act="${a}" style="flex:none;min-height:46px;padding:0 16px;border-radius:23px;font-size:16px;font-weight:700;white-space:nowrap;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc || '#fff' : p.txt}">${t}</button>`;
+  const row = x => `<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none">${x}</div>`;
+  const tabs = row([['mine', '★ Mes radios'], ['annu', '🔎 Annuaire'], ['add', '＋ Ajouter une radio']].map(([k, t]) => chip('rd818:view:' + k, t, R.view === k)).join(''));
+  let body = '';
+  if (R.view === 'mine') {
+   const ex = i => `<button data-act="rd818:top:fav:${i}" aria-label="Monter" style="width:40px;height:48px;flex:none;border-radius:12px;background:${p.card2};color:${p.mut};font-size:18px">↑</button><button data-act="rd818:del:fav:${i}" aria-label="Retirer" style="width:40px;height:48px;flex:none;border-radius:12px;background:${p.card2};color:${p.mut};font-size:18px">✕</button>`;
+   body = (F.length ? h('★ Mes favoris (' + F.length + ')') + grid(F, 'fav', ex) : `<div style="${card(p, 'margin-top:12px;color:' + p.mut)}">Aucune radio favorite : touche ☆ dans l’annuaire ou ajoute une radio à la main.</div>`)
+    + (last.length ? h('Écoutées récemment') + grid(last.slice(0, 6), 'last') : '') + h('Radio France') + grid(RF, 'rf');
+  } else if (R.view === 'annu') {
+   body = `<div style="display:flex;gap:10px;margin-top:10px"><input id="rq818" value="${e(R.q)}" placeholder="Nom d’une radio (facultatif) : Skyrock, Nostalgie, Medi 1…" style="${inp(p)};flex:1">${bigBtn(p, 'rd818:search', '🔎 Chercher', true)}${R.q ? bigBtn(p, 'rd818:clear', '✕') : ''}</div>
+    <div style="margin-top:10px">${row(COUNTRIES.map((c, i) => chip('rd818:cc:' + i, c[1] + ' ' + c[2], R.cc === c[0])).join(''))}</div>
+    <div style="margin-top:4px">${row(GENRES.map((g, i) => chip('rd818:g:' + i, g[1], R.g === g[0])).join(''))}</div>
+    ${R.res ? h((R.res.length ? R.res.length + ' radio' + (R.res.length > 1 ? 's' : '') : 'Aucune radio') + ' · les plus écoutées d’abord') : ''}
+    ${R.res && R.res.length ? grid(R.res, 'res') : ''}
+    ${R.busy ? `<div style="padding:16px;color:${p.mut}">Recherche dans l’annuaire…</div>` : R.more ? `<div style="text-align:center;margin-top:12px">${bigBtn(p, 'rd818:more', 'Plus de radios')}</div>` : ''}
+    ${R.hidden ? `<div style="font-size:13px;color:${p.mut};margin-top:8px">${R.hidden} radio${R.hidden > 1 ? 's' : ''} écartée${R.hidden > 1 ? 's' : ''} (flux non sécurisé ou format que l’autoradio ne lit pas). Tu peux les ajouter à la main si tu as leur lien.</div>` : ''}`;
+  } else {
+   const A0 = R.add;
+   body = `<div style="${card(p, 'margin-top:12px;display:flex;flex-direction:column;gap:10px')}">
+    <div style="font-size:15px;color:${p.mut}">Colle le lien du flux de la radio (souvent sur son site, rubrique « écouter » ou « flux »). MP3, AAC ou OGG ; les liens .m3u et .pls sont acceptés.</div>
+    <input id="ra818n" value="${e(A0.n)}" placeholder="Nom : Skyrock Klassiks" style="${inp(p)}">
+    <input id="ra818u" value="${e(A0.u)}" placeholder="Lien du flux : https://…" inputmode="url" style="${inp(p)}">
+    <input id="ra818l" value="${e(A0.l)}" placeholder="Lien du logo (facultatif) : https://….png" inputmode="url" style="${inp(p)}">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${bigBtn(p, 'rd818:try', '▶ Essayer')}${bigBtn(p, 'rd818:add', '★ Ajouter à mes radios', true)}</div>
+    ${R.msg ? `<div style="font-size:15px;color:${/^✓/.test(R.msg) ? '#7be495' : '#F0B070'}">${e(R.msg)}</div>` : ''}</div>`;
+  }
+  return `${playerBar(p)}${tabs}${body}
+   <div style="font-size:13px;color:${p.mut};margin-top:12px">Une radio consomme environ 55 Mo par heure de 4G (comptés dans Réglages › Système › Données 4G). Annuaire et logos : radio-browser.info.</div>`;
+ }
+ const radioList = k => k === 'rf' ? RF : k === 'fav' ? favs() : k === 'res' ? (R.res || []) : k === 'last' ? store.get('radioLast818', []) : [];
+ async function resolveStream(u) {   // un .m3u / .pls donne le vrai lien du flux
+  if (!/\.(m3u|pls)(\?|$)/i.test(u)) return u;
+  try { const r = await http(u, 8000); const m = String(r && r.b || '').match(/(?:^|\n)\s*(?:File\d+=)?(https?:\/\/[^\s]+)/i); return m ? m[1] : u; } catch (err) { return u; }
+ }
+ function addForm() { if (document.getElementById('ra818u')) R.add = { n: val('ra818n'), u: val('ra818u'), l: val('ra818l') }; }
+ async function addCheck() {
+  addForm(); const A0 = R.add;
+  if (!/^https?:\/\/\S+$/i.test(A0.u)) { R.msg = 'Le lien doit commencer par https://'; redraw(); return null; }
+  if (A0.l && !/^https:\/\/\S+$/i.test(A0.l)) { R.msg = 'Le lien du logo doit commencer par https://'; redraw(); return null; }
+  const url = await resolveStream(A0.u);
+  return { name: (A0.n || url.replace(/^https?:\/\//, '').split(/[/?]/)[0]).slice(0, 60), url, logo: A0.l || '', tags: 'Ajoutée à la main', kbps: 128 };
+ }
+ document.addEventListener('input', ev => { const id = ev.target && ev.target.id; if (id === 'rq818') R.q = val('rq818'); else if (/^ra818[nul]$/.test(id || '')) addForm(); });
 
  // ---------- 38. Livres audio (LibriVox, domaine public, via archive.org) ----------
  const B = { q: '', res: null, busy: false, book: null, files: null };
@@ -288,7 +357,7 @@
 
  // ======================= Page et navigation =======================
  const APPS = [['papiers', '🪪', 'Papiers de la voiture', 'papiers818', () => { const L = papers(), s = L.map(x => days(x.date)).filter(d => d != null && d <= 30).length; return L.length ? L.length + ' papier' + (L.length > 1 ? 's' : '') + (s ? ' · ' + s + ' à renouveler' : '') : 'Assurance, CT, carte grise…'; }],
-  ['radio', '📻', 'Radios', 'radio818', () => AU.kind === 'radio' && AU.item ? '🔊 ' + AU.item.name : 'Radio France et le monde entier'],
+  ['radio', '📻', 'Radios', 'radio818', () => AU.kind === 'radio' && AU.item ? '🔊 ' + AU.item.name : 'Annuaire du monde entier, logos, ajout à la main'],
   ['livres', '📖', 'Livres audio', 'livres818', () => AU.kind === 'book' && AU.item ? '🔊 ' + AU.item.name : 'Gratuits, reprise automatique'],
   ['depart', '🧳', 'Grand départ', 'depart818', () => D.r && D.to ? '→ ' + D.to.name.split(',')[0] : 'Pauses, carburant, péages'],
   ['wifi', '📶', 'Wi-Fi passagers', 'wifi818', () => store.get('wifi818', {}).ssid ? 'QR prêt' : 'Un QR à scanner'],
@@ -342,10 +411,25 @@
    render(); return;
   }
   if (k === 'rd818') {
-   if (op === 'search') { radioSearch(val('rq818')); return; }
-   const r = radioList(x)[+y]; if (!r) return;
+   if (op === 'view') { R.view = x; R.msg = ''; render(); return; }
+   if (op === 'search') { R.q = val('rq818'); radioSearch(true); return; }
+   if (op === 'clear') { R.q = ''; radioSearch(true); return; }
+   if (op === 'more') { radioSearch(false); return; }
+   if (op === 'cc') { const c = COUNTRIES[+x]; if (c) { R.cc = c[0]; R.q = val('rq818') || R.q; radioSearch(true); } return; }
+   if (op === 'g') { const g = GENRES[+x]; if (g) { R.g = g[0]; R.q = val('rq818') || R.q; radioSearch(true); } return; }
+   if (op === 'try' || op === 'add') {
+    addCheck().then(r => {
+     if (!r) return;
+     if (op === 'try') { R.msg = /^http:/.test(r.url) ? 'Lien non sécurisé (http) : Android peut refuser de le lire.' : ''; play('radio', r, r.url); return; }
+     const f = favs().filter(z => z.url !== r.url); f.unshift(r); store.set('radioFav818', f.slice(0, 48));
+     R.add = { n: '', u: '', l: '' }; R.msg = '✓ « ' + r.name + ' » ajoutée à tes radios.'; render();
+    }); return;
+   }
+   const L = radioList(x), r = L[+y]; if (!r) return;
    if (op === 'play') { if (AU.item && AU.item.url === r.url && playing()) { AU.el.pause(); render(); } else play('radio', r, r.url); return; }
-   if (op === 'fav') { const f = store.get('radioFav818', []); store.set('radioFav818', f.some(z => z.url === r.url) ? f.filter(z => z.url !== r.url) : f.concat([r]).slice(-24)); render(); return; }
+   if (op === 'fav') { const f = favs(); store.set('radioFav818', f.some(z => z.url === r.url) ? f.filter(z => z.url !== r.url) : f.concat([r]).slice(-48)); render(); return; }
+   if (op === 'del' && x === 'fav') { store.set('radioFav818', L.filter((z, i) => i !== +y)); render(); return; }
+   if (op === 'top' && x === 'fav') { const f = L.slice(); f.splice(+y, 1); f.unshift(r); store.set('radioFav818', f); render(); return; }
   }
   if (k === 'bk818') {
    if (op === 'search') { bookSearch(val('bq818')); return; }
@@ -384,5 +468,5 @@
   const r0 = Transfer738.onReceived;
   Transfer738.onReceived = function (info) { const out = r0.apply(this, arguments); safe(() => { if (P.edit && info && /^(jpg|png)$/.test(info.type)) { P.edit.photo = String(info.name); Transfer738.close(); if (tab === 'outils') render(); } }); return out; };
  }
- window.Applis818 = { S, AU, R, B, D, N, P, subs, papers, stopAll, radios: RF, KINDS };
+ window.Applis818 = { S, AU, R, COUNTRIES, GENRES, radioSearch, logo, B, D, N, P, subs, papers, stopAll, radios: RF, KINDS };
 })();
