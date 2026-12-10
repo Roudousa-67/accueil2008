@@ -25,7 +25,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  assert.ok(run("!!document.getElementById('tvs822')"),'formulaire au premier lancement');
  run("document.getElementById('tvn822').value='Test';document.getElementById('tvs822').value='exemple.com:8080';document.getElementById('tvu822').value='moi';document.getElementById('tvp822').value='pw';act('tv822:fsave');");
  assert.equal(run("Tv822.lists().length"),1); assert.equal(run("Tv822.curList().srv"),'http://exemple.com:8080','http ajouté');
- await run("Tv822.load('live')"); run("render()");
+ await run("Tv822.load('live')"); run("act('tv822:sec:live')");
  assert.equal(run("Tv822.D.items.live.length"),3);
  assert.ok(run("document.getElementById('screen').innerHTML.includes('beIN 1')"),'chaînes affichées');
  assert.equal(run("Tv822.urlOf(Tv822.D.items.live[0])"),'http://exemple.com:8080/live/moi/pw/1.m3u8');
