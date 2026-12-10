@@ -172,7 +172,7 @@
  }
  setInterval(placesJob, 45000);
  function depMap() {
-  const el = document.getElementById('depmap820'); if (!el || typeof L === 'undefined' || el._m) return; el._m = 1;
+  const el = document.getElementById('depmap820'); if (!el || el._m) return; if (typeof L === 'undefined') { (typeof L !== 'undefined' ? Promise.resolve() : (window.Perf725 ? Perf725.script('lib/leaflet.js') : Promise.reject())).then(depMap, () => {}); return; } el._m = 1;
   const D0 = PL(), seen = {}; Object.values(D0.com).forEach(c => { seen[c.d] = (seen[c.d] || 0) + 1; });
   const m = L.map(el, { zoomControl: false, attributionControl: false, dragging: true }).setView([46.6, 2.4], 5);
   const draw = gj => L.geoJSON(gj, { style: f => ({ color: '#ffffff', weight: 1, fillColor: seen[f.properties.code] ? '#e0312b' : '#3a4656', fillOpacity: seen[f.properties.code] ? .85 : .5 }) }).addTo(m).eachLayer(l => l.bindTooltip(`${l.feature.properties.nom} (${l.feature.properties.code})${seen[l.feature.properties.code] ? ' · ' + seen[l.feature.properties.code] + ' communes' : ''}`));
