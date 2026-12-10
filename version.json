@@ -1,6 +1,6 @@
 {
-  "version": "8.18",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.18/Accueil2008GT_v8.18.apk",
-  "sha256": "e443524a0ef4ba3d67eb0d9ddb8e3c7b06dfd22b0a3fa1ec0dd6785c833aedf0",
-  "notes": "Onglet Applis (papiers de la voiture, radios, livres audio, grand départ, Wi-Fi des passagers, autour de moi), Mes stats dans Trajets, revoir et souvenir d’un trajet, factures et fiche technique, plein soleil, compteur 4G, bilan du mois."
+  "version": "8.19",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.19/Accueil2008GT_v8.19.apk",
+  "sha256": "2da80c783985f7b45edee46fd763bee388919be69540a88464ef9f9acfbe829c",
+  "notes": "Annuaire des radios du monde entier par pays et par genre, logos des radios, ajout d’une radio à la main avec son lien, formats MP3, AAC et OGG, favoris à ranger."
 }
