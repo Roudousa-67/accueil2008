@@ -1,6 +1,6 @@
 {
-  "version": "8.27",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.27/Accueil2008GT_v8.27.apk",
-  "sha256": "49fb1c276b17e274dfc8035274349c832c0d1a57d1ace7ecadc7ca0c774dee4f",
-  "notes": "Restos filtrés dans Activités sur la carte : type (fast-food, pizzeria, kebab, tacos, asiatique, oriental…), halal et budget (estimé quand le prix n’est pas connu)."
+  "version": "8.28",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.28/Accueil2008GT_v8.28.apk",
+  "sha256": "e498167aac755478e4549c4224ac95e9c1a05b27db32a86c75f8ffe02959af79",
+  "notes": "Tram et bus à Strasbourg réparé : le délai réseau demandé n’était plus respecté (tout coupé à 17 s), requête des lignes allégée, 2e serveur de secours, message d’erreur clair."
 }
