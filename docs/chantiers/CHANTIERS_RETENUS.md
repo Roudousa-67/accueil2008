@@ -28,10 +28,14 @@ Retenus (à faire) : 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 17, 18.
 | 5 | Ne plus afficher les messages « indisponible » | « Trafic indisponible », « Adresse indisponible » en permanence |
 | 6 | Page vide : explication + un gros bouton | « 0,0 L », « — » sur Pleins, Budget, Éco… |
 | 7 | « J'ai fait ma révision » : tout valider d'un coup | chaque opération à valider seule |
-| 8 | Plein à la pompe : station, prix, km pré-remplis, on tape le montant | formulaire replié à plusieurs champs |
-| 9 | Une cloche pour toutes les alertes, triées par urgence | alertes en messages de 3 s |
+| 8 | Plein à la pompe : station, prix, km pré-remplis, on tape le montant | **existe en grande partie** (7.1 : « Plein pré-rempli » détecté par la jauge). Reste à faire seulement : le déclenchement à l'arrêt près d'une station si la jauge n'est pas lue, et le pavé de chiffres géant |
+| 9 | Une cloche pour toutes les alertes, triées par urgence | alertes en messages de 3 s. **Existe en partie** : « Le point au démarrage » (7.1) montre ces alertes au contact pendant 15 s ; la cloche les garde ensuite |
 | 10 | « Annuler » 5 s au lieu des fenêtres de confirmation | lien « Suppr. » et window.confirm |
-| 17 | Mode garage : masque trajets, adresses, favoris jusqu'au code | historique visible par tous |
+| 17 | ~~Mode garage~~ | **existe déjà** : Réglages › Système › Voiture prêtée (8.05), retiré de la liste |
 | 18 | Carnet d'entretien sur le téléphone du garagiste par QR | carnet lisible seulement dans la voiture |
 
 Non retenus : 11, 12, 13, 14, 15, 16.
+
+Vérification du 10 décembre 2026 (catalogue interne de 520 lignes, 30 pages, 231 boutons cliqués sans erreur) :
+- l'idée A en attente (reprendre la musique au démarrage) existe déjà depuis la 7.99 ;
+- l'idée E existe en partie (« Tout couper » dans Nouveautés à tester, mode secours).
