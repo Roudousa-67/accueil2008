@@ -1,6 +1,6 @@
 {
   "version": "8.27",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.27/Accueil2008GT_v8.27.apk",
-  "sha256": "",
+  "sha256": "49fb1c276b17e274dfc8035274349c832c0d1a57d1ace7ecadc7ca0c774dee4f",
   "notes": "Restos filtrés dans Activités sur la carte : type (fast-food, pizzeria, kebab, tacos, asiatique, oriental…), halal et budget (estimé quand le prix n’est pas connu)."
 }
