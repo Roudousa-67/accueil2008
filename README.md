@@ -1,38 +1,230 @@
-## Version normale 7.28 publiée
-
-Voiture agrandie, bande du décor retirée, vitesse et limitation côte à côte, météo en haut à droite, cadre GPS réaligné et vue conducteur GPS activable. Les paramètres de navigation sont regroupés. Détails et limites : [MISE_A_JOUR_728.md](docs/mises-a-jour/MISE_A_JOUR_728.md).
-
-La version normale 7.28 est publiée avec la signature d’origine. Télécharger [Accueil2008GT_v7.28.apk](https://github.com/Roudousa-67/accueil2008/releases/download/v7.28/Accueil2008GT_v7.28.apk) et l’installer par-dessus la version stable existante. Les réglages sont conservés. La clé privée ne figure ni dans ce dépôt ni dans la release.
-
 # Accueil 2008 GT
 
-**Mise à jour 7.25 : fluidité.** Route suspendue hors écran et au repos, chargements à la demande, modèle 3D de 1,496 Mo, diagnostic dans Système → Diagnostic · Performances. [Bilan détaillé et limites](BILAN725.md). Même signature que la 7.24 ; essai sur autoradio à effectuer.
+**Lanceur Android personnel · Version 8.18 · Peugeot 2008 GT Line**
 
-**Lanceur Android personnel · Version 7.25 · Peugeot 2008 GT Line**
+[Télécharger l’APK 8.18](https://github.com/Roudousa-67/accueil2008/releases/download/v8.18/Accueil2008GT_v8.18.apk) · [Notes de version](https://github.com/Roudousa-67/accueil2008/releases/tag/v8.18)
 
-[Télécharger l’APK 7.25](https://github.com/Roudousa-67/accueil2008/releases/download/v7.25/Accueil2008GT_v7.25.apk) · [Notes de version](https://github.com/Roudousa-67/accueil2008/releases/tag/v7.25)
+Empreinte SHA-256 de l’APK 8.18 : `e443524a0ef4ba3d67eb0d9ddb8e3c7b06dfd22b0a3fa1ec0dd6785c833aedf0`
 
 Accueil 2008 GT est un lanceur Android personnalisé développé pour le projet Peugeot 2008 GT Line. Il réunit l’accès au GPS, la musique, un décor de route animé, les informations disponibles du véhicule et les réglages sur un même écran.
 
 L’application est un projet personnel. Ce n’est pas une application officielle Peugeot, Waze ou Google.
 
-**Version présentée : 7.21.** Les photos d’utilisation proviennent des images et de la vidéo envoyées avant cette version. Les illustrations du décor 7.21 ci-dessous sont des rendus du code et du sprite d’origine, avec des options de démonstration activées. Ce ne sont pas des captures Android de l’autoradio, ni des images générées par IA.
+**Version présentée : 8.18.** La version annoncée aux appareils est toujours celle de `version.json`. La 8.18 est publiée avec la signature d’origine. La clé privée ne figure ni dans ce dépôt ni dans la release.
 
-## Mise à jour 7.23 — GPS, routes et aides
+## Nouveautés 8.18 — onglet Applis et Mes stats
 
-GPS masqué hors Accueil puis restauré au retour ; reprise de la tâche existante quand Android l’autorise. Détection routière par géométrie, cap et précision, sans déduire une autoroute de la vitesse seule. Paramètres avec bouton ⓘ, 39 exemples animés et une seule navigation par rubrique. Panneaux agrandis par défaut, préférences de taille conservées et noms longs sur deux lignes. Adresse maintenue au bas de la route.
+Détails et limites : [MISE_A_JOUR_818.md](docs/mises-a-jour/MISE_A_JOUR_818.md).
 
-422 contrôles automatisés réussis ; 53 pages et 188 lignes de paramètres parcourues. Le comportement des fenêtres libres et la détection GPS réelle restent à confirmer sur l’autoradio. [Audit détaillé](tests/AUDIT723.md).
+- **Nouvel onglet Applis** : papiers de la voiture, radios Internet, livres audio, grand départ, Wi-Fi des passagers, autour de moi.
+- **Trajets › Mes stats** : meilleurs temps, grille jour × heure, types de route, comparaison avec l’an dernier, temps moteur au ralenti, courbe du kilométrage, export CSV.
+- **Revoir et Souvenir d’un trajet** : le tracé se redessine, et une carte souvenir (image 1200 × 675) à récupérer sur le téléphone par QR.
+- **Entretien › Dossier** : photos ou PDF joints à chaque intervention, fiche technique à remplir et à cocher (rien n’est prérempli).
+- **Plein soleil** : contraste et luminosité de l’application en un appui (pas de Waze).
+- **Compteur 4G** de l’application, **bilan du mois** proposé par la cloche du 1er au 7, musique retenue par profil, animation des pages au choix, consommation en L/100 km ou en km/L partout.
 
+Chaque fonction de la 8.18 se coupe dans Réglages › Aide et dépannage › Nouveautés à tester.
 
-## Mise à jour 7.22 — adresse au bas de la route
+## Nouveautés 8.17 — Trajets refait, démarrage plus rapide
 
-Adresse, code postal et ville sur une ligne discrète au bord inférieur de la route, sans encadré. Le décor et les fonctions existantes restent conservés. Actualisation selon le délai choisi dans Navigation → Panneaux et localités. 370 contrôles automatisés réussis ; essai sur autoradio à effectuer.
+Détails et limites : [MISE_A_JOUR_817.md](docs/mises-a-jour/MISE_A_JOUR_817.md).
 
+- Trajets refait : période Semaine / Mois / Année / Tout, 4 chiffres en haut (km, temps au volant, carburant en €, consommation moyenne), chaque trajet avec son tracé, fiche complète en un appui.
+- Démarrage plus rapide : les planches d’images du décor ne sont lues qu’à la demande et décodées en fond ; changement d’onglet plus léger.
+
+## Nouveautés 8.16 — confort d’utilisation
+
+Détails et limites : [MISE_A_JOUR_816.md](docs/mises-a-jour/MISE_A_JOUR_816.md).
+
+- Boutons plus faciles à toucher (zone d’appui d’environ 48 px), taille du texte Normal / Grand / Très grand, dates lisibles (« mer. 3 », « hier », « auj. »).
+- Stations : les 3 meilleures en grosses cartes (moins chère, plus proche, CB 24h/24) avec « Y aller ».
+- « J’ai fait ma révision » en un bouton, plein en tapant seulement le montant, cloche des alertes, « Annuler » pendant 5 s après un effacement, carnet d’entretien sur le téléphone du garagiste par QR.
+
+## Captures — vraies images de l’application
+
+Les images ci-dessous viennent du dépôt. Leur nature est indiquée dans chaque légende : photo réelle, capture réelle de l’écran, ou rendu calculé par le moteur de décor. Aucune image générée par IA n’est utilisée ici.
+
+### L’écran d’accueil, capture réelle
+
+![Capture réelle de l’écran d’accueil : Waze, musique, 0 km/h, limitation 50, 12° et orage, 17 Rue Les Trois Roses, carburant 34,0 L pour 586 km](sources_assets/previews/theme_160.jpg)
+
+*Capture réelle de l’écran d’accueil (14 novembre 2026, 22:17). À gauche le cadre Waze, au centre la musique (« Aucune musique — Lance Spotify ou YouTube… »), à droite la vitesse, la météo et l’adresse, en bas les raccourcis GPS, Musique, Téléphone, Radio, CarPlay / AA, Ma voiture, Réglages et Applis. Ce n’est pas une maquette : c’est l’application telle qu’elle s’affiche.*
+
+![Même écran d’accueil, en petit format : 48 km/h à Strasbourg](sources_assets/previews/theme_150.jpg)
+
+*Même écran d’accueil, en petit format. La voiture est à 48 km/h à Strasbourg, 14°.*
+
+### Dans la voiture, photos réelles
+
+![Photo réelle de l’installation, fournie par l’utilisateur avant la 7.21](docs/images/01-installation-reelle.jpg)
+
+*Photo réelle de l’installation, de nuit. Le lanceur affiche le décor et les raccourcis, tandis que Waze occupe une zone à côté, avec 36 km/h, la limitation 50 et « Avenue Pierre Corneille ». Cette photo montre une version antérieure à la 7.21 ; elle ne prouve pas le fonctionnement des nouvelles options sur le poste.*
+
+![Image extraite de la vidéo réelle fournie, antérieure à la 7.21](docs/images/02-extrait-video-reelle.png)
+
+*Extrait de la vidéo d’utilisation réelle : 44 km/h, 11° à Kehl, panneau « KEHL », Waze à droite et le décor de route à gauche. Les panneaux visibles correspondent à l’ancienne version filmée ; ils ne sont pas une illustration des corrections 7.21.*
+
+### Le décor animé, rendus du moteur Canvas — pas des captures
+
+![Rendu du décor ville 7.21 avec le sprite d’origine](docs/images/03-rendu-ville-721.png)
+
+*Exemple du décor « Ville », calculé par le moteur Canvas 7.21 et affiché avec le sprite de voiture d’origine. Les options sont activées pour la démonstration. « VILLE — APERÇU » n’est pas une localisation réelle. Ce rendu isolé ne montre pas l’interface complète ni Waze.*
+
+![Rendu du décor village 7.21 avec le sprite d’origine](docs/images/04-rendu-village-721.png)
+
+*Exemple du décor « Village » à une heure de démonstration, avec maisons, végétation et panneau sur le côté. Les bâtiments et le paysage sont décoratifs ; ils ne reproduisent pas les lieux traversés.*
+
+![Rendu autoroute de nuit 7.21 avec le sprite d’origine](docs/images/05-rendu-autoroute-721.png)
+
+*Exemple du décor « Autoroute », de nuit et sous une pluie de démonstration. Les véhicules opposés sont représentés sur la chaussée séparée. Le trafic dessiné n’est pas une détection des véhicules réels.*
+
+![Décors jour et nuit : autoroute, ville, village et forêt, à 14 h et à 23 h](docs/images/widget-jour-nuit.png)
+
+*Rendus du moteur de décor, jour et nuit, pour l’autoroute, la ville, le village et la forêt. Ce sont des illustrations calculées par le code, pas des captures de l’autoradio.*
+
+**À compléter :** il n’y a pas encore de capture réelle de l’onglet Applis 8.18 ni de la 8.18 dans le dépôt. Les captures des pages Applis, Mes stats, Recherche, Décor, Téléchargement et Stockage seront ajoutées après un essai sur l’autoradio. Aucun faux écran de ces pages n’est utilisé ici.
+
+## Applications et fonctionnalités
+
+Toutes les applications et fonctionnalités ci-dessous existent dans le code de la version 8.18 (`sources_assets/`) ou dans les notes de version. Quand une fonction dépend du matériel, du réseau ou d’un service, c’est indiqué. Les nouveautés se coupent dans Réglages › Aide et dépannage › Nouveautés à tester.
+
+### 1. Accueil
+
+L’écran d’accueil donne accès aux fonctions du poste et aux applications choisies. La disposition est personnalisable : les éléments se placent et se redimensionnent, se regroupent et s’organisent sur plusieurs pages. La barre d’applications peut être compacte pour laisser davantage de place au GPS.
+
+**Où régler :** Paramètres → Écran d’accueil → Barre d’applications. La hauteur de la barre Accueil possède aussi son réglage dédié.
+
+### 2. GPS et navigation — cadre Waze
+
+Le cadre GPS permet de choisir une application Android installée, par exemple Waze ou Google Maps. Le réglage du cadre et son positionnement appartiennent au lanceur ; la carte, les recherches et le guidage appartiennent à l’application GPS choisie. Le GPS est masqué hors Accueil puis restauré au retour, et la tâche existante est reprise quand Android l’autorise.
+
+La détection routière se fait par géométrie, cap et précision, sans déduire une autoroute de la vitesse seule. Les panneaux de ville, village et autoroute affichent le nom de la localité à partir de la position GPS et des données cartographiques disponibles ; sur autoroute, il peut s’agir d’une localité proche, pas nécessairement de la prochaine sortie ni d’une ville située devant le véhicule. L’adresse (adresse, code postal et ville) est maintenue sur une ligne discrète au bas de la route, selon le délai choisi.
+
+**Où régler :** Paramètres → Navigation → Cadre GPS, puis Panneaux et localités (actualisation, taille, distance au bord de la route, fréquence de passage).
+
+**Limites :** l’ouverture intégrée dépend du firmware, de la version Android et des permissions du poste. La présence du cadre ne garantit pas que toutes les applications GPS pourront y être intégrées sur tous les autoradios. Le plein écran reste une possibilité quand le cadre n’est pas pris en charge. Une position GPS récente et une connexion Internet sont nécessaires aux recherches de localités.
+
+### 3. Décor animé et voiture 3D
+
+Un décor de route animé dessine la voiture, la route, les panneaux, les paysages, le ciel et la météo. 39 options (D04 et D13 à D50) sont rangées en cinq rubriques — Voiture, Route, Paysages, Ciel et météo, Animation et panneaux — chacune avec son interrupteur. Elles sont désactivées au départ pour conserver le décor précédent jusqu’au choix de l’utilisateur. Un aperçu local permet de comparer ville, village, campagne, forêt et autoroute, à plusieurs heures et météos, avec des données de démonstration.
+
+Le soleil, la lune et le ciel progressif utilisent l’heure et, si disponible, un GPS récent ; sinon, un rythme indicatif est utilisé. Leur projection ne suit pas le cap réel du véhicule. Le modèle 3D de la voiture a été compressé à 1,496 Mo en 7.25. Les planches d’images du décor (6 Mo chacune une fois décodées) ne sont lues qu’à la demande depuis la 8.17.
+
+**Où régler :** Paramètres → Navigation → Décor, Décor de la route, Panneaux et localités. Le détail des 39 options est dans la section 5 de l’ancien README ci-dessous.
+
+**Limites :** le décor est décoratif. Il ne reproduit pas les virages du GPS, ne mesure pas la pente réelle et ne détecte ni les ponts ni les véhicules réels.
+
+### 4. Musique et radios
+
+- **Musique :** pochette floutée en fond de l’accueil pendant la lecture, égaliseur animé sur le widget musique, logos des radios quand la radio n’envoie pas d’image, mode concert à l’arrêt (pochette, titre et égaliseur en grand après 30 s à l’arrêt ; il disparaît en roulant). La dernière musique est retenue par profil et relancée quand on change de profil (8.18).
+- **Radios (onglet Applis, 8.18) :** 10 flux Radio France en direct, plus une recherche dans l’annuaire radio-browser.info, avec favoris. La musique d’une autre application est mise en pause pendant l’écoute.
+- **Livres audio (onglet Applis, 8.18) :** livres LibriVox en français (archive.org), avec chapitres et reprise à la seconde près. Lecture en ligne : les fichiers audio ne passent pas par le transfert, qui n’accepte que photo, PDF et GPX.
+
+**Limites :** les flux radio, archive.org et radio-browser n’étaient pas joignables depuis la machine de test ; la lecture audio reste à confirmer sur l’autoradio.
+
+### 5. Téléphone, Radio, CarPlay / Android Auto
+
+Les raccourcis du bas de l’accueil ouvrent les applications du poste : GPS, Musique, Téléphone, Radio, CarPlay / AA, Ma voiture, Réglages et Applis. Les applications ouvertes appartiennent au poste et à Android, pas au lanceur : le lanceur ne fournit ni la téléphonie, ni CarPlay, ni Android Auto.
+
+### 6. Ma voiture — informations du véhicule
+
+Les informations du véhicule sont affichées lorsqu’elles sont reçues et exploitables. Selon le poste et le boîtier, cela peut concerner la vitesse, le carburant, l’autonomie ou certains états. Un diagnostic (Système → Diagnostic · Performances) montre le délai du premier rendu, les FPS de la route, la moyenne CPU de dessin, la mémoire JavaScript si la WebView la fournit, et les tâches d’affichage. L’apprentissage et le diagnostic aident à identifier ce qui arrive réellement ; ils ne créent pas les capteurs manquants.
+
+**Limites :** la référence, le protocole et les signaux réellement transmis par le boîtier CAN restent à confirmer. La présence d’un lecteur dans le code ne prouve pas que toutes les données arrivent sur ce véhicule. Une valeur manquante ne doit pas être décrite comme une mesure réellement obtenue.
+
+### 7. Trajets et Mes stats
+
+**Trajets (refait en 8.17) :** période Semaine / Mois / Année / Tout, et 4 chiffres en haut (km, temps au volant, carburant en €, consommation moyenne). Chaque trajet est une carte avec son tracé, « Hier · 22:02 » et « Strasbourg → Saverne » (la ville ; l’adresse complète reste dans la fiche). À droite : km par jour sur 7 jours et trajets fréquents (au moins 2 fois). Un appui ouvre la fiche : grand tracé, adresses, distance, durée, vitesse moyenne et max, consommation et coût. « Recherche avancée » ramène l’ancienne liste avec tous ses filtres.
+
+**Mes stats (8.18) :** dans Trajets › Stats. Meilleurs temps sur un trajet fait au moins 3 fois (toast « Record » à la fin d’un trajet), grille jour × heure, types de route (mesurés à partir de maintenant, décor automatique seulement), ce mois contre le même mois l’an dernier, temps moteur au ralenti (régime > 400 tr/min, sinon tension > 13,2 V, à l’arrêt ; 0,6 L/h réglable), courbe du kilométrage (relevé du compteur chaque jour + trajets + carnet), export CSV envoyé au téléphone par QR.
+
+**Dans la fiche d’un trajet (8.18) :** « Revoir » (le tracé se redessine) et « Souvenir » (image 1200 × 675 dans une page à récupérer par QR).
+
+**Limites :** les tracés enregistrés ne gardent que les positions (pas l’heure ni la vitesse de chaque point), donc pas de graphique de vitesse le long du trajet ni de liste des arrêts. Les traces GPS ne sont pas incluses dans la sauvegarde des réglages.
+
+### 8. Stations et carburant
+
+La page Trajets › Stations montre les 3 meilleures stations en grosses cartes (la moins chère, la plus proche, CB 24h/24) avec « Y aller » ; en roulant, au-dessus de 10 km/h, il ne reste que ces 3 cartes. Pour chaque station : « Rentable ? » calcule ce que coûte la station trajet aller-retour compris (distance par la route, OSRM ; sinon vol d’oiseau + 30 %, « ≈ »), logos des enseignes, services lisibles (WC, boutique, lavage, gonflage, café/resto, DAB, recharge…), filtre par enseigne, stations préférées et stations où un plein a déjà été fait.
+
+**Pleins :** on peut taper seulement le montant, les litres sont calculés (montant ÷ prix de la station). Arrêté plus d’une minute à moins de 350 m d’une station connue alors que la jauge n’est pas lue, l’application propose « Plein ici ? » (une fois toutes les 6 h par station).
+
+### 9. Entretien
+
+- **Plan constructeur :** échéances et opérations dues. « J’ai fait ma révision » remplit la date et le km, pré-coche ce qui est en retard ou bientôt dû, et valide tout en un seul bouton ; c’est annulable.
+- **Dossier (8.18) :** photos ou PDF joints à chaque intervention, fiche technique à remplir et à cocher (rien n’est prérempli).
+- **Carnet sur un téléphone :** un QR code ouvre le carnet et le plan sur le téléphone du garagiste, par le même serveur que le carnet de voyage.
+- **Mode voiture prêtée :** Réglages › Système › Voiture prêtée (8.05).
+
+Les échéances génériques ne remplacent pas le carnet adapté au véhicule réel. Les données d’entretien, les échéances, les pleins et les historiques doivent être interprétés selon leur source : saisie de l’utilisateur, calcul de l’application ou information reçue.
+
+### 10. Voyages
+
+Trajets › Voyages regroupe Mes voyages, Mes endroits et Péage ou pas : carnet de voyage, guide du coin (Wikipédia), comparaison péage ou nationale, parkings proches. Les pages vides (Pleins, Mon carnet, Voyages) expliquent à quoi sert la page et proposent un gros bouton.
+
+### 11. Onglet Applis (8.18) — en détail
+
+Nouvel onglet à côté de Jeux (`sources_assets/applis818.js`). Tout passe par la 4G de l’autoradio ; rien n’est envoyé ailleurs que vers les services cités.
+
+| Application | Ce qu’elle fait |
+| --- | --- |
+| Papiers de la voiture | Type, numéro, échéance, note, photo reçue du téléphone (QR), code facultatif. 30 jours avant l’échéance, le papier arrive dans la cloche. |
+| Radios | 10 flux Radio France en direct + recherche dans l’annuaire radio-browser.info, favoris. La musique d’une autre application est mise en pause pendant l’écoute. |
+| Livres audio | Livres LibriVox en français (archive.org), chapitres, reprise à la seconde près. Lecture en ligne. |
+| Grand départ | Adresse (Nominatim), itinéraire (OSRM), pauses toutes les 1 h 30 / 2 h / 2 h 30, stations et toilettes à moins de 5 km de chaque pause (Overpass), carburant estimé, péages estimés (km d’autoroute × 0,095 €/km), comparaison sans péage, lancement dans Waze. |
+| Wi-Fi des passagers | QR standard « WIFI: » à scanner avec l’appareil photo, pour se connecter sans taper le mot de passe. |
+| Autour de moi | Toilettes, distributeurs, points de vue (OpenStreetMap), distance, direction, « Y aller » dans Waze. |
+
+### 12. Jeux
+
+Onglet Jeux : jeu des plaques, devine la ville, blind test, quiz des panneaux, pendu du voyage, et jeux sur le téléphone des passagers (QR). La musique proposée par les passagers arrive sur l’autoradio, et c’est le conducteur qui la lance. Les jeux à toucher se mettent en pause quand la voiture roule ; les passagers jouent sur leur téléphone.
+
+### 13. Météo et ciel
+
+La météo est affichée en haut à droite quand elle est reçue (température, orage, pluie, neige). Elle pilote aussi certains effets du décor : route humide sous la pluie, reflets, flocons de neige, brume. Sans météo reçue, le décor utilise l’heure du poste.
+
+### 14. Paramètres et personnalisation
+
+- **Recherche** en haut des paramètres : elle cherche dans les noms des rubriques et dans leur contenu, avec un filtre par catégorie. La dictée est proposée lorsque le poste dispose d’un service vocal utilisable ; le clavier reste disponible sinon.
+- **Apparence :** thèmes, couleurs, confort de lecture (Normal / Grand / Très grand, pour Trajets, Entretien, Jeux et Réglages ; l’accueil et le cadre Waze ne bougent pas), plein soleil (8.18 : contraste et luminosité de l’application, pas de Waze), animation des pages (aucune, fondu doux ou glissé ; jamais sur l’accueil).
+- **Profils :** chaque profil retrouve sa dernière musique, et le profil peut suivre le téléphone Bluetooth.
+- **Confort d’utilisation (8.16) :** zones d’appui d’environ 48 px sur les petits boutons, dates lisibles, plus de messages « Trafic indisponible » ni « Adresse indisponible » à l’écran, effacement en un appui avec « Annuler » pendant 5 s, cloche des alertes triées (rouge, puis orange, puis bleu) avec « Plus tard ».
+- **Consommation :** en L/100 km ou en km/L partout (8.18).
+- **Nouveautés à tester :** Réglages › Aide et dépannage › Nouveautés à tester. Chaque nouveauté peut s’y couper séparément.
+- **Sauvegarde :** sauvegarde des réglages, et sauvegarde en dehors du poste (clé USB, téléphone). Les traces GPS de parcours ne sont pas incluses dans la sauvegarde des réglages.
+
+Le défilement est conservé quand un changement de réglage recrée l’interface, afin d’éviter de revenir au début de la page après chaque appui.
+
+### 15. Transfert téléphone ↔ autoradio
+
+Envoi d’une photo, d’un PDF ou d’un trajet GPX depuis le téléphone, par QR : en réseau local depuis le serveur de l’autoradio, ou par Internet (4G) via une boîte aux lettres dont l’adresse est un code secret propre au QR. Les fichiers audio ne passent pas par le transfert. Le transfert sert aussi à récupérer une carte souvenir, un export CSV ou le carnet d’entretien sur un téléphone.
+
+### 16. Diagnostic, performances et données
+
+- **Diagnostic :** Système → Diagnostic · Performances. Rapport complet par catégorie (GPS, Waze et cadre GPS, autoradio, Internet et services, serveur cartographique, décor, trajets, stations, transfert, stockage, réglages, erreurs récentes).
+- **Compteur 4G (8.18) :** requêtes de l’application, images de carte, radio et livres (estimés d’après le débit). Waze et les autres applications ne sont pas comptés.
+- **Bilan du mois (8.18) :** du 1er au 7, la cloche propose « Envoyer » ; l’application e-mail s’ouvre avec le texte prêt. Pas d’envoi automatique.
+- **Cartographie (optionnelle) :** socle TomTom — adresses, route observée et limitations — avec une clé locale à saisir par l’utilisateur. Aucune clé, position ou réponse personnelle n’est intégrée aux sources de l’APK. Sans clé, cette partie ne s’active pas.
+
+### 17. Mises à jour et stockage
+
+**Où régler :** Paramètres → Mises à jour → Téléchargement et vérification.
+
+1. L’application vérifie si une nouvelle version est annoncée sur GitHub.
+2. Une proposition permet de reporter ou de demander le téléchargement.
+3. Après validation, les réglages sont sauvegardés et le téléchargement est lancé.
+4. Android fournit la progression réelle. Le téléchargement peut être annulé.
+5. Le fichier est contrôlé : empreinte SHA-256, nom du paquet, version et certificat de signature.
+6. Une fois le fichier prêt, l’utilisateur ouvre l’installation et la valide dans Android.
+
+Une autorisation Android d’installation depuis cette application peut être demandée. L’application n’installe pas silencieusement une nouvelle version. Quand la vérification automatique est activée, elle s’effectue après le démarrage puis toutes les six heures pendant que l’application fonctionne. Une connexion Internet est nécessaire.
+
+**Stockage et nettoyage :** Paramètres → Mises à jour → Stockage et nettoyage. L’utilisateur actualise les tailles, choisit une catégorie, consulte l’aperçu puis confirme le nettoyage. Les catégories concernent le cache de cette application, son emplacement de miniatures en cache et les anciens APK qu’elle a téléchargés. Le nettoyage conserve les réglages, les trajets, les photos personnelles, les fichiers des autres applications et le téléchargement actuel protégé. Il ne sert pas à nettoyer Waze, Google Maps ou tout le stockage Android.
+
+## Détail par fonction
 
 ## 1. Installation et équipement
 
-![Photo réelle de l’installation, fournie par l’utilisateur avant la 7.21](docs/images/01-installation-reelle.jpg)
+*Images : voir la section Captures ci-dessus.*
 
 *photo de l’installation réelle. Le lanceur affiche le décor et les raccourcis, tandis que Waze occupe une zone à côté. Cette photo montre une version antérieure à la 7.21 ; elle ne prouve pas le fonctionnement des nouvelles options sur le poste.*
 
@@ -55,7 +247,7 @@ Le lanceur peut utiliser les informations GPS et les signaux du véhicule lorsqu
 
 ## 2. Accueil et raccourcis
 
-![Image extraite de la vidéo réelle fournie, antérieure à la 7.21](docs/images/02-extrait-video-reelle.png)
+*Images : voir la section Captures ci-dessus.*
 
 *extrait de la vidéo d’utilisation. Il montre le décor automobile, les indications affichées, la zone GPS et les raccourcis. Les panneaux visibles correspondent à l’ancienne version filmée ; ils ne sont pas une illustration des corrections 7.21.*
 
@@ -87,15 +279,13 @@ L’actualisation des noms est distincte de l’animation : le décor peut défi
 
 ## 5. Décor 7.21 : exemples issus du code
 
-![Rendu du décor ville 7.21 avec le sprite d’origine](docs/images/03-rendu-ville-721.png)
+*Images : voir la section Captures ci-dessus.*
 
 *exemple du décor « Ville », calculé par le moteur Canvas 7.21 et affiché avec le sprite de voiture d’origine. Les options sont activées pour la démonstration. « VILLE — APERÇU » n’est pas une localisation réelle. Ce rendu isolé ne montre pas l’interface complète ni Waze.*
 
-![Rendu du décor village 7.21 avec le sprite d’origine](docs/images/04-rendu-village-721.png)
 
 *exemple du décor « Village » à une heure de démonstration, avec maisons, végétation et panneau sur le côté. Les bâtiments et le paysage sont décoratifs ; ils ne reproduisent pas les lieux traversés.*
 
-![Rendu autoroute de nuit 7.21 avec le sprite d’origine](docs/images/05-rendu-autoroute-721.png)
 
 *exemple du décor « Autoroute », de nuit et sous une pluie de démonstration. Les véhicules opposés sont représentés sur la chaussée séparée. Le trafic dessiné n’est pas une détection des véhicules réels.*
 
@@ -169,17 +359,7 @@ Le soleil, la lune et le ciel progressif disposent aussi des réglages existants
 
 L’aperçu local permet de comparer ville, village, campagne, forêt et autoroute, ainsi que plusieurs heures et météos. Il utilise des données de démonstration et ne change ni le GPS réel ni les données du véhicule.
 
-## 6. Paramètres, recherche et personnalisation
-
-La recherche est placée en haut des paramètres. Elle cherche dans les noms des rubriques et dans leur contenu. Un filtre réduit les résultats à une catégorie. La dictée est proposée lorsque le poste dispose d’un service vocal utilisable ; le clavier reste disponible sinon.
-
-Le défilement est conservé quand un changement de réglage recrée l’interface, afin d’éviter de revenir au début de la page après chaque appui.
-
-Les réglages existants comprennent notamment la disposition de l’accueil, les widgets, les raccourcis, les thèmes, les profils, le cadre GPS et les fonctions liées au véhicule. Une possibilité présente dans le code ne signifie pas que le matériel correspondant est installé sur chaque autoradio.
-
-**Images à compléter :** captures Android des pages Recherche, Décor, Téléchargement et Stockage de la 7.21. Aucun faux écran de ces pages n’est utilisé dans cette proposition.
-
-## 7. Informations du véhicule, trajets et entretien
+## 6. Informations du véhicule, trajets et entretien
 
 Les informations du véhicule sont affichées lorsqu’elles sont reçues et exploitables. Selon le poste et le boîtier, cela peut concerner la vitesse, le carburant, l’autonomie ou certains états. L’apprentissage et le diagnostic aident à identifier ce qui arrive réellement ; ils ne créent pas les capteurs manquants.
 
@@ -189,49 +369,24 @@ Les données d’entretien, les échéances, les pleins et les historiques doive
 
 Les traces GPS de parcours ne sont pas incluses dans la sauvegarde des réglages. Il ne faut pas annoncer une sauvegarde complète des trajets en parlant de la seule sauvegarde de configuration.
 
-## 8. Mises à jour et téléchargement — N35
+## 7. Installer la version 8.18
 
-**Où régler :** Paramètres → Mises à jour → Téléchargement et vérification.
-
-1. L’application vérifie si une nouvelle version est annoncée sur GitHub.
-2. Une proposition permet de reporter ou de demander le téléchargement.
-3. Après validation, les réglages sont sauvegardés et le téléchargement est lancé.
-4. Android fournit la progression réelle. Le téléchargement peut être annulé.
-5. Le fichier est contrôlé : empreinte SHA-256, nom du paquet, version et certificat de signature.
-6. Une fois le fichier prêt, l’utilisateur ouvre l’installation et la valide dans Android.
-
-Une autorisation Android d’installation depuis cette application peut être demandée. L’application n’installe pas silencieusement une nouvelle version.
-
-Quand la vérification automatique est activée, elle s’effectue après le démarrage puis toutes les six heures pendant que l’application fonctionne. Une connexion Internet est nécessaire. Il ne s’agit pas d’un contrôle permanent lorsque le poste est éteint.
-
-La version est annoncée aux appareils seulement après publication de l’APK. La 7.21 est disponible dans les Releases du dépôt.
-
-## 9. Gestion des fichiers — N46
-
-**Où régler :** Paramètres → Mises à jour → Stockage et nettoyage.
-
-L’utilisateur actualise les tailles, choisit une catégorie, consulte l’aperçu puis confirme le nettoyage. Les catégories concernent le cache de cette application, son emplacement de miniatures en cache et les anciens APK qu’elle a téléchargés. Une catégorie peut être vide.
-
-Le nettoyage conserve les réglages, les trajets, les photos personnelles, les fichiers des autres applications et le téléchargement actuel protégé. Il ne sert pas à nettoyer Waze, Google Maps ou tout le stockage Android.
-
-## 10. Installer la version 7.21
-
-- Télécharger **Accueil2008GT_v7.21.apk** depuis la release officielle du dépôt.
+- Télécharger **Accueil2008GT_v8.18.apk** depuis la release officielle du dépôt.
 - Sauvegarder les réglages depuis l’application.
 - Ouvrir l’APK sur l’autoradio et suivre les demandes Android.
 - Installer par-dessus la version précédente, sans désinstaller, pour conserver les données de l’application.
-- Activer ensuite les effets souhaités dans Paramètres → Navigation.
+- Activer ensuite les effets souhaités dans Paramètres → Navigation. Chaque nouveauté peut se couper dans Réglages › Aide et dépannage › Nouveautés à tester.
 
-APK : [release 7.21](https://github.com/Roudousa-67/accueil2008/releases/tag/v7.21).
+APK : [release 8.18](https://github.com/Roudousa-67/accueil2008/releases/tag/v8.18) — empreinte SHA-256 : `e443524a0ef4ba3d67eb0d9ddb8e3c7b06dfd22b0a3fa1ec0dd6785c833aedf0`.
 Dépôt à utiliser pour la vérification des mises à jour : `Roudousa-67/accueil2008`.
 
-## 11. Vérifications et limites
+## 8. Vérifications et limites
 
-La 7.21 a passé 361 contrôles automatisés : 113 régressions existantes, 226 contrôles pour les nouvelles fonctions et 22 tests natifs de politique de fichiers. La signature est identique à celle de la 7.20 et les fichiers embarqués ont été comparés aux sources.
+La 8.18 a passé les contrôles automatisés (`npm test --prefix tests`, nouveau `tests/v818.cjs`) et des captures dans Chromium. La signature est identique à celle des versions précédentes et les fichiers embarqués ont été comparés aux sources.
 
-Ces contrôles ne constituent pas un essai physique sur l’autoradio. Les performances, l’intégration GPS, le micro, les signaux CAN, le téléchargement Android et l’installation restent à confirmer sur le poste réel. Les retours de son utilisateur permettront de corriger les problèmes observés.
+Ces contrôles ne constituent pas un essai physique sur l’autoradio. Non vérifié sur l’autoradio : les flux radio, archive.org et radio-browser n’étaient pas joignables depuis la machine de test ; la lecture audio et le régime moteur restent à confirmer, comme le gain réel au démarrage sur le K706, la taille du texte sur le WebView du K706, le QR du carnet et « Plein ici ? ». Les performances, l’intégration GPS, le micro, les signaux CAN, le téléchargement Android et l’installation restent à confirmer sur le poste réel.
 
-## 12. Crédits
+## 9. Crédits
 
 Modèle « 2018 Peugeot 2008 » : tonielpro520 sur Sketchfab, licence CC BY 4.0, conformément aux crédits embarqués. SunCalc 1.9.0 : Vladimir Agafonkin, licence BSD. Les bibliothèques, les polices et les données utilisées conservent leurs licences respectives.
 
