@@ -107,7 +107,7 @@
  let wmap = null;
  function mapHtml(p) { return `<div style="font-size:15px;color:${p.mut};margin:10px 0 8px">Touche un pays : ses radios les plus écoutées s’affichent dans l’annuaire.</div><div id="wmap820" style="height:440px;border-radius:16px;overflow:hidden;background:#aad3df"></div>`; }
  function mapMount() {
-  const el = document.getElementById('wmap820'); if (!el || typeof L === 'undefined') return;
+  const el = document.getElementById('wmap820'); if (!el) return; if (typeof L === 'undefined') { (typeof L !== 'undefined' ? Promise.resolve() : (window.Perf725 ? Perf725.script('lib/leaflet.js') : Promise.reject())).then(mapMount, () => {}); return; }
   if (wmap && wmap.getContainer() === el) return; if (wmap) safe(() => wmap.remove());
   wmap = L.map(el, { zoomControl: true, attributionControl: true, worldCopyJump: true }).setView([30, 10], 2);
   if (window.Maps738) safe(() => Maps738.tiles(wmap, { traffic: false })); else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(wmap);

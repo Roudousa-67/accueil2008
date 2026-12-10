@@ -133,7 +133,7 @@
  const RD = { map: null, frames: [], i: 0, layers: [], timer: 0 };
  function radarClose() { clearInterval(RD.timer); safe(() => RD.map && RD.map.remove()); RD.map = null; RD.layers = []; const o = document.getElementById('radar820'); if (o) o.remove(); }
  async function radarOpen() {
-  radarClose(); if (typeof L === 'undefined') { toast('Carte indisponible.'); return; }
+  radarClose(); if (typeof L === 'undefined') { try { await (typeof L !== 'undefined' ? Promise.resolve() : (window.Perf725 ? Perf725.script('lib/leaflet.js') : Promise.reject())); } catch (err) { toast('Carte indisponible.'); return; } }
   const o = document.createElement('div'); o.id = 'radar820'; o.style.cssText = 'position:absolute;inset:0;z-index:80;background:#05080b;display:flex;flex-direction:column';
   o.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;color:#fff"><b style="font-size:22px">🌧️ Radar de pluie</b><span id="rdt820" style="font-size:17px"></span><button data-act="rg820:radarx" style="height:52px;padding:0 20px;border-radius:14px;background:#ffffff1a;color:#fff;font-size:17px;font-weight:700">✕ Fermer</button></div><div id="rdm820" style="flex:1;min-height:0"></div><div style="color:#fff9;font-size:12.5px;padding:6px 18px">Radar RainViewer, deux dernières heures, image toutes les 10 min.</div>`;
   scr().appendChild(o);

@@ -67,7 +67,7 @@
  // Xtream : le flux « .ts » se lit en HLS en remplaçant l'extension (proposé par la plupart des serveurs).
  const hlsUrl = u => /\/live\/[^/]+\/[^/]+\/\d+\.ts(\?|$)/.test(u) ? u.replace(/\.ts(\?|$)/, '.m3u8$1') : u;
  async function play(ch) {
-  stop(); T.cur = ch; T.perr = ''; const v = video(), u = hlsUrl(ch.url);
+  stop(true); T.cur = ch; T.perr = ''; const v = video(), u = hlsUrl(ch.url);
   safe(() => { if (typeof media !== 'undefined' && media && media.playing && A) A.media('pause'); });
   safe(() => AP.AU.el && AP.AU.el.pause());
   try {
@@ -84,7 +84,7 @@
   const L = store.get('tvLast820', []).filter(x => x.url !== ch.url); L.unshift(ch); store.set('tvLast820', L.slice(0, 8));
   redraw(); setTimeout(mount, 0);
  }
- function stop() { if (hls) { safe(() => hls.destroy()); hls = null; } if (vid) { safe(() => { vid.pause(); vid.removeAttribute('src'); vid.load(); }); } T.cur = null; }
+ function stop(keep) { if (hls) { safe(() => hls.destroy()); hls = null; } if (vid) { safe(() => { vid.pause(); vid.removeAttribute('src'); vid.load(); }); } T.cur = null; if (T.pip && !keep) { T.pip = false; safe(() => pipPaint(false)); } }
  // 523 : « Auto » laisse hls.js choisir selon le débit mesuré ; « Économie » plafonne à la plus petite qualité ≥ 360p.
  function applyQuality() {
   if (!hls) return; const q = conf().q, L = hls.levels || [];
@@ -93,7 +93,7 @@
   else { hls.autoLevelCapping = -1; hls.currentLevel = -1; }
  }
  function mount() {
-  const slot = document.getElementById('tvslot820'); if (!slot || !vid) return;
+  const slot = document.getElementById('tvslot820') || (T.pip && T.cur ? pipSlot() : null); if (!slot || !vid) return;
   if (vid.parentElement !== slot) slot.insertBefore(vid, slot.firstChild);
   vid.style.objectFit = conf().fit === 'fill' ? 'fill' : conf().fit === 'cover' ? 'cover' : 'contain';
   guard();
@@ -103,8 +103,52 @@
   const slot = document.getElementById('tvslot820'), veil = document.getElementById('tvveil820'), r = rolling();
   if (vid) vid.style.visibility = r ? 'hidden' : 'visible';
   if (veil) veil.style.display = r && T.cur ? 'flex' : 'none';
-  if (!slot && vid && vid.parentElement) { vid.remove(); }   // hors de la page Télé : plus d'image du tout
+  if (!slot && !(T.pip && T.cur) && vid && vid.parentElement) { vid.remove(); }   // hors de la page Télé et sans petite fenêtre : plus d'image
+  if (vid2) vid2.style.visibility = r ? 'hidden' : 'visible';
+  pipPaint(r);
  }
+ // ======================= Petite fenêtre (8.21) =======================
+ // La télé reste dans un coin pendant que tu utilises le reste de l'appli. En roulant : seulement le son,
+ // la fenêtre devient une barre audio (chaîne, programme, ‹ › pour changer) ; l'image revient à l'arrêt.
+ const PIPSZ = { s: 300, m: 400, l: 520 };
+ const pipConf = () => Object.assign({ corner: 'br', size: 'm' }, store.get('tvPip821', {}) || {});
+ function pipEl() {
+  let o = document.getElementById('pip821'); if (o) return o;
+  o = document.createElement('div'); o.id = 'pip821';
+  o.innerHTML = `<div id="pipbox821" style="position:relative;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #ffffff55,0 10px 30px #000c"><div id="pipslot821" style="position:absolute;inset:0"></div><div id="pipveil821" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:12px;padding:0 12px;background:#0b0f14;color:#fff"></div><div id="pipbar821" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;padding:6px;background:linear-gradient(transparent,#000d);color:#fff"></div></div>`;
+  (document.getElementById('stage') || document.body).appendChild(o); return o;
+ }
+ const pipSlot = () => { pipEl(); return document.getElementById('pipslot821'); };
+ const pb = (a, t, x) => `<button data-act="${a}" style="flex:none;height:44px;min-width:44px;padding:0 10px;border-radius:10px;background:#ffffff26;color:#fff;font-size:18px;font-weight:700;${x || ''}">${t}</button>`;
+ function pipPaint(r) {
+  const onTv = typeof tab !== 'undefined' && tab === 'outils' && AP.S.sub === 'tv', show = !!(T.pip && T.cur && !onTv);
+  let o = document.getElementById('pip821'); if (!show) { if (o) o.style.display = 'none'; return; }
+  o = pipEl(); const c = pipConf(), w = PIPSZ[c.size] || 400, h = r ? 64 : Math.round(w * 9 / 16), m = 18;
+  o.style.cssText = `position:absolute;z-index:1500;width:${w}px;${c.corner[0] === 't' ? 'top:' + (m + 60) : 'bottom:' + m}px;${c.corner[1] === 'l' ? 'left:' + (m + 70) : 'right:' + m}px;display:block`;
+  const box = document.getElementById('pipbox821'); box.style.height = h + 'px';
+  const nn = nowNext(T.cur)[0], key = [r, T.cur.url, nn && nn.t, c.corner, c.size].join('|');
+  if (o.dataset.k === key) return; o.dataset.k = key;
+  const veil = document.getElementById('pipveil821'), bar = document.getElementById('pipbar821');
+  veil.style.display = r ? 'flex' : 'none'; bar.style.display = r ? 'none' : 'flex';
+  const logo = T.cur.logo && /^https:/.test(T.cur.logo) ? `<img src="${e(T.cur.logo)}" alt="" style="width:40px;height:40px;object-fit:contain;flex:none" onerror="this.remove()">` : '<span style="font-size:26px">📺</span>';
+  veil.innerHTML = `${pb('tv820:nx:-1', '‹')}${logo}<span style="flex:1;min-width:0"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🔊 ${e(T.cur.name)}</b><span style="font-size:12.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${nn ? e(nn.t) : 'Son seul en roulant · image à l’arrêt'}</span></span>${pb('tv820:nx:1', '›')}${pb('tv820:pipx', '✕')}`;
+  bar.innerHTML = `${pb('tv820:nx:-1', '‹')}<b style="flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(T.cur.name)}${nn ? ' · ' + e(nn.t) : ''}</b>${pb('tv820:nx:1', '›')}${pb('tv820:corner', '⇲')}${pb('tv820:size', '⤢')}${pb('tv820:open', '⛶')}${pb('tv820:pipx', '✕')}`;
+ }
+ // Chaîne suivante / précédente : parmi les favorites (sinon les dernières regardées).
+ function nextCh(d) {
+  const L = favs().length ? favs() : store.get('tvLast820', []); if (!L.length || !T.cur) return;
+  const i = L.findIndex(x => x.url === T.cur.url), ch = L[((i < 0 ? 0 : i + d) % L.length + L.length) % L.length]; if (ch && ch.url !== T.cur.url) play(ch);
+ }
+ // 2e chaîne en vignette dans le lecteur (sans le son) ; toucher la vignette échange les deux.
+ let hls2 = null, vid2 = null;
+ async function play2(ch) {
+  stop2(); T.cur2 = ch; if (!vid2) { vid2 = document.createElement('video'); vid2.muted = true; vid2.setAttribute('playsinline', ''); vid2.style.cssText = 'width:100%;height:100%;background:#000;display:block;object-fit:cover'; }
+  const u = hlsUrl(ch.url);
+  try { const H = /\.m3u8(\?|$)/i.test(u) ? await loadHls() : null; if (H && H.isSupported()) { hls2 = new H({ maxBufferLength: 10, capLevelToPlayerSize: true, startLevel: 0 }); hls2.on(H.Events.MANIFEST_PARSED, () => { hls2.autoLevelCapping = 0; vid2.play().catch(() => {}); }); hls2.loadSource(u); hls2.attachMedia(vid2); } else { vid2.src = u; vid2.play().catch(() => {}); } } catch (err) { /* vignette muette : on ignore */ }
+  redraw(); setTimeout(mount2, 0);
+ }
+ function stop2() { if (hls2) { safe(() => hls2.destroy()); hls2 = null; } if (vid2) safe(() => { vid2.pause(); vid2.removeAttribute('src'); vid2.load(); vid2.remove(); }); T.cur2 = null; }
+ function mount2() { const s2 = document.getElementById('tvslot2821'); if (s2 && vid2 && vid2.parentElement !== s2) s2.appendChild(vid2); }
  setInterval(guard, 800);
  function quality() { if (!hls || !hls.levels || hls.currentLevel < 0) return ''; const l = hls.levels[hls.currentLevel]; return l && l.height ? l.height + 'p' : ''; }
 
@@ -156,10 +200,11 @@
   if (!T.cur) return '';
   const c = conf(), nn = nowNext(T.cur);
   return `<div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9;max-height:52vh;margin-bottom:10px"><div id="tvslot820" style="position:absolute;inset:0"></div>
+   ${T.cur2 ? `<div style="position:absolute;top:12px;right:12px;width:30%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 2px #fff,0 6px 18px #000a;z-index:2"><div id="tvslot2821" style="position:absolute;inset:0"></div><div style="position:absolute;left:0;right:0;bottom:0;padding:3px 6px;background:#000a;color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(T.cur2.name)} · muet</div><button data-act="tv820:swap" aria-label="Échanger" style="position:absolute;inset:0;z-index:2"></button></div>` : ''}
    <div id="tvveil820" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:46px">🔇🖼️</div><b style="font-size:22px">Image coupée en roulant</b><span style="font-size:16px;opacity:.8">Le son continue. L’image revient à l’arrêt (code de la route, R412-6-2).</span></div>
    ${T.perr ? `<div style="position:absolute;left:0;right:0;bottom:0;padding:10px;background:#000c;color:#F0B070">${e(T.perr)}</div>` : ''}</div>
    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b style="font-size:18px;flex:1;min-width:200px">${e(T.cur.name)}${nn[0] ? ` <span style="font-weight:400;color:${p.mut};font-size:15px">· ${e(nn[0].t)}${nn[1] ? ' · ensuite ' + hm(nn[1].s) + ' ' + e(nn[1].t) : ''}</span>` : ''}</b>
-   ${[['contain', 'Ajustée'], ['cover', 'Remplie'], ['fill', 'Étirée']].map(([k, l]) => chip(p, 'tv820:fit:' + k, l, c.fit === k)).join('')}${[['auto', 'Qualité auto' + (quality() ? ' (' + quality() + ')' : '')], ['eco', 'Économie'], ['max', 'Max']].map(([k, l]) => chip(p, 'tv820:q:' + k, l, c.q === k)).join('')}${chip(p, 'tv820:stop', '■ Arrêter')}</div>`;
+   ${[['contain', 'Ajustée'], ['cover', 'Remplie'], ['fill', 'Étirée']].map(([k, l]) => chip(p, 'tv820:fit:' + k, l, c.fit === k)).join('')}${[['auto', 'Qualité auto' + (quality() ? ' (' + quality() + ')' : '')], ['eco', 'Économie'], ['max', 'Max']].map(([k, l]) => chip(p, 'tv820:q:' + k, l, c.q === k)).join('')}${chip(p, 'tv820:pip', '🗗 Petite fenêtre')}${T.cur2 ? chip(p, 'tv820:swap', '⇄ Échanger') + chip(p, 'tv820:twox', '✕ 2e chaîne') : chip(p, 'tv820:two', '➕ 2e chaîne', T.pick2)}${chip(p, 'tv820:stop', '■ Arrêter')}</div>${T.pick2 ? `<div style="font-size:15px;color:${p.acc};margin:-4px 0 10px">Touche la chaîne à mettre en vignette (sans le son, touche la vignette pour l’échanger).</div>` : ''}`;
  }
  function tvPage(p) {
   const c = conf(); if (T.setup || !m3uUrl(c)) return setupHtml(p);
@@ -196,7 +241,10 @@
  AP.addApp('tv', '📺', 'Télévision', 'tv820', () => T.cur ? '▶ ' + T.cur.name : conf().m3u || conf().srv ? favs().length + ' favorite' + (favs().length > 1 ? 's' : '') + ' · à l’arrêt' : 'Ton IPTV, à l’arrêt seulement', tvPage);
  // Quitter la page Télé arrête la vidéo (pas d'image ailleurs, pas de 4G pour rien).
  const r0 = window.render;
- window.render = function () { const o = r0.apply(this, arguments); safe(() => { if (T.cur && !(tab === 'outils' && AP.S.sub === 'tv')) stop(); else if (tab === 'outils' && AP.S.sub === 'tv') mount(); }); return o; };
+ window.render = function () { const o = r0.apply(this, arguments); safe(() => { const onTv = tab === 'outils' && AP.S.sub === 'tv';
+  if (!onTv && T.cur2) stop2();
+  if (T.cur && !onTv && !T.pip) stop(); else { mount(); if (onTv) mount2(); }
+  pipPaint(rolling()); }); return o; };
 
  // ======================= 397. Widget « Ce soir à la télé » =======================
  if (typeof GBLOCKS !== 'undefined') GBLOCKS.tvsoir820 = { n: 'Ce soir à la télé', r: (p, w, h) => {
@@ -220,13 +268,23 @@
   if (op === 'grp') { const G = groups(); T.grp = x === '' ? '' : (G[+x] || [''])[0]; render(); return; }
   if (op === 'fit') { c.fit = x; store.set('iptv820', c); render(); return; }
   if (op === 'q') { c.q = x; store.set('iptv820', c); applyQuality(); render(); return; }
-  if (op === 'stop') { stop(); render(); return; }
+  if (op === 'stop') { stop2(); stop(); render(); return; }
+  if (op === 'pip') { if (!T.cur) return; T.pip = true; stop2(); AP.S.sub = 'home'; render(); toast('La télé reste dans un coin. ⛶ pour revenir en grand.'); return; }
+  if (op === 'pipx') { T.pip = false; stop(); pipPaint(false); render(); return; }
+  if (op === 'open') { tab = 'outils'; AP.S.sub = 'tv'; render(); return; }
+  if (op === 'nx') { nextCh(+x); return; }
+  if (op === 'corner') { const pc = pipConf(), C = ['br', 'bl', 'tl', 'tr']; pc.corner = C[(C.indexOf(pc.corner) + 1) % 4]; store.set('tvPip821', pc); pipPaint(rolling()); return; }
+  if (op === 'size') { const pc = pipConf(), Z = ['s', 'm', 'l']; pc.size = Z[(Z.indexOf(pc.size) + 1) % 3]; store.set('tvPip821', pc); pipPaint(rolling()); return; }
+  if (op === 'two') { T.pick2 = !T.pick2; render(); return; }
+  if (op === 'twox') { stop2(); render(); return; }
+  if (op === 'swap') { if (!T.cur2) return; const a = T.cur, b = T.cur2; stop2(); play(b).then(() => a && play2(a)); return; }
   if (op === 'epg') { loadEpg(true); return; }
   const L = listOf(x), ch = L[+y]; if (!ch) return;
+  if (op === 'play' && T.pick2) { T.pick2 = false; if (!T.cur || ch.url !== T.cur.url) play2(ch); else render(); return; }
   if (op === 'play') { if (rolling()) toast('🔇 En roulant, seul le son est diffusé ; l’image revient à l’arrêt.'); play(ch); return; }
   if (op === 'fav') { const F = favs(), has = F.some(f => f.url === ch.url); store.set('tvFav820', has ? F.filter(f => f.url !== ch.url) : F.concat([{ name: ch.name, url: ch.url, logo: ch.logo, id: ch.id, grp: ch.grp }]).slice(0, 60)); if (!has) store.set('epg820', null); T.epg = null; render(); return; }
   return act0.apply(this, arguments);
  };
  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'tvq820') { ev.preventDefault(); act('tv820:find'); } });
- window.Iptv820 = { T, conf, parseM3U, parseXmltv, xd, m3uUrl, epgUrl, hlsUrl, nowNext, tonight, play, stop, guard, KIDS, favs, loadList, loadEpg };
+ window.Iptv820 = { pipPaint, pipConf, nextCh, play2, stop2, T, conf, parseM3U, parseXmltv, xd, m3uUrl, epgUrl, hlsUrl, nowNext, tonight, play, stop, guard, KIDS, favs, loadList, loadEpg };
 })();
