@@ -27,7 +27,7 @@
  function relayStop() { if (relay && relay.timer) clearInterval(relay.timer); relay = null; }
  function relayStart(kind) {
   relayStop();
-  relay = { topic: randomTopic(), kind, since: Math.floor(Date.now() / 1000) - 5, until: Date.now() + 15 * 60000, seen: new Set(), busy: false, got: 0 };
+  relay = { topic: randomTopic(), kind, since: Math.floor(Date.now() / 1000) - 5, until: Date.now() + (+store.get('qrMin820', 15) || 15) * 60000, seen: new Set(), busy: false, got: 0 };
   relay.timer = setInterval(relayPoll, 3000);
   return relay;
  }
@@ -82,14 +82,14 @@
    if (pageOK === false) return head + `<p style="max-width:700px;text-align:center;line-height:1.5">La page d’envoi pour le téléphone n’est pas encore en ligne.<br>Sur GitHub : ton dépôt <b>accueil2008</b> → <b>Settings</b> → <b>Pages</b> → Source « Deploy from a branch », branche <b>main</b>, dossier <b>/docs</b> → <b>Save</b>. Attends 1 à 2 minutes puis touche « Réessayer ».</p><div style="display:flex;gap:10px">${chipBtn(p, 'transfer738:retry', 'Réessayer', true)}${chipBtn(p, 'transfer738:wifi', 'Passer par le Wi-Fi de l’autoradio')}</div>`;
    const r = relayStart(kind), url = `${PAGE()}#t=${r.topic}&k=${encodeURIComponent(kind)}&x=${r.until}`;
    current = { kind, file, at: Date.now(), via: 'internet' };
-   return head + `<div style="background:#fff;padding:14px;border-radius:14px">${qrSvg(url)}</div><p id="transferStatus738" role="status" style="margin:0">QR valable 15 minutes · en attente du téléphone</p><p style="max-width:680px;text-align:center;line-height:1.45;margin:0">Scanne le QR avec l’appareil photo de ton téléphone. <b>Pas besoin de Wi-Fi</b> : la 4G suffit, des deux côtés. Puis ${kind === 'ticket' ? 'prends le ticket en photo' : 'choisis le fichier'} et touche Envoyer.</p>${chipBtn(p, 'transfer738:wifi', 'Passer plutôt par le Wi-Fi de l’autoradio')}`;
+   return head + `<div style="background:#fff;padding:14px;border-radius:14px">${qrSvg(url)}</div><p id="transferStatus738" role="status" style="margin:0">QR valable ${+store.get('qrMin820', 15) || 15} minutes · en attente du téléphone</p><p style="max-width:680px;text-align:center;line-height:1.45;margin:0">Scanne le QR avec l’appareil photo de ton téléphone. <b>Pas besoin de Wi-Fi</b> : la 4G suffit, des deux côtés. Puis ${kind === 'ticket' ? 'prends le ticket en photo' : 'choisis le fichier'} et touche Envoyer.</p>${chipBtn(p, 'transfer738:wifi', 'Passer plutôt par le Wi-Fi de l’autoradio')}`;
   }
   if (!s.native) return head + `<p style="max-width:640px;text-align:center">Le module Android installé ne contient pas encore le serveur de l’autoradio. Installe la version complète 7.38 depuis Paramètres → Mises à jour.</p>`;
   if (!s.running) return head + `<p style="max-width:640px;text-align:center">Le serveur de l’autoradio n’a pas pu démarrer${s.error ? ' : ' + esc(s.error) : ''}.</p>${chipBtn(p, 'transfer738:retry', 'Réessayer', true)}`;
   if (!s.ip) return head + `<p style="max-width:680px;text-align:center;line-height:1.5">L’autoradio n’est sur aucun réseau Wi-Fi. Comme il utilise sa propre carte SIM :<br>1. Active son <b>point d’accès Wi-Fi</b> (partage de connexion).<br>2. Connecte ton téléphone à ce Wi-Fi.<br>3. Touche « Réessayer ».</p><div style="display:flex;gap:10px">${chipBtn(p, 'transfer738:hotspot', 'Ouvrir le point d’accès', true)}${chipBtn(p, 'transfer738:retry', 'Réessayer')}</div>`;
   const n = native(), token = n.newToken(kind, 15, file || ''), url = `${s.url}/?t=${token}`;
   current = { kind, file, at: Date.now(), received: s.received };
-  return head + `<div style="background:#fff;padding:14px;border-radius:14px">${qrSvg(url)}</div><p id="transferStatus738" role="status" style="margin:0">QR valable 15 minutes · en attente du téléphone</p><p style="max-width:680px;text-align:center;line-height:1.45;margin:0">Ton téléphone doit être connecté au Wi-Fi de l’autoradio (${esc(s.ip)}). Scanne le QR avec l’appareil photo puis ${kind === 'telechargement' ? 'touche « Télécharger le rapport »' : 'choisis la photo ou le fichier à envoyer'}.</p>`;
+  return head + `<div style="background:#fff;padding:14px;border-radius:14px">${qrSvg(url)}</div><p id="transferStatus738" role="status" style="margin:0">QR valable ${+store.get('qrMin820', 15) || 15} minutes · en attente du téléphone</p><p style="max-width:680px;text-align:center;line-height:1.45;margin:0">Ton téléphone doit être connecté au Wi-Fi de l’autoradio (${esc(s.ip)}). Scanne le QR avec l’appareil photo puis ${kind === 'telechargement' ? 'touche « Télécharger le rapport »' : 'choisis la photo ou le fichier à envoyer'}.</p>`;
  }
  function open(kind, file) {
   close();
@@ -103,7 +103,7 @@
   if (internetMode() && kind !== 'telechargement') checkPage().then(ok => { if (!ok && overlay && overlay._fill === fill) { relayStop(); fill(); } });
   timer = setInterval(() => {
    if (!overlay) return;
-   if (current && Date.now() - current.at > 15 * 60000) { const el = $('transferStatus738'); if (el) el.textContent = 'Ce QR a expiré : touche « Fermer » puis recommence.'; }
+   if (current && Date.now() - current.at > (+store.get('qrMin820', 15) || 15) * 60000) { const el = $('transferStatus738'); if (el) el.textContent = 'Ce QR a expiré : touche « Fermer » puis recommence.'; }
   }, 5000);
  }
  // Appelé par le module Android à chaque fichier reçu.
@@ -142,7 +142,7 @@
    + row('Serveur de l’autoradio', state, s.native ? (s.running ? chipBtn(p, 'transfer738:stop', 'Arrêter') : chipBtn(p, 'transfer738:start', 'Démarrer', true)) : '')
    + row('Réseau', net, s.ip ? '' : chipBtn(p, 'transfer738:hotspot', 'Point d’accès'))
    + row('Stockage réservé', `${mo(s.used)} utilisés sur 1 Go · ${s.files || 0} fichiers. Une fois plein, les fichiers les plus anciens non rattachés à un plein sont supprimés.<div style="height:8px;border-radius:5px;background:#ffffff22;margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pct.toFixed(1)}%;background:#61b04a"></i></div>`)
-   + row('Envoyer depuis le téléphone', 'Un QR valable 15 minutes, pour ce seul envoi.', chipBtn(p, 'transfer738:ticket', 'Ticket', true) + chipBtn(p, 'transfer738:gpx', 'Trajet GPX') + chipBtn(p, 'transfer738:fichier', 'Autre fichier'))
+   + row('Envoyer depuis le téléphone', 'Un QR valable ' + (+store.get('qrMin820', 15) || 15) + ' minutes, pour ce seul envoi.', chipBtn(p, 'transfer738:ticket', 'Ticket', true) + chipBtn(p, 'transfer738:gpx', 'Trajet GPX') + chipBtn(p, 'transfer738:fichier', 'Autre fichier'))
    + (files.length ? `<div style="margin-top:10px">${files.map(f => setRow(p, esc(f.name), `${mo(f.size)} · ${new Date(f.time).toLocaleString('fr-FR')}${f.kept ? ' · rattaché à un plein' : ''}`, f.kept ? '' : chipBtn(p, 'transfer738:remove:' + f.name, 'Supprimer'))).join('')}</div>` : '');
  }
  const cat = SETCATS.find(c => c[0] === 'Trajets et carburant');

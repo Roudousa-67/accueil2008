@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Notes de la 2008</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;font:17px/1.45 -apple-system,system-ui,sans-serif;background:#0f1622;color:#eef2f7}
+ main{max-width:520px;margin:0 auto;padding:18px 14px 50px;display:flex;flex-direction:column;gap:14px}
+ h1{font-size:22px;margin:0}
+ .tabs{display:flex;gap:8px}.tabs button{flex:1}
+ button{font:inherit;border:0;border-radius:12px;padding:12px;background:#2a3648;color:#eef2f7;font-weight:700}
+ button.on{background:#e0312b;color:#fff}
+ .row{display:flex;gap:8px;align-items:center;background:#1a2433;border-radius:14px;padding:8px}
+ .row span{flex:1;white-space:pre-wrap;word-break:break-word}.row.done span{text-decoration:line-through;opacity:.55}
+ .row button{padding:10px 14px}
+ input{font:inherit;padding:12px;border-radius:12px;border:0;flex:1;min-width:0}
+ .petit{font-size:13px;color:#9fb0c4}
+</style>
+</head>
+<body>
+<main>
+ <h1>Notes de la 2008 📝</h1>
+ <div class="tabs"><button id="tn" class="on">Notes</button><button id="tc">🛒 Courses</button></div>
+ <div style="display:flex;gap:8px"><input id="t" maxlength="400" placeholder="Écris ou dicte (micro du clavier)"><button id="add" class="on">＋</button></div>
+ <div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+ <p class="petit" id="etat"></p>
+</main>
+<script>
+(() => {
+ 'use strict';
+ // Même boîte aux lettres que l'autoradio (ntfy.sh) : chaque côté envoie la liste entière, la plus récente gagne.
+ const topic = (location.hash.match(/t=(a08n-[0-9a-f]{8,40})/) || [])[1] || '';
+ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+ const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+ let S = ls('n820', { notes: [], courses: [], at: 0 }), cur = 'notes', since = Math.floor(Date.now() / 1000) - 86400, seen = {};
+ function draw() {
+  $('tn').classList.toggle('on', cur === 'notes'); $('tc').classList.toggle('on', cur === 'courses');
+  const L = S[cur] || [];
+  $('list').innerHTML = L.length ? L.map((x, i) => `<div class="row${x.done ? ' done' : ''}"><button data-d="${i}">${x.done ? '✓' : '○'}</button><span>${esc(x.t)}</span><button data-x="${i}">✕</button></div>`).join('') : '<p class="petit">Rien pour l’instant.</p>';
+ }
+ function send() {
+  S.at = Date.now(); save('n820', S); draw();
+  if (!topic) { $('etat').textContent = 'Ouvre cette page en scannant le QR de l’autoradio (Applis › Notes).'; return; }
+  fetch('https://ntfy.sh/' + topic, { method: 'POST', body: JSON.stringify({ from: 'phone', notes: S.notes, courses: S.courses, at: S.at }) })
+   .then(r => { $('etat').textContent = r.ok ? '✓ Envoyé à l’autoradio' : 'Envoi impossible, réessaie.'; }).catch(() => { $('etat').textContent = 'Pas de réseau : réessaie plus tard.'; });
+ }
+ $('add').onclick = () => { const t = $('t').value.trim().slice(0, 400); if (!t) return; (S[cur] = S[cur] || []).unshift({ id: Date.now().toString(36), t, done: false, at: Date.now() }); $('t').value = ''; send(); };
+ $('t').addEventListener('keydown', e => { if (e.key === 'Enter') $('add').onclick(); });
+ $('list').addEventListener('click', e => { const d = e.target.closest('[data-d]'), x = e.target.closest('[data-x]'), L = S[cur]; if (d) L[+d.dataset.d].done = !L[+d.dataset.d].done; else if (x) L.splice(+x.dataset.x, 1); else return; send(); });
+ $('tn').onclick = () => { cur = 'notes'; draw(); }; $('tc').onclick = () => { cur = 'courses'; draw(); };
+ async function poll() {
+  if (!topic || document.hidden) return;
+  try {
+   const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since}`); if (!r.ok) return;
+   for (const line of (await r.text()).split('\n')) {
+    let m = null; try { m = JSON.parse(line); } catch (e) { continue; }
+    if (!m || m.event !== 'message' || seen[m.id]) continue; seen[m.id] = 1; since = Math.max(since, m.time || 0);
+    let d = null; try { d = JSON.parse(m.message); } catch (e) { continue; }
+    if (!d || d.from !== 'car' || !(+d.at > +S.at)) continue;
+    S = { notes: Array.isArray(d.notes) ? d.notes : [], courses: Array.isArray(d.courses) ? d.courses : [], at: +d.at }; save('n820', S); draw();
+    $('etat').textContent = '↻ Mis à jour depuis l’autoradio';
+   }
+  } catch (e) { /* hors ligne */ }
+ }
+ setInterval(poll, 5000); poll(); draw();
+ if (!topic) $('etat').textContent = 'Ouvre cette page en scannant le QR de l’autoradio (Applis › Notes).';
+})();
+</script>
+<p style="display:none">Accueil 2008</p>
+</body>
+</html>
