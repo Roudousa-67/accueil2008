@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.15';
+const APP_VERSION = '8.16';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+ ['8.16','Décembre 2026',['Petits boutons plus faciles à toucher (précédent, suivant, crayon, languette, icônes d’état), sans changer leur dessin','Taille du texte Normal, Grand ou Très grand : Réglages › Apparence › Confort de lecture','Stations : les 3 meilleures en grosses cartes avec « Y aller » ; en roulant, seulement ces 3 cartes','Dates lisibles dans les graphiques : « mer. 3 », « hier », « auj. »','Plus de « Trafic indisponible » ni « Adresse indisponible » sur le widget route','Pleins, Mon carnet et Voyages vides : explication et gros bouton','Entretien : « J’ai fait ma révision » valide toutes les opérations d’un coup','Plein : tape seulement le montant, les litres se calculent avec le prix de la station ; « Plein ici ? » quand la jauge n’est pas lue','Cloche en haut : les alertes restent jusqu’à « Plus tard »','Effacer un trajet, un plein ou une intervention en un appui, « Annuler » pendant 5 secondes','Carnet d’entretien sur le téléphone du garagiste par QR code']],
  ['8.15','Décembre 2026',['L’écran noir qui cache Waze sur Trajets, Entretien et Réglages revient : il ne dépend plus du mode du cadre (il pouvait rester bloqué sur « plein »)','Un refus pendant un recalage de Waze ne fait plus passer le cadre en plein écran','Réglages › GPS et Waze › Cacher Waze hors de l’accueil : bouton « Essayer » et état du cadre']],
  ['8.14','Décembre 2026',['La barre de gauche pousse le widget voiture et la musique, Waze garde toujours la même place et la même taille','L’écran noir qui cache Waze sur Trajets, Entretien et Réglages se redéclenche même si Waze est revenu par un autre chemin','Loupe juste après « Jeux », plus de bouton « Revenir à » : l’heure reprend sa place']],
  ['8.13','Décembre 2026',['Accueil : la barre de gauche s’ouvre par-dessus, le cadre Waze ne bouge plus et reste toujours rempli','Plus de débordement à droite sur Trajets et Réglages (la loupe se retire s’il manque de place)']],
