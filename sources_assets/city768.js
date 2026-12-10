@@ -75,10 +75,21 @@
   for(const m of models)if(coords(m)&&!LANDMARKS.some(x=>x.id===m.id))LANDMARKS.push({...m,asset:name});
   loadAtlas(name,file);
  }
+ // 8.18 : une planche (6 Mo une fois décodée) n'est lue que la première fois qu'un dessin la demande
+ // (lecture de « ready »), puis décodée hors de l'écran. Les autres suivent en tâche de fond après le démarrage.
+ const PENDING=new Map();
  function loadAtlas(name,file){
-  const im=new Image();A[name].image=im;im.onload=()=>{A[name].ready=true;if(window.RoadLoop725)RoadLoop725.invalidate();};
-  im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+file;
+  if(!A[name])A[name]={image:null,night:null};
+  const a=A[name];let done=false,started=false;delete a.ready;
+  const start=()=>{if(started)return;started=true;PENDING.delete(name);
+   const im=new Image();a.image=im;const ok=()=>{done=true;if(window.RoadLoop725)RoadLoop725.invalidate();};im.decoding='async';
+   im.onload=()=>{if(im.decode)im.decode().then(ok,ok);else ok();};
+   im.onerror=()=>{state.errors.push('Dessins '+name+' indisponibles');};im.src='decor/'+file;};
+  Object.defineProperty(a,'ready',{configurable:true,enumerable:true,get(){start();return done;},set(v){done=!!v;if(done){started=true;PENDING.delete(name);}}});
+  Object.defineProperty(a,'loaded',{configurable:true,get(){return done;}});
+  a.load=start;PENDING.set(name,start);
  }
+ setTimeout(function next(){const f=PENDING.values().next().value;if(!f)return;if(document.hidden){setTimeout(next,15000);return;}f();setTimeout(next,5000);},30000);
  function stamp(api,name,index,x,base,height,flip=false,alpha=1,rotation=0){
   const im=source(name,api.night),r=RECT[name][index];if(!im||!r||height<2)return false;
   const width=height*r[2]/r[3];if(x+width/2< -10||x-width/2>api.W+10)return true;
@@ -178,12 +189,12 @@
  }
  function horizon(api){
   state.drawn=[];if(!on()||store.get('on_monu766',true)===false||store.get('visitHorizon774',true)===false||!['ville','village','campagne','autoroute'].includes(api.scene))return;
-  for(const m of LANDMARKS){const asset=m.asset||'monuments';if(!A[asset]||!A[asset].ready)continue;const p=project(m,api);if(!p)continue;
+  for(const m of LANDMARKS){const asset=m.asset||'monuments';if(!A[asset])continue;const p=project(m,api);if(!p||!A[asset].ready)continue;
    const fog=window.Weather738&&Weather738.info().fog||0,alpha=Math.max(.18,Math.min(.94,.98-p.d/35000)-fog*.6);
    if(stamp(api,asset,m.index,p.x,p.base,p.height,false,alpha))state.drawn.push({id:m.id,name:m.name,alpha,...p});
   }
  }
- function represents(m){return on()&&LANDMARKS.some(x=>A[x.asset||'monuments'].ready&&(x.id===m.wikidata||distance(x,m)<120));}
+ function represents(m){return on()&&LANDMARKS.some(x=>(x.id===m.wikidata||distance(x,m)<120)&&A[x.asset||'monuments'].ready);}
  // Le panneau reste un élément du canevas, mais prend la place réellement occupée
  // par la météo en compte. Une marge de huit pixels le sépare des informations.
  function town(cv){
