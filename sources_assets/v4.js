@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.26';
+const APP_VERSION = '8.27';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+['8.27','Décembre 2026',['Activités sur la carte, restos : filtre par type (fast-food, restaurant assis, pizzeria, burger, kebab, tacos, poulet, asiatique/sushi, oriental/libanais, indien, italien, français/alsacien, sandwich, végétarien), avec le nombre de chaque','Filtre ☪️ Halal (restos qui l’indiquent sur OpenStreetMap ou dans leur nom) et budget € / €€ (prix réel si connu, sinon estimé d’après le type)','Taper « kebab halal pas cher » règle les filtres tout seul']],
 ['8.26','Décembre 2026',['Applis › Activités sur la carte : ta position (point bleu) et les lieux autour de toi ; écris ce que tu veux faire (manger, nager, visiter, dormir, toilettes, un nom…) ou touche un bouton ; ouvert / fermé, distance et Waze en un appui','Autour de moi : bouton « 🗺 Voir sur la carte »','Jeux : le prénom du passager qui scanne le QR s’affiche (« 📱 Léa a rejoint les jeux ») et un bandeau « Connectés » montre qui joue','Jeux : onglet « 🖥 Écran » sur le téléphone : le passager touche les boutons de l’écran des jeux depuis son téléphone, même en roulant pour les jeux autorisés en roulant (les jeux au doigt restent à l’arrêt seulement)']],
 ['8.25','Décembre 2026',['La radio de l’appli s’affiche dans le lecteur de l’accueil (nom, titre en cours) : ⏮ ⏭ passent à la radio favorite précédente / suivante, ⏯ pause ; touches multimédia et commandes au volant si le poste les envoie à l’appli','IPTV : clavier de l’appli avec / . : http:// .com :8080 pour taper le serveur (le clavier Android reste au choix)','IPTV : « Remplir avec mon téléphone » — un QR, tu tapes ou colles tes infos sur le téléphone, elles arrivent chiffrées dans le formulaire']],
 ['8.24','Décembre 2026',['Programme TV sur chaque chaîne : émission en cours avec sa barre d’avancement et la suivante ; dans le lecteur, MAINTENANT, le temps restant et la suite de la soirée (guide de ton IPTV)','Petite fenêtre de la télé : prends-la au doigt et pose-la où tu veux, la position est gardée ; ⇲ la renvoie dans un coin']],
