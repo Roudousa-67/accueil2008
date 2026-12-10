@@ -1,6 +1,6 @@
 {
-  "version": "8.17",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.17/Accueil2008GT_v8.17.apk",
-  "sha256": "711a106f8da66d6c42f1a3251e94a64d3917ca9f7658e367ba906df623f5f2ba",
-  "notes": "Trajets refait : 4 chiffres de la période, chaque trajet avec son tracé, fiche complète d’un appui ; démarrage plus rapide (images du décor lues à la demande et décodées en fond), changement d’onglet plus léger."
+  "version": "8.18",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.18/Accueil2008GT_v8.18.apk",
+  "sha256": "e443524a0ef4ba3d67eb0d9ddb8e3c7b06dfd22b0a3fa1ec0dd6785c833aedf0",
+  "notes": "Onglet Applis (papiers de la voiture, radios, livres audio, grand départ, Wi-Fi des passagers, autour de moi), Mes stats dans Trajets, revoir et souvenir d’un trajet, factures et fiche technique, plein soleil, compteur 4G, bilan du mois."
 }
