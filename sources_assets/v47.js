@@ -1434,9 +1434,9 @@ setTimeout(() => st47Update(true), 4000); setInterval(() => st47Update(false), 6
 // ================= 23. robustesse réseau =================
 // Une requête sans réponse (autoradio en veille, réseau qui décroche) ne doit jamais bloquer une fonction :
 // au bout de 30 s, on la considère comme échouée (limitation, météo, stations… repartent au tour suivant).
-{ const h0 = window.http; window.http = function (url) {
-  return new Promise((res) => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res({ ok: false, b: 'délai dépassé' }); } }, 30000);
-    try { h0(url).then((r) => { if (!done) { done = true; clearTimeout(t); res(r); } }, () => { if (!done) { done = true; clearTimeout(t); res({ ok: false, b: 'erreur' }); } }); }
+{ const h0 = window.http; window.http = function (url, timeout) {   // 8.28 : on garde le délai demandé (au moins 30 s)
+  return new Promise((res) => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res({ ok: false, b: 'délai dépassé' }); } }, Math.max(30000, (Number(timeout) || 0) + 2000));
+    try { h0(url, timeout).then((r) => { if (!done) { done = true; clearTimeout(t); res(r); } }, () => { if (!done) { done = true; clearTimeout(t); res({ ok: false, b: 'erreur' }); } }); }
     catch (e) { if (!done) { done = true; clearTimeout(t); res({ ok: false, b: String(e) }); } } }); }; }
 
 // ================= 24. « Toutes les applis » façon Windows 11 =================
@@ -1628,7 +1628,7 @@ window.addEventListener('unhandledrejection', (e) => dlogAdd('erreur', 'promesse
 document.addEventListener('visibilitychange', () => dlogAdd('écran', document.hidden ? 'accueil caché (une autre appli est devant)' : 'accueil visible'));
 { const r0 = window.onResumeHome; window.onResumeHome = function () { dlogAdd('écran', 'retour sur l\'accueil'); return r0 ? r0.apply(this, arguments) : undefined; }; }
 { const k0 = window.onHomeKey; window.onHomeKey = function () { dlogAdd('écran', 'touche Accueil'); return k0 ? k0.apply(this, arguments) : undefined; }; }
-{ const h1 = window.http; window.http = function (url) { return h1(url).then((r) => { if (!r || !r.ok) { let host = '?'; try { host = new URL(url).host; } catch (e) { /* url bizarre */ } dlogAdd('réseau', `${host} : ${String(r && r.b || 'échec').slice(0, 80)}`); } return r; }); }; }
+{ const h1 = window.http; window.http = function (url) { return h1.apply(this, arguments).then((r) => { if (!r || !r.ok) { let host = '?'; try { host = new URL(url).host; } catch (e) { /* url bizarre */ } dlogAdd('réseau', `${host} : ${String(r && r.b || 'échec').slice(0, 80)}`); } return r; }); }; }
 dlogAdd('appli', 'démarrage v' + APP_VERSION);
 
 const DG_HELPERS = { 'com.draco.ladb': 'LADB', 'moe.shizuku.privileged.api': 'Shizuku', 'in.sunilpaulmathew.ashell': 'aShell', 'com.farmerbb.taskbar': 'Taskbar', 'com.topjohnwu.magisk': 'Magisk', 'io.github.huskydg.magisk': 'Magisk Delta', 'com.termux': 'Termux' };

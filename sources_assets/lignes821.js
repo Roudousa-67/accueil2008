@@ -10,24 +10,29 @@
  const S = { lines: null, busy: false, err: '', modes: store.get('lignesModes821', { tram: true, bus: false, trolleybus: true }) || { tram: true, bus: true }, sel: null, at: null, map: null, layer: null, radius: +store.get('lignesR821', 8) || 8 };
  const ROUTES = [['tram', '🚊 Tram'], ['bus', '🚌 Bus'], ['trolleybus', '🚎 Trolleybus']];
  const where = () => typeof loc !== 'undefined' && loc ? [loc.lat, loc.lon] : null;
- const keyOf = (la, lo, r) => 'a08l_' + la.toFixed(2) + '_' + lo.toFixed(2) + '_' + r;
+ const keyOf = (la, lo, r) => 'a08l_v2_' + la.toFixed(2) + '_' + lo.toFixed(2) + '_' + r;
  const okCol = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : null;
  const DEF = { tram: '#e0312b', bus: '#1f6fd1', trolleybus: '#2f9e44' };
 
  // Les relations « route » de la zone : géométrie de chaque tronçon et arrêts (rôle stop / platform).
  function parse(j) {
-  const L = new Map();
+  const L = new Map(), W = new Map(), N = new Map();
+  // 8.28 : réponse allégée : relations sans géométrie + chaque voie et chaque arrêt une seule fois.
+  (j.elements || []).forEach(o => { if (o.type === 'way' && o.geometry) W.set(o.id, o.geometry); else if (o.type === 'node' && o.lat != null) N.set(o.id, o); });
   (j.elements || []).forEach(r => {
    if (r.type !== 'relation' || !r.tags) return; const t = r.tags, ref = (t.ref || t.name || '?').slice(0, 12), mode = t.route;
    const k = mode + ':' + ref + ':' + (t.network || '');
    const x = L.get(k) || { k, ref, mode, name: t.name || ref, net: t.network || t.operator || '', col: okCol(t.colour) || DEF[mode] || '#888', segs: [], stops: new Map(), dirs: [] };
    if (t.from || t.to) x.dirs.push((t.from || '?') + ' → ' + (t.to || '?'));
    (r.members || []).forEach(m => {
+    if (m.type === 'way' && !m.geometry && W.has(m.ref)) m = Object.assign({}, m, { geometry: W.get(m.ref) });
+    else if (m.type === 'node' && m.lat == null && N.has(m.ref)) { const n = N.get(m.ref); m = Object.assign({}, m, { lat: n.lat, lon: n.lon, tags: n.tags }); }
     if (m.type === 'way' && m.geometry && (!m.role || m.role === 'forward' || m.role === 'backward')) x.segs.push(m.geometry.map(g => [Math.round(g.lat * 1e5) / 1e5, Math.round(g.lon * 1e5) / 1e5]));
     else if (m.type === 'node' && /stop|platform/.test(m.role || '') && m.lat != null) { const nm = (m.tags && m.tags.name) || ''; const sk = nm || m.lat.toFixed(4) + ',' + m.lon.toFixed(4); if (!x.stops.has(sk)) x.stops.set(sk, { n: nm, ll: [m.lat, m.lon] }); }
    });
    L.set(k, x);
   });
+  L.forEach(x => { const seen = new Set(); x.segs = x.segs.filter(g => { const k = g.length + ':' + g[0] + ':' + g[g.length - 1]; const k2 = g.length + ':' + g[g.length - 1] + ':' + g[0]; if (seen.has(k) || seen.has(k2)) return false; seen.add(k); return true; }); });
   return [...L.values()].filter(x => x.segs.length).map(x => Object.assign(x, { stops: [...x.stops.values()], dirs: [...new Set(x.dirs)].slice(0, 2) }))
    .sort((a, b) => (a.mode === b.mode ? 0 : a.mode === 'tram' ? -1 : b.mode === 'tram' ? 1 : 0) || a.ref.localeCompare(b.ref, 'fr', { numeric: true }));
  }
@@ -35,15 +40,25 @@
   const w = where(); if (!w) { S.err = 'Position GPS pas encore connue.'; redraw(); return; }
   const modes = ROUTES.map(r => r[0]).filter(m => S.modes[m]); if (!modes.length) { S.lines = []; redraw(); return; }
   const k = keyOf(w[0], w[1], S.radius) + '_' + modes.join('');
-  if (!force) { const c = safe(() => JSON.parse(localStorage.getItem(k) || 'null'), null); if (c && Date.now() - c.at < 14 * 86400000) { S.lines = c.L; S.at = w; redraw(); return; } }
+  if (!force) { const c = safe(() => JSON.parse(localStorage.getItem(k) || 'null'), null); if (c && c.L && c.L.length && Date.now() - c.at < 14 * 86400000) { S.lines = c.L; S.at = w; redraw(); return; } }
   if (S.busy) return; S.busy = true; S.err = ''; redraw();
-  const q = `[out:json][timeout:60];relation["type"="route"]["route"~"^(${modes.join('|')})$"](around:${S.radius * 1000},${w[0].toFixed(5)},${w[1].toFixed(5)});out tags geom;`;
-  try {
-   const j = await getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), 90000);
-   S.lines = parse(j); S.at = w; S.sel = null;
-   try { Object.keys(localStorage).filter(x => x.startsWith('a08l_')).slice(0, -4).forEach(x => localStorage.removeItem(x)); localStorage.setItem(k, JSON.stringify({ at: Date.now(), L: S.lines })); } catch (err) { /* zone trop grosse pour le cache : tant pis */ }
-   if (!S.lines.length) S.err = 'Aucune ligne trouvée autour de toi dans OpenStreetMap.';
-  } catch (err) { S.err = 'Lignes injoignables (4G ?). Réessaie dans un moment.'; }
+  const R = S.radius * 1000, ll = w[0].toFixed(5) + ',' + w[1].toFixed(5);
+  // 8.28 : avant, chaque ligne arrivait avec tout son tracé (aller ET retour) : à Strasbourg, des Mo, coupés au bout de 17 s.
+  // Maintenant : les lignes, puis chaque voie et chaque arrêt une seule fois ; et un 2e serveur si le 1er est saturé.
+  const q = `[out:json][timeout:80];relation["type"="route"]["route"~"^(${modes.join('|')})$"](around:${R},${ll})->.r;.r out body;way(r.r)->.w;.w out skel geom qt;node(r.r)->.n;.n out qt;`;
+  const SRV = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  let why = '';
+  for (const u of SRV) {
+   try {
+    const t0 = Date.now(), j = await getJSON(u + '?data=' + encodeURIComponent(q), 60000);
+    if (j && j.remark && !(j.elements || []).length) throw new Error(String(j.remark).slice(0, 120));
+    S.lines = parse(j); S.at = w; S.sel = null; S.ms = Date.now() - t0; S.src = new URL(u).host;
+    try { Object.keys(localStorage).filter(x => x.startsWith('a08l_')).slice(0, -4).forEach(x => localStorage.removeItem(x)); if (S.lines.length) localStorage.setItem(k, JSON.stringify({ at: Date.now(), L: S.lines })); } catch (err) { /* zone trop grosse pour le cache : tant pis */ }
+    if (!S.lines.length) S.err = 'Aucune ligne trouvée autour de toi dans OpenStreetMap.';
+    why = ''; break;
+   } catch (err) { why = String(err && err.message || err).slice(0, 140); safe(() => window.dlogAdd && dlogAdd('lignes', new URL(u).host + ' : ' + why)); }
+  }
+  if (why) S.err = 'Lignes injoignables pour l’instant (' + (/d[ée]lai/i.test(why) ? 'serveur trop lent' : /429|too many/i.test(why) ? 'serveur saturé' : why) + '). Réessaie dans un moment, ou réduis le rayon.';
   S.busy = false; redraw();
  }
  const redraw = () => { if (typeof tab !== 'undefined' && tab === 'outils' && AP.S.sub === 'lignes') safe(() => render()); };

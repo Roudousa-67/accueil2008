@@ -1,0 +1,6 @@
+{
+  "version": "8.28",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.28/Accueil2008GT_v8.28.apk",
+  "sha256": "",
+  "notes": "Tram et bus à Strasbourg réparé : le délai réseau demandé n’était plus respecté (tout coupé à 17 s), requête des lignes allégée, 2e serveur de secours, message d’erreur clair."
+}
