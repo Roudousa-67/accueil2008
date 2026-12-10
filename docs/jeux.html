@@ -26,7 +26,7 @@
  <h1>Jeux de la 2008 🚗</h1>
  <div class="card" id="nom"><label>Ton prénom<input id="n" maxlength="20" placeholder="Prénom"></label><button id="go" class="on">Jouer</button></div>
  <div id="jeux" hidden>
-  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button><button id="t6">🎛 Télécommande</button><button id="t7">📍 Le coin</button><button id="t8">📻 Radio</button><button id="t9">🎲 À deux</button><button id="t10">📝 Petit bac</button></div>
+  <div class="tabs" style="flex-wrap:wrap"><button id="t1" class="on">Plaques</button><button id="t2">Villes</button><button id="t3">Panneaux</button><button id="t4">Pendu</button><button id="t5">🎵 Musique</button><button id="t6">🎛 Télécommande</button><button id="t7">📍 Le coin</button><button id="t8">📻 Radio</button><button id="t9">🎲 À deux</button><button id="t10">📝 Petit bac</button><button id="t11">🖥 Écran</button></div>
   <div class="card" id="plaques"></div>
   <div class="card" id="ville" hidden></div>
   <div class="card" id="quiz" hidden></div>
@@ -41,6 +41,8 @@
    <div style="display:flex;gap:8px"><input id="rq" placeholder="Nom (facultatif) : Skyrock, NRJ…"><button id="rgo" class="on">🔎</button></div><div class="petit" id="rstat"></div><div id="rlist" style="display:flex;flex-direction:column;gap:6px"></div></div>
   <div class="card" id="duel" hidden></div>
   <div class="card" id="bac" hidden></div>
+  <div class="card" id="ecran" hidden><b>🖥 L’écran des jeux de la voiture</b><div class="petit">Touche un bouton ici : c’est comme si tu touchais l’écran de l’autoradio. Le conducteur n’a rien à faire. En roulant, les jeux qui se jouent au doigt restent en pause sur l’écran.</div>
+   <button id="eshow" class="on" style="margin-top:10px">Afficher les jeux sur l’autoradio</button><div id="ebody" style="margin-top:12px"><div class="petit">En attente de l’autoradio…</div></div><div class="petit" id="estat" style="margin-top:8px"></div></div>
   <p class="petit" id="etat"></p>
  </div>
 </main>
@@ -255,8 +257,37 @@
   } catch (e) { /* hors ligne */ }
  }
  setInterval(poll2, 3000);
- const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique', 'tele', 'coin', 'radio', 'duel', 'bac'];
- function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); if (v === 5) { cmd('hello'); poll(); } if (v === 6) poll(); if (v === 7 && !RL.length) radioSearch(); if (v === 8) duel(); if (v === 9) bac(); }
+ // ===== 8.26 : piloter l'écran des jeux de la voiture depuis le téléphone =====
+ let SCR = null, eAt = 0;
+ const eOpen = () => !$('ecran').hidden;
+ function ecran() {
+  const b = $('ebody'); if (!SCR) { b.innerHTML = '<div class="petit">En attente de l’autoradio… (ça prend quelques secondes)</div>'; return; }
+  if (SCR.off) { b.innerHTML = '<div class="petit">' + esc(SCR.title || 'L’autoradio n’est pas sur les jeux') + ' : touche « Afficher les jeux sur l’autoradio ».</div>'; return; }
+  const btns = (SCR.btns || []).slice(0, 48);
+  b.innerHTML = '<b style="font-size:20px">' + esc(SCR.title || '') + '</b>' + (SCR.paused ? '<div class="petit" style="color:#f0b070;margin-top:6px">⏸ La voiture roule : ce jeu est en pause. Choisis un jeu autorisé en roulant (quiz musique, culture, petit bac, jeux à deux…).</div>' : '')
+   + (SCR.txt ? '<div style="margin:8px 0;line-height:1.45;white-space:pre-wrap">' + esc(SCR.txt) + '</div>' : '')
+   + '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px">' + btns.map(x => '<button data-tap="' + esc(x[0]) + '" style="padding:14px 8px;' + (/^#[0-9a-f]{3,8}$/i.test(x[2] || '') ? 'background:' + x[2] + ';color:#fff' : '') + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+ }
+ $('ebody').addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-tap]'); if (!t) return; const tid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); t.style.opacity = '.5'; post({ tap826: t.dataset.tap, tid }).then(ok => { $('estat').textContent = ok ? '✓ Envoyé à l’autoradio' : 'Envoi impossible, réessaie.'; }); });
+ $('eshow').onclick = () => post({ show826: 1 }).then(ok => { $('estat').textContent = ok ? '✓ Demandé : les jeux s’affichent sur l’autoradio' : 'Envoi impossible, réessaie.'; });
+ async function poll3() {
+  if (!topic || document.hidden || !eOpen()) return;
+  if (Date.now() - eAt > 60000) { eAt = Date.now(); post({ open826: 1 }); }
+  try {
+   const r = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${SCRsince}`); if (!r.ok) return;
+   for (const line of (await r.text()).split('\n')) {
+    let m = null; try { m = JSON.parse(line); } catch (e) { continue; }
+    if (!m || m.event !== 'message') continue; SCRsince = Math.max(SCRsince, (m.time || 0) - 1);
+    let d = null; try { d = JSON.parse(m.message); } catch (e) { continue; }
+    if (d && d.from === 'car' && d.type === 'screen826' && (!SCR || (d.at || 0) >= (SCR.at || 0))) SCR = d;
+   }
+   ecran();
+  } catch (e) { /* hors ligne */ }
+ }
+ let SCRsince = Math.floor(Date.now() / 1000) - 30;
+ setInterval(poll3, 2000);
+ const PAGES = ['plaques', 'ville', 'quiz', 'pendu', 'musique', 'tele', 'coin', 'radio', 'duel', 'bac', 'ecran'];
+ function onglet(v) { PAGES.forEach((id, k) => { $('t' + (k + 1)).classList.toggle('on', k === v); $(id).hidden = k !== v; }); if (v === 1 && !cur) nouvelle(); if (v === 2 && !Q) quiz(); if (v === 3 && !P) pendu(); if (v === 5) { cmd('hello'); poll(); } if (v === 6) poll(); if (v === 7 && !RL.length) radioSearch(); if (v === 8) duel(); if (v === 9) bac(); if (v === 10) { eAt = Date.now(); post({ open826: 1 }); ecran(); poll3(); } }
  PAGES.forEach((id, k) => { $('t' + (k + 1)).onclick = () => onglet(k); });
  $('go').onclick = () => { name = $('n').value.trim().slice(0, 20) || 'Passager'; save('j751n', name); $('nom').hidden = true; $('jeux').hidden = false; plaques(); send(); };
  if (!topic) $('etat').textContent = 'Ouvre cette page en scannant le QR de l’autoradio (onglet Jeux).';
