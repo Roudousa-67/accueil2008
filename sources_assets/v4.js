@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.27';
+const APP_VERSION = '8.28';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+['8.28','Décembre 2026',['Tram et bus : les lignes de Strasbourg ne s’affichaient pas — la demande était coupée au bout de 17 s alors qu’elle en demandait 90. Le délai demandé est maintenant respecté partout','Tram et bus : demande des lignes beaucoup plus légère (chaque voie et chaque arrêt une seule fois), 2e serveur si le premier est saturé, message clair en cas d’échec','Les autres recherches longues (lieux, activités…) profitent aussi du bon délai']],
 ['8.27','Décembre 2026',['Activités sur la carte, restos : filtre par type (fast-food, restaurant assis, pizzeria, burger, kebab, tacos, poulet, asiatique/sushi, oriental/libanais, indien, italien, français/alsacien, sandwich, végétarien), avec le nombre de chaque','Filtre ☪️ Halal (restos qui l’indiquent sur OpenStreetMap ou dans leur nom) et budget € / €€ (prix réel si connu, sinon estimé d’après le type)','Taper « kebab halal pas cher » règle les filtres tout seul']],
 ['8.26','Décembre 2026',['Applis › Activités sur la carte : ta position (point bleu) et les lieux autour de toi ; écris ce que tu veux faire (manger, nager, visiter, dormir, toilettes, un nom…) ou touche un bouton ; ouvert / fermé, distance et Waze en un appui','Autour de moi : bouton « 🗺 Voir sur la carte »','Jeux : le prénom du passager qui scanne le QR s’affiche (« 📱 Léa a rejoint les jeux ») et un bandeau « Connectés » montre qui joue','Jeux : onglet « 🖥 Écran » sur le téléphone : le passager touche les boutons de l’écran des jeux depuis son téléphone, même en roulant pour les jeux autorisés en roulant (les jeux au doigt restent à l’arrêt seulement)']],
 ['8.25','Décembre 2026',['La radio de l’appli s’affiche dans le lecteur de l’accueil (nom, titre en cours) : ⏮ ⏭ passent à la radio favorite précédente / suivante, ⏯ pause ; touches multimédia et commandes au volant si le poste les envoie à l’appli','IPTV : clavier de l’appli avec / . : http:// .com :8080 pour taper le serveur (le clavier Android reste au choix)','IPTV : « Remplir avec mon téléphone » — un QR, tu tapes ou colles tes infos sur le téléphone, elles arrivent chiffrées dans le formulaire']],
@@ -166,7 +167,7 @@ const secT = (p, t) => `<div style="font-size:12px;font-weight:700;letter-spacin
 // ---------- réseau : Internet OK ? ----------
 let netOk = null, netAt = 0;
 const _http = window.http;
-window.http = function (url) { return _http(url).then((r) => { if (!DEMO) { netOk = !!r.ok || netOk; if (r.ok) netAt = Date.now(); } return r; }); };
+window.http = function (url, timeout) { return _http(url, timeout).then((r) => { if (!DEMO) { netOk = !!r.ok || netOk; if (r.ok) netAt = Date.now(); } return r; }); };
 async function checkNet() { if (DEMO) { netOk = true; return; } const r = await _http('https://www.google.com/generate_204'); netOk = !!r.ok; if (r.ok) netAt = Date.now(); }
 
 // ---------- heure et date personnalisables ----------
