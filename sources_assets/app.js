@@ -867,6 +867,7 @@ function render() {
   else if (tab === 'eco') html = pageEco(p);
   else if (tab === 'games' && typeof window.pageGames === 'function') html = window.pageGames(p);   // 7.61 : onglet Jeux
   else if (tab === 'outils' && typeof window.pageOutils818 === 'function') html = window.pageOutils818(p);   // 8.18 : onglet Applis
+  else if (tab === 'tv' && typeof window.pageTv822 === 'function') html = window.pageTv822(p);   // 8.22 : onglet TV
   else if (tab === 'themes') html = moving() ? lockedPage(p) : pageThemes(p);
   else if (tab === 'calib') html = pageCalib(p);
   else {

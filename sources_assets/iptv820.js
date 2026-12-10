@@ -21,6 +21,7 @@
  const chip = (p, a, t, sel) => `<button data-act="${a}" style="flex:none;min-height:44px;padding:0 14px;border-radius:22px;font-size:15px;font-weight:700;white-space:nowrap;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc || '#fff' : p.txt}">${t}</button>`;
  const val = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
  const rolling = () => safe(() => moving(), false);
+ const onTvPage = () => typeof tab !== 'undefined' && ((tab === 'outils' && AP.S.sub === 'tv') || tab === 'tv');
  const redraw = () => { if (typeof tab !== 'undefined' && tab === 'outils') safe(() => render()); };
  const KIDS = /enfant|kids|jeunesse|junior|cartoon|disney|gulli|nickelodeon|nick jr|tiji|boomerang|piwi|canal ?j|baby|teletoon|télétoon|toon|okoo|ludo/i;
 
@@ -121,7 +122,7 @@
  const pipSlot = () => { pipEl(); return document.getElementById('pipslot821'); };
  const pb = (a, t, x) => `<button data-act="${a}" style="flex:none;height:44px;min-width:44px;padding:0 10px;border-radius:10px;background:#ffffff26;color:#fff;font-size:18px;font-weight:700;${x || ''}">${t}</button>`;
  function pipPaint(r) {
-  const onTv = typeof tab !== 'undefined' && tab === 'outils' && AP.S.sub === 'tv', show = !!(T.pip && T.cur && !onTv);
+  const onTv = onTvPage(), show = !!(T.pip && T.cur && !onTv);
   let o = document.getElementById('pip821'); if (!show) { if (o) o.style.display = 'none'; return; }
   o = pipEl(); const c = pipConf(), w = PIPSZ[c.size] || 400, h = r ? 64 : Math.round(w * 9 / 16), m = 18;
   o.style.cssText = `position:absolute;z-index:1500;width:${w}px;${c.corner[0] === 't' ? 'top:' + (m + 60) : 'bottom:' + m}px;${c.corner[1] === 'l' ? 'left:' + (m + 70) : 'right:' + m}px;display:block`;
@@ -241,7 +242,7 @@
  AP.addApp('tv', '📺', 'Télévision', 'tv820', () => T.cur ? '▶ ' + T.cur.name : conf().m3u || conf().srv ? favs().length + ' favorite' + (favs().length > 1 ? 's' : '') + ' · à l’arrêt' : 'Ton IPTV, à l’arrêt seulement', tvPage);
  // Quitter la page Télé arrête la vidéo (pas d'image ailleurs, pas de 4G pour rien).
  const r0 = window.render;
- window.render = function () { const o = r0.apply(this, arguments); safe(() => { const onTv = tab === 'outils' && AP.S.sub === 'tv';
+ window.render = function () { const o = r0.apply(this, arguments); safe(() => { const onTv = onTvPage();
   if (!onTv && T.cur2) stop2();
   if (T.cur && !onTv && !T.pip) stop(); else { mount(); if (onTv) mount2(); }
   pipPaint(rolling()); }); return o; };
@@ -269,9 +270,9 @@
   if (op === 'fit') { c.fit = x; store.set('iptv820', c); render(); return; }
   if (op === 'q') { c.q = x; store.set('iptv820', c); applyQuality(); render(); return; }
   if (op === 'stop') { stop2(); stop(); render(); return; }
-  if (op === 'pip') { if (!T.cur) return; T.pip = true; stop2(); AP.S.sub = 'home'; render(); toast('La télé reste dans un coin. ⛶ pour revenir en grand.'); return; }
+  if (op === 'pip') { if (!T.cur) return; T.pip = true; stop2(); if (tab === 'tv') tab = 'home'; else AP.S.sub = 'home'; render(); toast('La télé reste dans un coin. ⛶ pour revenir en grand.'); return; }
   if (op === 'pipx') { T.pip = false; stop(); pipPaint(false); render(); return; }
-  if (op === 'open') { tab = 'outils'; AP.S.sub = 'tv'; render(); return; }
+  if (op === 'open') { if (T.from === 'tv') tab = 'tv'; else { tab = 'outils'; AP.S.sub = 'tv'; } render(); return; }
   if (op === 'nx') { nextCh(+x); return; }
   if (op === 'corner') { const pc = pipConf(), C = ['br', 'bl', 'tl', 'tr']; pc.corner = C[(C.indexOf(pc.corner) + 1) % 4]; store.set('tvPip821', pc); pipPaint(rolling()); return; }
   if (op === 'size') { const pc = pipConf(), Z = ['s', 'm', 'l']; pc.size = Z[(Z.indexOf(pc.size) + 1) % 3]; store.set('tvPip821', pc); pipPaint(rolling()); return; }
@@ -286,5 +287,5 @@
   return act0.apply(this, arguments);
  };
  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'tvq820') { ev.preventDefault(); act('tv820:find'); } });
- window.Iptv820 = { pipPaint, pipConf, nextCh, play2, stop2, T, conf, parseM3U, parseXmltv, xd, m3uUrl, epgUrl, hlsUrl, nowNext, tonight, play, stop, guard, KIDS, favs, loadList, loadEpg };
+ window.Iptv820 = { video: () => vid, mount, onTvPage, pipPaint, pipConf, nextCh, play2, stop2, T, conf, parseM3U, parseXmltv, xd, m3uUrl, epgUrl, hlsUrl, nowNext, tonight, play, stop, guard, KIDS, favs, loadList, loadEpg };
 })();
