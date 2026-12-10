@@ -1,0 +1,10 @@
+{
+  "appId": "app.ironcode.personal",
+  "appName": "SINOU_GYM",
+  "webDir": "dist",
+  "backgroundColor": "#07080A",
+  "android": {
+    "backgroundColor": "#07080A",
+    "allowMixedContent": false
+  }
+}
