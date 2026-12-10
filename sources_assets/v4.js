@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.23';
+const APP_VERSION = '8.24';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+['8.24','Décembre 2026',['Programme TV sur chaque chaîne : émission en cours avec sa barre d’avancement et la suivante ; dans le lecteur, MAINTENANT, le temps restant et la suite de la soirée (guide de ton IPTV)','Petite fenêtre de la télé : prends-la au doigt et pose-la où tu veux, la position est gardée ; ⇲ la renvoie dans un coin']],
 ['8.23','Décembre 2026',['Onglet TV plus clair : accueil TV avec Direct, Films, Séries en grand, Favoris, Recherche, Mes listes et « Reprendre »','Ajout de liste guidé en 3 étapes, avec « Où trouver ces infos ? » ; colle le lien complet de ton fournisseur, serveur, identifiant et mot de passe se remplissent seuls','Mode Organiser expliqué, boutons écrits en clair (Masquer, Afficher, Retirer) ; lecteur « EN DIRECT / EN LECTURE » mieux rangé']],
 ['8.22','Décembre 2026',['Nouvel onglet TV : vraie appli IPTV — ajoute tes listes (Xtream : serveur, identifiant, mot de passe ; ou lien M3U), plusieurs listes à modifier ou supprimer, test de connexion','Direct, Films et Séries par catégories, saisons et épisodes, épisode suivant, reprise où tu t’étais arrêté','Favoris, recherche, mode Ranger : déplacer ou cacher des catégories, cacher des chaînes, éléments cachés à remettre','Lecteur compact avec Agrandir ; en roulant, son seul, l’image revient à l’arrêt']],
 ['8.21','Décembre 2026',['Télévision en petite fenêtre : la télé reste dans un coin pendant que tu utilises l’appli (coin, taille, chaîne suivante) ; en roulant, barre audio (son seul), l’image revient à l’arrêt','2e chaîne en vignette dans le lecteur (sans le son), touche pour échanger','Applis › Tram et bus : carte des lignes de tram et de bus autour de toi, couleurs, sens et arrêts (OpenStreetMap, sans clé)','Cartes des radios du monde, des départements visités et du radar de pluie : la carte se charge correctement']],

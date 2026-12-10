@@ -116,24 +116,39 @@
  function pipEl() {
   let o = document.getElementById('pip821'); if (o) return o;
   o = document.createElement('div'); o.id = 'pip821';
-  o.innerHTML = `<div id="pipbox821" style="position:relative;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #ffffff55,0 10px 30px #000c"><div id="pipslot821" style="position:absolute;inset:0"></div><div id="pipveil821" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:12px;padding:0 12px;background:#0b0f14;color:#fff"></div><div id="pipbar821" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;padding:6px;background:linear-gradient(transparent,#000d);color:#fff"></div></div>`;
-  (document.getElementById('stage') || document.body).appendChild(o); return o;
+  o.innerHTML = `<div id="pipbox821" style="position:relative;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #ffffff55,0 10px 30px #000c"><div id="pipslot821" style="position:absolute;inset:0"></div><div id="pipveil821" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:12px;padding:0 12px;background:#0b0f14;color:#fff"></div><div id="pipbar821" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;padding:6px;background:linear-gradient(transparent,#000d);color:#fff"></div><div style="position:absolute;top:5px;left:50%;transform:translateX(-50%);width:60px;height:6px;border-radius:3px;background:#ffffffb0;box-shadow:0 1px 4px #000a;pointer-events:none"></div></div>`;
+  (document.getElementById('stage') || document.body).appendChild(o); pipDrag(o); return o;
+ }
+ // 8.24 : la petite fenêtre se déplace au doigt, n'importe où (position gardée). La barre de gauche reste visible.
+ const PIPMIN = { l: 76, t: 0 };
+ function pipArea(o, w, h) { const st = o.parentElement || document.body, W = st.offsetWidth || innerWidth, H = st.offsetHeight || innerHeight; return { W, H, x0: PIPMIN.l, y0: PIPMIN.t, x1: Math.max(PIPMIN.l, W - w - 6), y1: Math.max(PIPMIN.t, H - h - 6) }; }
+ function pipSet(fx, fy) { const c = pipConf(); c.x = Math.min(1, Math.max(0, fx)); c.y = Math.min(1, Math.max(0, fy)); store.set('tvPip821', c); const o = document.getElementById('pip821'); if (o) o.dataset.k = ''; pipPaint(rolling()); }
+ function pipDrag(o) {
+  let d = null;
+  o.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; const st = o.parentElement, sc = st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth : 1; d = { x: ev.clientX, y: ev.clientY, l: o.offsetLeft, t: o.offsetTop, sc: sc || 1, moved: false, id: ev.pointerId }; safe(() => o.setPointerCapture(ev.pointerId)); });
+  o.addEventListener('pointermove', ev => { if (!d) return; const dx = (ev.clientX - d.x) / d.sc, dy = (ev.clientY - d.y) / d.sc; if (!d.moved && Math.hypot(dx, dy) < 8) return; d.moved = true; T.drag = true;
+   const A = pipArea(o, o.offsetWidth, o.offsetHeight), l = Math.min(A.x1, Math.max(A.x0, d.l + dx)), t = Math.min(A.y1, Math.max(A.y0, d.t + dy));
+   o.style.left = l + 'px'; o.style.top = t + 'px'; o.style.right = 'auto'; o.style.bottom = 'auto'; o.style.opacity = '.85'; ev.preventDefault(); });
+  const end = () => { if (!d) return; const m = d.moved; d = null; T.drag = false; o.style.opacity = '1'; if (!m) return; const A = pipArea(o, o.offsetWidth, o.offsetHeight); pipSet(A.x1 > A.x0 ? (o.offsetLeft - A.x0) / (A.x1 - A.x0) : 0, A.y1 > A.y0 ? (o.offsetTop - A.y0) / (A.y1 - A.y0) : 0); T.dragEnd = Date.now(); };
+  o.addEventListener('click', ev => { if (Date.now() - (T.dragEnd || 0) < 400) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  o.addEventListener('pointerup', end); o.addEventListener('pointercancel', end);
  }
  const pipSlot = () => { pipEl(); return document.getElementById('pipslot821'); };
  const pb = (a, t, x) => `<button data-act="${a}" style="flex:none;height:44px;min-width:44px;padding:0 10px;border-radius:10px;background:#ffffff26;color:#fff;font-size:18px;font-weight:700;${x || ''}">${t}</button>`;
  function pipPaint(r) {
   const onTv = onTvPage(), show = !!(T.pip && T.cur && !onTv);
   let o = document.getElementById('pip821'); if (!show) { if (o) o.style.display = 'none'; return; }
-  o = pipEl(); const c = pipConf(), w = PIPSZ[c.size] || 400, h = r ? 64 : Math.round(w * 9 / 16), m = 18;
-  o.style.cssText = `position:absolute;z-index:1500;width:${w}px;${c.corner[0] === 't' ? 'top:' + (m + 60) : 'bottom:' + m}px;${c.corner[1] === 'l' ? 'left:' + (m + 70) : 'right:' + m}px;display:block`;
+  o = pipEl(); if (T.drag) return; const c = pipConf(), w = PIPSZ[c.size] || 400, h = r ? 64 : Math.round(w * 9 / 16), m = 18;
+  if (c.x != null && c.y != null) { const A = pipArea(o, w, h); o.style.cssText = `position:absolute;z-index:1500;width:${w}px;left:${Math.round(A.x0 + c.x * (A.x1 - A.x0))}px;top:${Math.round(A.y0 + c.y * (A.y1 - A.y0))}px;display:block;touch-action:none`; }
+  else o.style.cssText = `position:absolute;z-index:1500;width:${w}px;${c.corner[0] === 't' ? 'top:' + (m + 60) : 'bottom:' + m}px;${c.corner[1] === 'l' ? 'left:' + (m + 70) : 'right:' + m}px;display:block;touch-action:none`;
   const box = document.getElementById('pipbox821'); box.style.height = h + 'px';
-  const nn = nowNext(T.cur)[0], key = [r, T.cur.url, nn && nn.t, c.corner, c.size].join('|');
+  const nn = (window.Tv822 && Tv822.nowOf ? Tv822.nowOf(T.cur) : null) || nowNext(T.cur)[0], key = [r, T.cur.url, nn && nn.t, c.corner, c.size].join('|');
   if (o.dataset.k === key) return; o.dataset.k = key;
   const veil = document.getElementById('pipveil821'), bar = document.getElementById('pipbar821');
   veil.style.display = r ? 'flex' : 'none'; bar.style.display = r ? 'none' : 'flex';
   const logo = T.cur.logo && /^https:/.test(T.cur.logo) ? `<img src="${e(T.cur.logo)}" alt="" style="width:40px;height:40px;object-fit:contain;flex:none" onerror="this.remove()">` : '<span style="font-size:26px">📺</span>';
   veil.innerHTML = `${pb('tv820:nx:-1', '‹')}${logo}<span style="flex:1;min-width:0"><b style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🔊 ${e(T.cur.name)}</b><span style="font-size:12.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${nn ? e(nn.t) : 'Son seul en roulant · image à l’arrêt'}</span></span>${pb('tv820:nx:1', '›')}${pb('tv820:pipx', '✕')}`;
-  bar.innerHTML = `${pb('tv820:nx:-1', '‹')}<b style="flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(T.cur.name)}${nn ? ' · ' + e(nn.t) : ''}</b>${pb('tv820:nx:1', '›')}${pb('tv820:corner', '⇲')}${pb('tv820:size', '⤢')}${pb('tv820:open', '⛶')}${pb('tv820:pipx', '✕')}`;
+  bar.innerHTML = `${pb('tv820:nx:-1', '‹')}<span style="flex:1;min-width:0;line-height:1.2"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(T.cur.name)}</b>${nn ? `<span style="display:block;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(nn.t)}</span>` : ''}</span>${pb('tv820:nx:1', '›')}${pb('tv820:corner', '⇲')}${pb('tv820:size', '⤢')}${pb('tv820:open', '⛶')}${pb('tv820:pipx', '✕')}`;
  }
  // Chaîne suivante / précédente : parmi les favorites (sinon les dernières regardées).
  function nextCh(d) {
@@ -274,7 +289,7 @@
   if (op === 'pipx') { T.pip = false; stop(); pipPaint(false); render(); return; }
   if (op === 'open') { if (T.from === 'tv') tab = 'tv'; else { tab = 'outils'; AP.S.sub = 'tv'; } render(); return; }
   if (op === 'nx') { nextCh(+x); return; }
-  if (op === 'corner') { const pc = pipConf(), C = ['br', 'bl', 'tl', 'tr']; pc.corner = C[(C.indexOf(pc.corner) + 1) % 4]; store.set('tvPip821', pc); pipPaint(rolling()); return; }
+  if (op === 'corner') { const pc = pipConf(), C = ['br', 'bl', 'tl', 'tr']; pc.corner = C[(C.indexOf(pc.corner) + 1) % 4]; delete pc.x; delete pc.y; const o = document.getElementById('pip821'); if (o) o.dataset.k = ''; store.set('tvPip821', pc); pipPaint(rolling()); return; }
   if (op === 'size') { const pc = pipConf(), Z = ['s', 'm', 'l']; pc.size = Z[(Z.indexOf(pc.size) + 1) % 3]; store.set('tvPip821', pc); pipPaint(rolling()); return; }
   if (op === 'two') { T.pick2 = !T.pick2; render(); return; }
   if (op === 'twox') { stop2(); render(); return; }
@@ -287,5 +302,5 @@
   return act0.apply(this, arguments);
  };
  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'tvq820') { ev.preventDefault(); act('tv820:find'); } });
- window.Iptv820 = { video: () => vid, mount, onTvPage, pipPaint, pipConf, nextCh, play2, stop2, T, conf, parseM3U, parseXmltv, xd, m3uUrl, epgUrl, hlsUrl, nowNext, tonight, play, stop, guard, KIDS, favs, loadList, loadEpg };
+ window.Iptv820 = { video: () => vid, mount, onTvPage, pipPaint, pipConf, pipSet, hm, nextCh, play2, stop2, T, conf, parseM3U, parseXmltv, xd, m3uUrl, epgUrl, hlsUrl, nowNext, tonight, play, stop, guard, KIDS, favs, loadList, loadEpg };
 })();
