@@ -256,11 +256,13 @@
    if (!on('stations816')) return html;
    const top = safe(() => top3(p), '');
    if (!top) return html;
-   if (rolling()) return `<div class="j733-panel st738">${top}<div style="margin-top:12px;font-size:17px;color:${p.mut}">Filtres, carte et liste complète à l’arrêt.</div></div>`;
-   return html.replace('<div class="j733-panel st738">', '<div class="j733-panel st738">' + top);
+   // 8.30 : en roulant, la carte reste affichée (avant : cachée) ; à côté, les 3 stations conseillées en grand. Filtres à l'arrêt.
+   if (rolling()) return `<div class="j733-panel st738"><div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:stretch"><div class="st738-mapwrap"><div id="stationMap733" class="j733-map st738-map"></div></div><div>${safe(() => top3(p, true), top)}<div style="margin-top:4px;font-size:14px;color:${p.mut}">Filtres et liste complète à l’arrêt.</div></div></div></div>`;
+   // 8.30 : à l'arrêt, filtres puis carte tout de suite dessous (les 3 conseillées sont déjà en tête de liste)
+   return html.replace('<div class="j733-panel st738">', '<div class="j733-panel st738"><style>.st738 .st738-map{height:min(300px,44vh)!important}.st738 .st738-list{max-height:min(300px,44vh)!important}.st738 .st738-tools{margin-bottom:0}</style>');
   };
  }
- function top3(p) {
+ function top3(p, vert) {
   const L = safe(() => Stations738.rows(), []).filter(s => !s.closed && s.p > 0);
   if (!L.length) return '';
   const pick = [], add = (s, why) => { if (s && !pick.some(x => x.s.id === s.id)) pick.push({ s, why }); };
@@ -269,7 +271,7 @@
   add(L.filter(s => s.auto24).sort((a, b) => a.dist - b.dist).find(s => !pick.some(x => x.s.id === s.id)), 'CB 24h/24');
   for (const s of L.slice().sort((a, b) => a.p - b.p)) { if (pick.length >= 3) break; add(s, 'pas chère'); }
   const d = x => x < 1 ? Math.round(x * 1000) + ' m' : x.toFixed(1).replace('.', ',') + ' km';
-  return `<div data-top816="1" style="display:grid;grid-template-columns:repeat(${pick.length},minmax(0,1fr));gap:10px;margin-bottom:12px">${pick.map((x, i) => `<div style="background:${p.card2};border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0">
+  return `<div data-top816="1" style="display:grid;grid-template-columns:${vert ? '1fr' : `repeat(${pick.length},minmax(0,1fr))`};gap:10px;margin-bottom:12px">${pick.map((x, i) => `<div style="background:${p.card2};border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0">
    <div style="display:flex;align-items:center;gap:10px"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:${p.acc};color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px">${i + 1}</span><b style="font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(x.s.name)}</b></div>
    <div style="font-size:15px;color:${p.mut}">${d(x.s.dist)} · ${x.why}</div>
    <div style="display:flex;align-items:center;gap:10px;margin-top:4px"><div style="font-size:34px;font-weight:800;color:#7BE495;flex:1">${x.s.p.toFixed(3).replace('.', ',')} €</div>

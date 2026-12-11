@@ -683,6 +683,7 @@ function loadIcons() {
 // cadre : en-tête en haut + barre d'applis en bas, en haut, à gauche ou à droite
 function chromeFrame(p, body, pos) {
   const q = Object.assign({}, p, { noChrome: false });
+  body = navWrap830(p, body);
   const dk = (v) => dockC(q, v);
   let inner;
   if (pos === 'haut') inner = `<div style="display:grid;grid-template-rows:86px minmax(0,1fr);gap:12px;min-height:0">${dk(false)}${body}</div>`;
@@ -691,6 +692,12 @@ function chromeFrame(p, body, pos) {
   else if (pos === 'cachee') inner = `<div style="display:grid;min-height:0">${body}</div>`;
   else inner = `<div style="display:grid;grid-template-rows:minmax(0,1fr) 86px;gap:12px;min-height:0">${body}${dk(false)}</div>`;
   return `<div style="display:grid;grid-template-rows:44px minmax(0,1fr);gap:12px;height:100%">${editing ? editBar(q) : header(q)}${inner}</div>`;
+}
+// 8.30 : barre de la mini-appli (‹ onglet, nom, sous-onglets) au-dessus de la page
+function navWrap830(p, body) {
+  if (tab === 'home' || !window.Nav830) return body;
+  let b = ''; try { b = Nav830.bar(p); } catch (e) { b = ''; }
+  return b ? `<div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0">${b}${body}</div>` : body;
 }
 const dockPos = () => store.get('dockPos_' + profIdx(), 'auto');
 const pageFrame = (p, content) => chromeFrame(p, `<div style="min-height:0;display:flex;flex-direction:column">${content}</div>`, dockPos() === 'auto' ? 'bas' : dockPos());
@@ -865,6 +872,7 @@ function render() {
   if (tab === 'trips') html = pageTrips(p);
   else if (tab === 'service') html = pageService(p);
   else if (tab === 'eco') html = pageEco(p);
+  else if (window.Nav830 && (Nav830.has(tab) || (tab === 'outils' && window.Applis818 && Applis818.S.sub === 'home'))) { if (!Nav830.has(tab)) tab = 'tools'; html = Nav830.page(p); }   // 8.30 : onglets Route, Voiture, Loisirs, Outils
   else if (tab === 'games' && typeof window.pageGames === 'function') html = window.pageGames(p);   // 7.61 : onglet Jeux
   else if (tab === 'outils' && typeof window.pageOutils818 === 'function') html = window.pageOutils818(p);   // 8.18 : onglet Applis
   else if (tab === 'tv' && typeof window.pageTv822 === 'function') html = window.pageTv822(p);   // 8.22 : onglet TV
@@ -1378,14 +1386,30 @@ function setupPress() {
     if (swipe0 && swipe0.stack != null && Math.abs(dx) > 50 && Math.abs(dy) < 60) { if (press) { clearTimeout(press.timer); press = null; } stackMove(swipe0.stack, dx < 0 ? 1 : -1); return; }
     if (Math.abs(dx) > 90 && Math.abs(dy) < 90) { const n = Math.max(0, Math.min(homePageCount() - 1, homePage + (dx < 0 ? 1 : -1))); if (n !== homePage) { homePage = n; fAnim = dx < 0 ? 'L' : 'R'; if (press) { clearTimeout(press.timer); press = null; } render(); } }
   }, true);
+  // 8.30 : appui fiable. Avant, si l'écran se redessinait entre le moment où le doigt se pose et celui où il se lève
+  // (horloge, musique, GPS…), le bouton touché n'existait plus et l'appui était perdu. On garde maintenant l'action
+  // touchée elle-même, on l'exécute dès que le doigt se lève, et le bouton s'enfonce tout de suite pour montrer que c'est pris.
+  const unpress = () => { if (press && press.el && press.el.classList) press.el.classList.remove('pr830'); };
   st.addEventListener('pointerdown', (e) => {
-    const t = e.target.closest('[data-act]'); if (!t) return;
-    press = { el: t, x: e.clientX, y: e.clientY, fired: false };
-    press.timer = setTimeout(() => { if (press) { press.fired = true; act(t.dataset.act, true); } }, 650);
+    if (e.isPrimary === false) return;
+    const t = e.target.closest('[data-act]'); if (!t) { unpress(); press = null; return; }
+    unpress(); if (press) clearTimeout(press.timer);
+    const a = t.dataset.act;
+    press = { el: t, a, x: e.clientX, y: e.clientY, fired: false, id: e.pointerId };
+    try { t.classList.add('pr830'); } catch (err) { /* rien */ }
+    press.timer = setTimeout(() => { if (press && press.a === a) { press.fired = true; unpress(); act(a, true); } }, 650);
   });
-  st.addEventListener('pointermove', (e) => { if (press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 20) { clearTimeout(press.timer); press = null; } });
-  st.addEventListener('pointerup', (e) => { if (!press) return; clearTimeout(press.timer); const t = e.target.closest('[data-act]'); const p0 = press; press = null; if (!p0.fired && t === p0.el) act(t.dataset.act, false); });
-  st.addEventListener('pointercancel', () => { if (press) clearTimeout(press.timer); press = null; });
+  st.addEventListener('pointermove', (e) => { if (press && e.pointerId === press.id && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 28 * (window.innerWidth / 1280)) { clearTimeout(press.timer); unpress(); press = null; } });
+  st.addEventListener('pointerup', (e) => {
+    if (!press || (press.id != null && e.pointerId !== press.id)) return; clearTimeout(press.timer); unpress();
+    const p0 = press; press = null; if (p0.fired) return;
+    const t = e.target.closest ? e.target.closest('[data-act]') : null;
+    // même bouton, même action après un rafraîchissement, ou bouton remplacé sous le doigt : on exécute
+    if (t === p0.el || (t && t.dataset.act === p0.a) || !p0.el.isConnected) act(p0.a, false);
+  });
+  st.addEventListener('pointercancel', () => { if (press) clearTimeout(press.timer); unpress(); press = null; });
+  const clr = () => setTimeout(() => document.querySelectorAll('.pr830').forEach((x) => x.classList.remove('pr830')), 90);
+  document.addEventListener('pointerup', clr, true); document.addEventListener('pointercancel', clr, true);
   st.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 }
 

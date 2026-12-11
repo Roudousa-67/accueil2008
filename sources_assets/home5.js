@@ -469,7 +469,7 @@ function fSetupLongPress() {
     const it = e.target.closest('[data-fitem]');
     // hors widget : seulement sur une zone vide ; sur un widget ou une appli : partout
     if (!it && e.target.closest('[data-act], .mapslot, .car3dslot, .scroll, [data-noswipe]')) return;
-    lp = { x: e.clientX, y: e.clientY, id: it ? it.dataset.fitem : null, t: setTimeout(() => { if (!lp) return; const id = lp.id; lp = null; if (press) { clearTimeout(press.timer); press = null; } swipe = null; fEnterEdit(id); }, it ? 520 : 700) };
+    lp = { x: e.clientX, y: e.clientY, id: it ? it.dataset.fitem : null, t: setTimeout(() => { if (!lp) return; const id = lp.id; lp = null; if (press) { clearTimeout(press.timer); press = null; } swipe = null; fEnterEdit(id); }, it ? (e.target.closest('[data-act]') ? 950 : 600) : 750) };
   }, true);
   const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
   st.addEventListener('pointermove', (e) => { if (lp && Math.abs(e.clientX - lp.x) + Math.abs(e.clientY - lp.y) > 14) cancel(); }, true);

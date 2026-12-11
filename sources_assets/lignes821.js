@@ -73,9 +73,9 @@
 
  function mapMount() {
   const el = document.getElementById('lmap821'); if (!el) return; if (typeof L === 'undefined') { (typeof L !== 'undefined' ? Promise.resolve() : (window.Perf725 ? Perf725.script('lib/leaflet.js') : Promise.reject())).then(mapMount, () => { el.innerHTML = '<div style="padding:20px">Carte indisponible.</div>'; }); return; }
-  if (S.map && S.map.getContainer() !== el) { safe(() => S.map.remove()); S.map = null; }
+  if (S.map && S.map.getContainer() !== el) { safe(() => S.map.stop()); safe(() => S.map.remove()); S.map = null; }   // 8.30 : plus d’animation coupée par un redessin
   const w = S.at || where() || [48.58, 7.75];
-  if (!S.map) { S.map = L.map(el, { zoomControl: false, attributionControl: true }).setView(w, 13); safe(() => Maps738.tiles(S.map, { traffic: false }), null) || L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(S.map); S.map.attributionControl.setPrefix(''); }
+  if (!S.map) { S.map = L.map(el, { zoomControl: false, attributionControl: true, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView(w, 13); safe(() => Maps738.tiles(S.map, { traffic: false }), null) || L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(S.map); S.map.attributionControl.setPrefix(''); }
   if (S.layer) S.layer.remove(); S.layer = L.layerGroup().addTo(S.map);
   const L0 = (S.lines || []).filter(x => S.modes[x.mode]), sel = S.sel && L0.find(x => x.k === S.sel);
   L0.forEach(x => { const dim = sel && sel !== x; x.segs.forEach(g => L.polyline(g, { color: x.col, weight: dim ? 3 : x.mode === 'tram' ? 6 : 4, opacity: dim ? .2 : .9 }).on('click', () => act('lg821:sel:' + encodeURIComponent(x.k))).addTo(S.layer)); });

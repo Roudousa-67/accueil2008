@@ -115,7 +115,7 @@
  const pipConf = () => Object.assign({ corner: 'br', size: 'm' }, store.get('tvPip821', {}) || {});
  function pipEl() {
   let o = document.getElementById('pip821'); if (o) return o;
-  o = document.createElement('div'); o.id = 'pip821';
+  o = document.createElement('div'); o.id = 'pip821'; o.setAttribute('data-noswipe', '1');   // 8.30 : glisser la petite fenêtre ne change plus de page d'accueil
   o.innerHTML = `<div id="pipbox821" style="position:relative;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #ffffff55,0 10px 30px #000c"><div id="pipslot821" style="position:absolute;inset:0"></div><div id="pipveil821" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:12px;padding:0 12px;background:#0b0f14;color:#fff"></div><div id="pipbar821" style="position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;padding:6px;background:linear-gradient(transparent,#000d);color:#fff"></div><div style="position:absolute;top:5px;left:50%;transform:translateX(-50%);width:60px;height:6px;border-radius:3px;background:#ffffffb0;box-shadow:0 1px 4px #000a;pointer-events:none"></div></div>`;
   (document.getElementById('stage') || document.body).appendChild(o); pipDrag(o); return o;
  }
@@ -129,7 +129,7 @@
   o.addEventListener('pointermove', ev => { if (!d) return; const dx = (ev.clientX - d.x) / d.sc, dy = (ev.clientY - d.y) / d.sc; if (!d.moved && Math.hypot(dx, dy) < 8) return; d.moved = true; T.drag = true;
    const A = pipArea(o, o.offsetWidth, o.offsetHeight), l = Math.min(A.x1, Math.max(A.x0, d.l + dx)), t = Math.min(A.y1, Math.max(A.y0, d.t + dy));
    o.style.left = l + 'px'; o.style.top = t + 'px'; o.style.right = 'auto'; o.style.bottom = 'auto'; o.style.opacity = '.85'; ev.preventDefault(); });
-  const end = () => { if (!d) return; const m = d.moved; d = null; T.drag = false; o.style.opacity = '1'; if (!m) return; const A = pipArea(o, o.offsetWidth, o.offsetHeight); pipSet(A.x1 > A.x0 ? (o.offsetLeft - A.x0) / (A.x1 - A.x0) : 0, A.y1 > A.y0 ? (o.offsetTop - A.y0) / (A.y1 - A.y0) : 0); T.dragEnd = Date.now(); };
+  const end = ev => { if (!d) return; const m = d.moved; d = null; T.drag = false; o.style.opacity = '1'; if (!m) { if (ev && ev.type === 'pointerup' && !rolling() && T.from === 'tv' && window.Tv822) { T.dragEnd = Date.now(); act('tv822:pipfull'); } return; } const A = pipArea(o, o.offsetWidth, o.offsetHeight); pipSet(A.x1 > A.x0 ? (o.offsetLeft - A.x0) / (A.x1 - A.x0) : 0, A.y1 > A.y0 ? (o.offsetTop - A.y0) / (A.y1 - A.y0) : 0); T.dragEnd = Date.now(); };
   o.addEventListener('click', ev => { if (Date.now() - (T.dragEnd || 0) < 400) { ev.stopPropagation(); ev.preventDefault(); } }, true);
   o.addEventListener('pointerup', end); o.addEventListener('pointercancel', end);
  }
@@ -285,7 +285,7 @@
   if (op === 'fit') { c.fit = x; store.set('iptv820', c); render(); return; }
   if (op === 'q') { c.q = x; store.set('iptv820', c); applyQuality(); render(); return; }
   if (op === 'stop') { stop2(); stop(); render(); return; }
-  if (op === 'pip') { if (!T.cur) return; T.pip = true; stop2(); if (tab === 'tv') tab = 'home'; else AP.S.sub = 'home'; render(); toast('La télé reste dans un coin. ⛶ pour revenir en grand.'); return; }
+  if (op === 'pip') { if (!T.cur) return; T.pip = true; stop2(); if (tab === 'tv') tab = 'home'; else AP.S.sub = 'home'; render(); toast(T.from === 'tv' && window.Tv822 ? 'Petit écran : glisse-le où tu veux, touche l’image pour la remettre en grand.' : 'La télé reste dans un coin. ⛶ pour revenir en grand.'); return; }
   if (op === 'pipx') { T.pip = false; stop(); pipPaint(false); render(); return; }
   if (op === 'open') { if (T.from === 'tv') tab = 'tv'; else { tab = 'outils'; AP.S.sub = 'tv'; } render(); return; }
   if (op === 'nx') { nextCh(+x); return; }
