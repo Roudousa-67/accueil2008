@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.29';
+const APP_VERSION = '8.30';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+['8.30','Décembre 2026',['Nouveau rangement : 5 onglets en haut (Accueil, Route, Voiture, Loisirs, Outils). Chaque onglet montre de grandes tuiles ; chaque mini-appli s’ouvre avec la même barre : ‹ retour, son nom, ses sous-onglets.','Appuis plus fiables : un appui n’est plus perdu quand l’écran se redessine (heure, musique, GPS), et le bouton s’enfonce tout de suite.','Stations : la carte reste affichée en roulant, avec les 3 stations conseillées à côté.','Télé : toucher l’image la met en plein écran ; « Petit écran » la met sur l’accueil, à glisser où tu veux, et la toucher la remet en grand.','Télé : page ⚙ Personnaliser : masquer les catégories, les ranger, ranger les chaînes dans l’ordre voulu, retirer une chaîne (et la remettre).']],
 ['8.29','Décembre 2026',['Tram et bus à Strasbourg : les horaires officiels de la CTS sont maintenant dans l’appli (sans internet, sans serveur) : toutes les lignes, les arrêts, et les prochains passages prévus à chaque arrêt.','Applis : la rangée de boutons du haut est enlevée, il ne reste que les icônes. Retouche « Applis » ou la touche retour pour revenir aux icônes.','TV : en Direct, les chaînes sont en liste à gauche (bouton Catégories / Chaînes), la chaîne choisie passe en grand écran avec le programme TV dessous.','TV : ce que tu masques disparaît tout de suite ; tout se gère dans la page 🚫 Masqués.']],
 ['8.28','Décembre 2026',['Tram et bus : les lignes de Strasbourg ne s’affichaient pas — la demande était coupée au bout de 17 s alors qu’elle en demandait 90. Le délai demandé est maintenant respecté partout','Tram et bus : demande des lignes beaucoup plus légère (chaque voie et chaque arrêt une seule fois), 2e serveur si le premier est saturé, message clair en cas d’échec','Les autres recherches longues (lieux, activités…) profitent aussi du bon délai']],
 ['8.27','Décembre 2026',['Activités sur la carte, restos : filtre par type (fast-food, restaurant assis, pizzeria, burger, kebab, tacos, poulet, asiatique/sushi, oriental/libanais, indien, italien, français/alsacien, sandwich, végétarien), avec le nombre de chaque','Filtre ☪️ Halal (restos qui l’indiquent sur OpenStreetMap ou dans leur nom) et budget € / €€ (prix réel si connu, sinon estimé d’après le type)','Taper « kebab halal pas cher » règle les filtres tout seul']],
@@ -193,9 +194,9 @@ let tripSub = 'hist', svcSub = 'plan';
 window.header = function (p) {
   if (p.noChrome) return '';
   const name = profiles()[profIdx()];
-  const uiTab = tab === 'eco' || tab === 'tracks' ? 'trips' : tab;
+  const uiTab = window.Nav830 ? Nav830.groupOf() : tab === 'eco' || tab === 'tracks' ? 'trips' : tab;   // 8.30 : onglet du groupe
   const tabs = TABS.map(([id, l]) => `<button data-act="tab:${id}" style="height:42px;padding:0 16px;border-radius:${Math.max(6, p.r - 10)}px;font-size:15px;font-weight:600;${uiTab === id ? `background:${p.tabOn || p.acc};color:${p.tabOnTxt || p.onAcc}` : `color:${p.onmut}`}">${l}</button>`).join('');
-  const subL = uiTab === 'trips' ? tripSubs.map(([k, l]) => ['tsub:' + k, l, tripSub === k && tab !== 'tracks']) : uiTab === 'service' ? svcSubs.map(([k, l]) => ['ssub:' + k, l, svcSub === k]) : null;
+  const subL = window.Nav830 ? null : uiTab === 'trips' ? tripSubs.map(([k, l]) => ['tsub:' + k, l, tripSub === k && tab !== 'tracks']) : uiTab === 'service' ? svcSubs.map(([k, l]) => ['ssub:' + k, l, svcSub === k]) : null;
   const sub = subL ? `<div style="display:flex;gap:2px;background:${p.card2};border-radius:${Math.max(8, p.r - 8)}px;padding:2px">${subL.map(([a, l, on]) => `<button data-act="${a}" style="height:38px;padding:0 ${subL.length > 7 ? 6 : subL.length > 3 ? 9 : 12}px;border-radius:${Math.max(6, p.r - 10)}px;font-size:${subL.length > 7 ? 13 : 13.5}px;font-weight:600;${on ? `background:${p.txt};color:${p.card}` : `color:${p.mut}`}">${l}</button>`).join('')}</div>` : '';
   const c = clk(), cs = CLK_SIZE[c.size] || CLK_SIZE.m;
   const ff = c.font ? `font-family:'${c.font}',Inter,sans-serif;` : '';
@@ -807,7 +808,7 @@ function setupLongWidget() {
   st.addEventListener('pointerdown', (e) => {
     if (tab !== 'home' || editing || homePage !== 0 || grpEd != null) return;
     const gi = e.target.closest('[data-gi]'); if (!gi || e.target.closest('.mapslot') || e.target.closest('.ffslot')) return;
-    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; if (press) { clearTimeout(press.timer); press = null; } if (curP && curP.layout !== 'custom') return; grpEd = +gi.dataset.gi; render(); }, 600) };
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; if (press) { clearTimeout(press.timer); press = null; } if (curP && curP.layout !== 'custom') return; grpEd = +gi.dataset.gi; render(); }, e.target.closest('[data-act]') ? 950 : 600) };
   }, true);
   const cancel = (e) => { if (lp && (!e || e.type !== 'pointermove' || Math.abs(e.clientX - lp.x) + Math.abs(e.clientY - lp.y) > 20)) { clearTimeout(lp.t); lp = null; } };
   st.addEventListener('pointermove', cancel, true); st.addEventListener('pointerup', () => cancel(), true); st.addEventListener('pointercancel', () => cancel(), true);

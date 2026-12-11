@@ -25,8 +25,8 @@
  const curList = () => lists().find(l => l.id === activeId()) || null;
  safe(() => { if (lists().length) return; const c = IP.conf(); if (c.m3u || c.srv) store.set('tvLists822', [{ id: 'l1', name: 'Ma liste', type: c.mode === 'xtream' ? 'xtream' : 'm3u', srv: c.srv, user: c.user, pass: c.pass, m3u: c.m3u, epg: c.epg }]); });
  const prefsKey = () => 'tvPrefs822_' + activeId();
- const P0 = () => ({ hid: { live: [], vod: [], series: [] }, ord: { live: [], vod: [], series: [] }, hideCh: [], fav: { live: [], vod: [], series: [] }, res: {} });
- const P = () => { const o = Object.assign(P0(), store.get(prefsKey(), {}) || {}); ['hid', 'ord', 'fav'].forEach(k => { o[k] = Object.assign(P0()[k], o[k] || {}); }); return o; };
+ const P0 = () => ({ hid: { live: [], vod: [], series: [] }, ord: { live: [], vod: [], series: [] }, hideCh: [], fav: { live: [], vod: [], series: [] }, res: {}, cord: { live: {}, vod: {}, series: {} } });
+ const P = () => { const o = Object.assign(P0(), store.get(prefsKey(), {}) || {}); ['hid', 'ord', 'fav', 'cord'].forEach(k => { o[k] = Object.assign(P0()[k], o[k] || {}); }); return o; };
  const saveP = o => store.set(prefsKey(), o);
 
  // ======================= Chargement =======================
@@ -148,7 +148,7 @@
  setInterval(() => safe(() => { if (typeof tab === 'undefined' || tab !== 'tv') return; const seen = new Set(); document.querySelectorAll('#screen [data-epg822]').forEach(el => seen.add(el.dataset.epg822)); seen.forEach(k => { const it = (D.items.live || []).find(x => x.k === k); if (it) { epgPaint(k); epgWant(it); } }); }), 60000);
 
  // ======================= Vue (8.23 : plus claire) =======================
- const V = { sec: 'home', cat: '', edit: false, n: 120, q: '', ser: null, season: null, form: null, del: null, pw: false, cur: null };
+ const V = { full: false, ctl: 0, pt: 'live', pcat: '', sec: 'home', cat: '', edit: false, n: 120, q: '', ser: null, season: null, form: null, del: null, pw: false, cur: null };
  const WORD = { live: ['chaîne', 'chaînes'], vod: ['film', 'films'], series: ['série', 'séries'] };
  const ICON = { live: '📺', vod: '🎬', series: '🍿' };
  const NAME = { live: 'Direct', vod: 'Films', series: 'Séries' };
@@ -160,8 +160,16 @@
  const visCats = t => { const h = P().hid[t] || []; return catsOf(t).filter(c => !h.includes(c.id)); };
  function itemsOf(t) {
   const p = P(), hc = new Set(p.hideCh), hcat = new Set(p.hid[t] || []); let L = (D.items[t] || []).filter(x => !hcat.has(x.cat));
-  L = L.filter(x => !hc.has(x.k)); if (V.cat) L = L.filter(x => x.cat === V.cat); return L;
+  L = L.filter(x => !hc.has(x.k)); if (V.cat) L = L.filter(x => x.cat === V.cat); return sortItems(t, L, !V.cat);
  }
+ // 8.30 : ordre choisi dans ⚙ Personnaliser (catégories puis chaînes de chaque catégorie)
+ function sortItems(t, L, byCat) {
+  const co = P().cord[t] || {}; if (!byCat && !Object.keys(co).length) return L;
+  const cr = new Map(catsOf(t).map((c, i) => [c.id, i])), ix = {}; Object.keys(co).forEach(c => { ix[c] = new Map((co[c] || []).map((k, i) => [k, i])); });
+  const rank = x => { const m = ix[x.cat], i = m ? m.get(x.k) : undefined; return i === undefined ? 1e6 : i; };
+  return L.map((x, i) => [x, i]).sort((a, b) => (byCat ? (cr.has(a[0].cat) ? cr.get(a[0].cat) : 1e6) - (cr.has(b[0].cat) ? cr.get(b[0].cat) : 1e6) : 0) || rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(z => z[0]);
+ }
+ const catItems = (t, cid) => { const hc = new Set(P().hideCh); return sortItems(t, (D.items[t] || []).filter(x => x.cat === cid && !hc.has(x.k)), false); };
  const isFav = it => (P().fav[it.t] || []).some(f => f.k === it.k);
  const snap = it => ({ k: it.k, t: it.t, id: it.id, name: it.name, logo: it.logo, cat: it.cat, ext: it.ext, url: it.url, epg: it.epg, plot: it.plot });
  const pill = (p, a, t, x) => `<button data-act="${a}" style="flex:none;height:36px;padding:0 12px;border-radius:18px;font-size:14px;font-weight:700;background:${p.card2};color:${p.txt};${x || ''}">${t}</button>`;
@@ -184,11 +192,11 @@
  function playerHtml(p) {
   const c = IP.T.cur; if (!c || IP.T.from !== 'tv') return '';
   const vod = c.kind && c.kind !== 'live', conf = IP.conf(), h = V.big ? 'min(58vh,470px)' : '248px';
-  return `<div style="display:grid;grid-template-columns:${V.big ? 'minmax(0,2.4fr) minmax(0,1fr)' : '440px minmax(0,1fr)'};gap:12px;margin-bottom:10px;flex:none"><div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:${h}"><div id="tvslot820" style="position:absolute;inset:0"></div>
-   <div id="tvveil820" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:42px">🔇🖼️</div><b style="font-size:20px">Image coupée en roulant</b><span style="font-size:15px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span></div>
+  return `<div style="display:grid;grid-template-columns:${V.big ? 'minmax(0,2.4fr) minmax(0,1fr)' : '440px minmax(0,1fr)'};gap:12px;margin-bottom:10px;flex:none"><div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:${h}"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:full" aria-label="Plein écran" style="position:absolute;inset:0;z-index:1"></div>
+   <div id="tvveil820" style="position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:42px">🔇🖼️</div><b style="font-size:20px">Image coupée en roulant</b><span style="font-size:15px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span></div>
    ${IP.T.perr ? `<div style="position:absolute;left:0;right:0;bottom:0;padding:10px;background:#000c;color:#F0B070">${e(IP.T.perr)}</div>` : ''}</div>
    <div class="scroll" style="${box(p, 'padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:' + h)}"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${p.acc}">${vod ? '▶ EN LECTURE' : '● EN DIRECT'}</span><b style="font-size:19px;line-height:1.2">${e(c.name)}</b>${c.sub822 ? `<span style="color:${p.mut};font-size:14px">${e(c.sub822)}</span>` : ''}
-   <div style="display:flex;gap:6px;flex-wrap:wrap">${c.next822 ? btn(p, 'tv822:next', '⏭ Épisode suivant', true, 'min-height:44px') : ''}${btn(p, 'tv822:big', V.big ? '↙ Réduire' : '⛶ Agrandir', false, 'min-height:44px')}${btn(p, 'tv820:pip', '🗗 Dans un coin', false, 'min-height:44px')}${btn(p, 'tv820:stop', '■ Arrêter', false, 'min-height:44px')}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${c.next822 ? btn(p, 'tv822:next', '⏭ Épisode suivant', true, 'min-height:44px') : ''}${btn(p, 'tv822:big', V.big ? '↙ Réduire' : '⛶ Agrandir', false, 'min-height:44px')}${btn(p, 'tv822:full', '⛶ Plein écran', false, 'min-height:44px')}${btn(p, 'tv820:pip', '🗗 Petit écran', false, 'min-height:44px')}${btn(p, 'tv820:stop', '■ Arrêter', false, 'min-height:44px')}</div>
    ${vod ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['-30', '⏪ 30 s'], ['-10', '−10 s'], ['pp', '⏸ Pause'], ['10', '+10 s'], ['30', '30 s ⏩']].map(([k, l]) => btn(p, 'tv822:seek:' + k, l, k === 'pp', 'min-height:44px;padding:0 10px;font-size:15px')).join('')}<span data-tvtime822 style="font-size:15px;color:${p.mut};margin-left:4px"></span></div>` : V.cur && V.cur.it ? `<div data-epgcur822>${epgBlock(V.cur.it, p)}</div>` : ''}
    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;color:${p.mut}">Image :</span>${[['contain', 'Entière'], ['cover', 'Plein écran'], ['fill', 'Étirée']].map(([k, l]) => chipBtn(p, 'tv820:fit:' + k, l, conf.fit === k, 'height:36px;font-size:13px')).join('')}</div></div></div>`;
  }
@@ -225,23 +233,29 @@
   const c = IP.T.cur;
   if (!c || IP.T.from !== 'tv') return `<div style="${box(p, 'padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:300px')}"><span style="font-size:54px">📺</span><b style="font-size:22px">Touche une chaîne à gauche</b><span style="color:${p.mut};font-size:15px">Elle s’affiche ici en grand, avec le programme TV juste en dessous.</span></div>`;
   const vod = c.kind && c.kind !== 'live', conf = IP.conf();
-  return `<div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:min(42vh,300px);flex:none"><div id="tvslot820" style="position:absolute;inset:0"></div>
-   <div id="tvveil820" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:42px">🔇🖼️</div><b style="font-size:20px">Image coupée en roulant</b><span style="font-size:15px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span></div>
+  return `<div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:min(42vh,300px);flex:none"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:full" aria-label="Plein écran" style="position:absolute;inset:0;z-index:1"></div>
+   <div id="tvveil820" style="position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:42px">🔇🖼️</div><b style="font-size:20px">Image coupée en roulant</b><span style="font-size:15px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span></div>
    ${IP.T.perr ? `<div style="position:absolute;left:0;right:0;bottom:0;padding:10px;background:#000c;color:#F0B070">${e(IP.T.perr)}</div>` : ''}</div>
-   <div style="${box(p, 'padding:8px 12px;margin-top:8px')}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${p.acc}">${vod ? '▶ EN LECTURE' : '● EN DIRECT'}</span><b style="font-size:19px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(c.name)}</b>${btn(p, 'tv820:pip', '🗗 Coin', false, 'min-height:42px;padding:0 12px')}${btn(p, 'tv820:stop', '■ Arrêter', false, 'min-height:42px;padding:0 12px')}${chipBtn(p, 'tv820:fit:' + (conf.fit === 'cover' ? 'contain' : 'cover'), conf.fit === 'cover' ? 'Image entière' : 'Plein écran', false, 'height:42px;font-size:13px')}</div>${vod ? `<span style="color:${p.mut}">Film ou épisode en cours : pas de programme.</span>` : V.cur && V.cur.it ? `<div data-epgcur822>${epgBlock(V.cur.it, p)}</div>` : ''}</div>`;
+   <div style="${box(p, 'padding:8px 12px;margin-top:8px')}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:${p.acc}">${vod ? '▶ EN LECTURE' : '● EN DIRECT'}</span><b style="font-size:19px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(c.name)}</b>${btn(p, 'tv822:full', '⛶ Plein écran', true, 'min-height:42px;padding:0 12px')}${btn(p, 'tv820:pip', '🗗 Petit écran', false, 'min-height:42px;padding:0 12px')}${btn(p, 'tv820:stop', '■ Arrêter', false, 'min-height:42px;padding:0 12px')}${chipBtn(p, 'tv820:fit:' + (conf.fit === 'cover' ? 'contain' : 'cover'), conf.fit === 'cover' ? 'Image entière' : 'Plein écran', false, 'height:42px;font-size:13px')}</div>${vod ? `<span style="color:${p.mut}">Film ou épisode en cours : pas de programme.</span>` : V.cur && V.cur.it ? `<div data-epgcur822>${epgBlock(V.cur.it, p)}</div>` : ''}</div>`;
  }
  // Réglage « Masqués » : tout masquer ou remettre d'ici, sans passer par la liste
  function hiddenHtml(p) {
-  TYPES.forEach(([t]) => { if (!D.items[t] && !D.busy[t] && !D.err[t]) setTimeout(() => load(t), 0); });
-  const pr = P(), all = TYPES.flatMap(([t]) => (D.items[t] || []));
-  const part = ([t, l]) => { const C = catsOf(t), h = pr.hid[t] || [], hc = pr.hideCh.filter(k => k.startsWith(t + ':'));
-   if (D.busy[t]) return `<div style="${box(p, 'padding:14px')}"><b>${l}</b> · chargement…</div>`;
-   if (!C.length && !hc.length) return '';
-   const chans = hc.map(k => { const it = all.find(x => x.k === k); return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🚫 ${e(it ? it.name : k)}</span>${pill(p, 'tv822:unhide:' + enc(k), '↩ Remettre', 'background:#2E9E5B;color:#fff')}</div>`; }).join('');
-   return `<div style="${box(p, 'padding:12px 14px')}"><b style="font-size:19px">${l}</b> <span style="color:${p.mut}">· ${h.length} catégorie${h.length > 1 ? 's' : ''} masquée${h.length > 1 ? 's' : ''}</span>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px">${C.map(c => { const x = h.includes(c.id); return `<button data-act="tv822:hcat:${t}:${enc(c.id)}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;text-align:left;background:${x ? '#e0312b22' : p.card2};color:${p.txt}"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${x ? 'opacity:.6;text-decoration:line-through' : ''}">${e(c.name)}</span><b style="flex:none;font-size:13px;padding:4px 10px;border-radius:12px;background:${x ? '#e0312b' : '#2E9E5B'};color:#fff">${x ? 'Masquée' : 'Visible'}</b></button>`; }).join('')}</div>
-    ${chans ? `<b style="display:block;margin:10px 0 4px">${WORD[t][1][0].toUpperCase() + WORD[t][1].slice(1)} masquées</b>${chans}` : ''}</div>`; };
-  return `<div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px;display:flex;flex-direction:column;gap:10px"><div style="font-size:14.5px;color:${p.mut}">Touche une catégorie pour la <b>masquer</b> ou la <b>remettre</b>. Ce qui est masqué disparaît tout de suite de Direct, Films et Séries ; rien n’est supprimé.</div>${TYPES.map(part).join('')}</div>`;
+  const t = V.pt || 'live'; if (!D.items[t] && !D.busy[t] && !D.err[t]) setTimeout(() => load(t), 0);
+  const pr = P(), C = catsOf(t), h = pr.hid[t] || [], count = new Map(); (D.items[t] || []).forEach(x => count.set(x.cat, (count.get(x.cat) || 0) + 1));
+  if (!V.pcat || !C.some(c => c.id === V.pcat)) V.pcat = (C.find(c => !h.includes(c.id)) || C[0] || {}).id || '';
+  const types = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${TYPES.map(([k, l]) => chipBtn(p, 'tv822:pt:' + k, l, t === k)).join('')}<span style="font-size:14px;color:${p.mut};margin-left:6px">Ce que tu masques ou retires disparaît tout de suite ; rien n’est supprimé, tout se remet d’ici.</span></div>`;
+  if (D.busy[t]) return types + `<div style="${box(p, 'padding:18px')}">⏳ Chargement…</div>`;
+  const catRow = (c, i) => { const x = h.includes(c.id), sel = c.id === V.pcat;
+   return `<div style="display:flex;align-items:center;gap:4px;padding:3px;border-radius:10px;${sel ? 'background:' + p.acc + '33;box-shadow:inset 3px 0 0 ' + p.acc : ''}"><button data-act="tv822:pcat:${enc(c.id)}" style="flex:1;min-width:0;text-align:left;padding:8px 8px;color:${p.txt};font-size:15px;font-weight:${sel ? 800 : 600};${x ? 'opacity:.55;text-decoration:line-through' : ''}"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(c.name)} <span style="opacity:.6;font-weight:500">${count.get(c.id) || 0}</span></span></button>${mini(p, 'tv822:pc:' + t + ':' + i + ':u', '▲', 'width:38px;height:38px')}${mini(p, 'tv822:pc:' + t + ':' + i + ':d', '▼', 'width:38px;height:38px')}<button data-act="tv822:hcat:${t}:${enc(c.id)}" style="flex:none;width:92px;height:38px;border-radius:10px;font-size:13px;font-weight:800;background:${x ? '#e0312b' : '#2E9E5B'};color:#fff">${x ? 'Masquée' : 'Visible'}</button></div>`; };
+  const L = V.pcat ? catItems(t, V.pcat) : [], n = Math.min(L.length, V.n); LIST.perso = L;
+  const itRow = (it, i) => `<div style="display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:10px;background:${p.card2}"><b style="width:30px;text-align:right;color:${p.mut};flex:none">${i + 1}</b><span style="width:46px;height:34px;flex:none;border-radius:6px;background:#0006;display:flex;align-items:center;justify-content:center;overflow:hidden">${imgOf(it, false)}</span><b style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(it.name)}</b>${mini(p, 'tv822:pi:top:' + i, '⤒', 'width:42px;height:42px')}${mini(p, 'tv822:pi:u:' + i, '▲', 'width:42px;height:42px')}${mini(p, 'tv822:pi:d:' + i, '▼', 'width:42px;height:42px')}<button data-act="tv822:prm:${i}" style="flex:none;height:42px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:800;background:#e0312b;color:#fff">✕ Retirer</button></div>`;
+  const all = D.items[t] || [], gone = pr.hideCh.filter(k => k.startsWith(t + ':'));
+  const goneHtml = gone.length ? `<div style="${box(p, 'padding:10px 12px;margin-top:10px')}"><b style="font-size:16px">${WORD[t][1][0].toUpperCase() + WORD[t][1].slice(1)} retirées · ${gone.length}</b>${gone.slice(0, 200).map(k => { const it = all.find(x => x.k === k); return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🚫 ${e(it ? it.name : k)}</span>${pill(p, 'tv822:unhide:' + enc(k), '↩ Remettre', 'background:#2E9E5B;color:#fff')}</div>`; }).join('')}</div>` : '';
+  const pc = C.find(c => c.id === V.pcat);
+  return `${types}<div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:12px;min-height:0;flex:1">
+   <div class="scroll" style="${box(p, 'padding:8px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:2px')}"><b style="font-size:13px;letter-spacing:.06em;color:${p.mut};padding:4px 6px">CATÉGORIES · ▲ ▼ pour l’ordre</b>${C.map(catRow).join('') || `<div style="padding:10px;color:${p.mut}">Aucune catégorie.</div>`}</div>
+   <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 8px"><b style="font-size:20px">${pc ? e(pc.name) : ''}</b><span style="color:${p.mut}">${nb(L.length, t)} · ⤒ en haut · ▲ ▼ ordre · ✕ retirer</span><span style="flex:1"></span>${L.length && (pr.cord[t] || {})[V.pcat] ? pill(p, 'tv822:preset', '↺ Ordre d’origine') : ''}</div>
+   <div style="display:flex;flex-direction:column;gap:6px">${L.slice(0, n).map(itRow).join('')}</div>${L.length > n ? `<div style="margin-top:8px">${btn(p, 'tv822:more', 'Afficher plus (' + (L.length - n) + ')')}</div>` : ''}${goneHtml}</div></div>`;
  }
  function stateBox(p, t) {
   if (D.busy[t]) return `<div style="${box(p, 'padding:24px;font-size:18px;display:flex;gap:14px;align-items:center')}"><span style="font-size:30px">⏳</span><span>Chargement de tes ${WORD[t][1]}…<div style="font-size:14px;color:${p.mut}">Une grosse liste peut prendre jusqu’à 30 secondes.</div></span></div>`;
@@ -253,7 +267,7 @@
   const st = stateBox(p, t); if (st) return st;
   if (t === 'series' && V.ser) return seriesHtml(p);
   const L = itemsOf(t), title = V.cat ? e((catsOf(t).find(c => c.id === V.cat) || {}).name || '') : 'Tout';
-  const banner = V.edit ? `<div style="${box(p, 'padding:10px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;box-shadow:inset 0 0 0 2px ' + p.acc)}"><span style="font-size:26px">✏️</span><span style="flex:1;font-size:14.5px;line-height:1.35"><b style="font-size:16px">Mode Organiser</b> — ▲ ▼ changent l’ordre des catégories. « Masquer » enlève une catégorie ou une ${WORD[t][0]} tout de suite (rien n’est supprimé : tout se remet dans 🚫 Masqués).</span>${btn(p, 'tv822:sec:hidden', '🚫 Masqués')}${btn(p, 'tv822:edit0', '✓ Terminé', true)}</div>` : '';
+  const banner = V.edit ? `<div style="${box(p, 'padding:10px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;box-shadow:inset 0 0 0 2px ' + p.acc)}"><span style="font-size:26px">✏️</span><span style="flex:1;font-size:14.5px;line-height:1.35"><b style="font-size:16px">Mode Organiser</b> — ▲ ▼ changent l’ordre des catégories. « Masquer » enlève une catégorie ou une ${WORD[t][0]} tout de suite (rien n’est supprimé : tout se remet dans ⚙ Personnaliser).</span>${btn(p, 'tv822:sec:hidden', '⚙ Personnaliser')}${btn(p, 'tv822:edit0', '✓ Terminé', true)}</div>` : '';
   if (colMode(t) === 'chans') return `<div style="display:grid;grid-template-columns:360px minmax(0,1fr);gap:12px;min-height:0;flex:1"><div class="scroll" style="${box(p, 'padding:6px;overflow:auto;min-height:0')}">${chansCol(p, t)}</div><div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px">${bigPlayer(p)}</div></div>`;
   return `${banner}<div style="display:grid;grid-template-columns:${V.edit ? 380 : 270}px minmax(0,1fr);gap:12px;min-height:0;flex:1"><div class="scroll" style="${box(p, 'padding:6px;overflow:auto;min-height:0')}">${catsCol(p, t)}</div>
    <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 10px"><b style="font-size:20px">${title}</b><span style="color:${p.mut};font-size:15px">${nb(L.length, t)}</span><span style="flex:1"></span>${V.edit ? '' : `<span style="font-size:13px;color:${p.mut}">Touche pour regarder · ☆ pour mettre en favori</span>`}</div>
@@ -320,15 +334,28 @@
   return `<div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${big('live')}${big('vod')}${big('series')}</div>
    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px">${small('tv822:sec:fav', '★', 'Mes favoris', nf ? nf + ' enregistré' + (nf > 1 ? 's' : '') : 'Aucun pour l’instant')}${small('tv822:sec:search', '🔎', 'Rechercher', 'Chaînes, films et séries')}${small('tv822:sec:lists', '⚙', 'Mes listes IPTV', lists().length + ' liste' + (lists().length > 1 ? 's' : '') + ' · ajouter, modifier')}</div>${resume}</div>`;
  }
+  // 8.30 : plein écran (toucher l'image). Toucher encore : les boutons apparaissent 4 s.
+ function fullHtml(p) {
+  const c = IP.T.cur, show = V.ctl && Date.now() - V.ctl < 4000, vod = c.kind && c.kind !== 'live';
+  if (show) setTimeout(() => { if (V.full && V.ctl && Date.now() - V.ctl >= 4000 && typeof tab !== 'undefined' && tab === 'tv') safe(() => render()); }, 4100);
+  const b = (a, t, x) => `<button data-act="${a}" style="height:56px;padding:0 18px;border-radius:14px;background:#ffffff26;color:#fff;font-size:18px;font-weight:800;white-space:nowrap;${x || ''}">${t}</button>`;
+  const nn = V.cur && V.cur.it ? nowNextL(epgOf(V.cur.it))[0] : null;
+  return pageFrame(p, `<div style="position:relative;flex:1;min-height:0;background:#000;overflow:hidden;border-radius:${Math.max(8, (p.r || 16) - 4)}px"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:ctl" style="position:absolute;inset:0;z-index:1"></div>
+   <div id="tvveil820" style="position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:52px">🔇🖼️</div><b style="font-size:24px">Image coupée en roulant</b><span style="font-size:17px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span><div style="display:flex;gap:10px;margin-top:10px">${b('tv822:fullx', '↙ Quitter le plein écran')}${b('tv820:pip', '🗗 Petit écran')}</div></div>
+   <div style="position:absolute;left:0;right:0;top:0;z-index:3;padding:14px 18px;display:${show ? 'flex' : 'none'};align-items:center;gap:12px;background:linear-gradient(#000c,transparent);color:#fff"><b style="font-size:22px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${vod ? '▶' : '●'} ${e(c.name)}${nn ? ` <span style="font-weight:600;opacity:.8;font-size:17px">· ${e(nn.t)}</span>` : ''}</b></div>
+   <div style="position:absolute;left:0;right:0;bottom:0;z-index:3;padding:16px 18px;display:${show ? 'flex' : 'none'};align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(transparent,#000d)">${b('tv822:fullx', '↙ Quitter le plein écran')}${b('tv820:pip', '🗗 Petit écran (accueil)')}${vod ? b('tv822:seek:-30', '⏪ 30 s') + b('tv822:seek:pp', '⏸') + b('tv822:seek:30', '30 s ⏩') : b('tv820:nx:-1', '‹ Chaîne') + b('tv820:nx:1', 'Chaîne ›')}<span style="flex:1"></span>${b('tv820:stop', '■ Arrêter', 'background:#e0312b')}</div></div>`);
+ }
  window.pageTv822 = function (p) {
   lastP = p;
+  if (V.full && IP.T.cur && IP.T.from === 'tv') { setTimeout(() => safe(() => IP.mount()), 0); return fullHtml(p); }
+  V.full = false;
   if (D.id !== activeId()) reset();
   const L = lists(), c = curList();
   if (!L.length && !V.form) V.form = { type: 'xtream' };
   setTimeout(() => safe(() => IP.mount()), 0);
   const sec = !L.length ? 'lists' : V.sec;
   const listPick = L.length > 1 ? `<select data-tv822="list" aria-label="Liste utilisée" style="height:44px;border-radius:10px;background:${p.card2};color:${p.txt};border:1px solid #8899aa55;padding:0 10px;font-size:15px">${L.map(l => `<option value="${e(l.id)}" ${l.id === activeId() ? 'selected' : ''}>📃 ${e(l.name || 'Liste')}</option>`).join('')}</select>` : c ? `<span style="color:${p.mut};font-size:14px">📃 ${e(c.name || '')}</span>` : '';
-  const nav = !L.length ? '' : `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">${chipBtn(p, 'tv822:sec:home', '🏠 Accueil TV', sec === 'home')}<span style="width:1px;height:28px;background:${p.line || '#ffffff22'};margin:0 2px"></span>${TYPES.map(([k, l]) => chipBtn(p, 'tv822:sec:' + k, l, sec === k)).join('')}${chipBtn(p, 'tv822:sec:fav', '★ Favoris', sec === 'fav')}${chipBtn(p, 'tv822:sec:search', '🔎', sec === 'search', 'min-width:48px')}<span style="flex:1"></span>${listPick}${['live', 'vod', 'series'].includes(sec) && !V.ser ? (V.edit ? '' : chipBtn(p, 'tv822:edit0', '✏️ Organiser', false)) + chipBtn(p, 'tv822:reload', '↻ Actualiser') : ''}${chipBtn(p, 'tv822:sec:hidden', '🚫 Masqués', sec === 'hidden')}${chipBtn(p, 'tv822:sec:lists', '⚙', sec === 'lists', 'min-width:48px')}</div>`;
+  const nav = !L.length ? '' : `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">${chipBtn(p, 'tv822:sec:home', '🏠 Accueil TV', sec === 'home')}<span style="width:1px;height:28px;background:${p.line || '#ffffff22'};margin:0 2px"></span>${TYPES.map(([k, l]) => chipBtn(p, 'tv822:sec:' + k, l, sec === k)).join('')}${chipBtn(p, 'tv822:sec:fav', '★ Favoris', sec === 'fav')}${chipBtn(p, 'tv822:sec:search', '🔎', sec === 'search', 'min-width:48px')}<span style="flex:1"></span>${listPick}${['live', 'vod', 'series'].includes(sec) && !V.ser ? (V.edit ? '' : chipBtn(p, 'tv822:edit0', '✏️ Organiser', false)) + chipBtn(p, 'tv822:reload', '↻ Actualiser') : ''}${chipBtn(p, 'tv822:sec:hidden', '⚙ Personnaliser', sec === 'hidden')}${chipBtn(p, 'tv822:sec:lists', '📃 Mes listes', sec === 'lists')}</div>`;
   const body = sec === 'lists' ? listsHtml(p) : sec === 'home' ? homeHtml(p) : sec === 'fav' ? favHtml(p) : sec === 'search' ? searchHtml(p) : sec === 'hidden' ? hiddenHtml(p) : secHtml(p, sec);
   return pageFrame(p, `${nav}${sec === 'hidden' || (['live', 'vod', 'series'].includes(sec) && !V.ser && colMode(sec) === 'chans' && !stateBox(p, sec)) ? '' : playerHtml(p)}<div style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div>${sec === 'home' ? `<div style="font-size:12.5px;color:${p.mut};margin-top:6px">🔇 En roulant, l’image se coupe et le son continue ; l’image revient à l’arrêt.</div>` : ''}`);
  };
@@ -348,6 +375,7 @@
  const act0 = window.act;
  window.act = function (a) {
   if (a === 'asub818:tv' && on()) { tab = 'tv'; render(); return; }
+  if (a === 'tv820:pip' || a === 'tv820:stop') V.full = false;
   if (typeof a !== 'string' || !a.startsWith('tv822:')) return act0.apply(this, arguments);
   const [, op, x, y] = a.split(':'), rest = a.split(':').slice(2).join(':'), p = P(), R = () => render();
   switch (op) {
@@ -359,6 +387,16 @@
    case 'edit0': V.edit = !V.edit; R(); return;
    case 'col': store.set('tvCol829', x === 'cats' ? 'cats' : 'chans'); V.n = 120; R(); return;
    case 'hcat': { const id = decodeURIComponent(a.split(':').slice(3).join(':')), h = p.hid[x] || []; p.hid[x] = h.includes(id) ? h.filter(z => z !== id) : h.concat(id); if (V.cat === id) V.cat = ''; saveP(p); R(); return; }
+   case 'pt': V.pt = x; V.pcat = ''; V.n = 120; R(); return;
+   case 'pcat': V.pcat = decodeURIComponent(rest); V.n = 120; R(); return;
+   case 'pc': { const t = x, C = catsOf(t).map(c => c.id), [, , , i0, dir] = a.split(':'), i = +i0, j = dir === 'u' ? i - 1 : i + 1; if (j < 0 || j >= C.length) return; [C[i], C[j]] = [C[j], C[i]]; p.ord[t] = C; saveP(p); R(); return; }
+   case 'pi': { const t = V.pt || 'live', K = catItems(t, V.pcat).map(z => z.k), i = +y, j = x === 'top' ? 0 : x === 'u' ? i - 1 : i + 1; if (i < 0 || i >= K.length || j < 0 || j >= K.length || i === j) return; const [k] = K.splice(i, 1); K.splice(j, 0, k); p.cord[t] = p.cord[t] || {}; p.cord[t][V.pcat] = K; saveP(p); R(); return; }
+   case 'prm': { const it = (LIST.perso || [])[+x]; if (!it) return; if (!p.hideCh.includes(it.k)) p.hideCh = p.hideCh.concat(it.k); saveP(p); R(); toast('« ' + it.name + ' » retirée. Elle se remet en bas de cette page.'); return; }
+   case 'preset': { const t = V.pt || 'live'; if (p.cord[t]) delete p.cord[t][V.pcat]; saveP(p); R(); return; }
+   case 'full': if (!IP.T.cur) return; V.full = true; V.ctl = Date.now(); R(); return;
+   case 'fullx': V.full = false; R(); return;
+   case 'ctl': V.ctl = V.ctl && Date.now() - V.ctl < 4000 ? 0 : Date.now(); R(); return;
+   case 'pipfull': tab = 'tv'; V.full = true; V.ctl = Date.now(); R(); return;
    case 'unhide': { const k = decodeURIComponent(rest); p.hideCh = p.hideCh.filter(z => z !== k); saveP(p); R(); return; }
    case 'reload': load(V.sec, true); return;
    case 'cup': case 'cdn': { const t = V.sec, C = catsOf(t).map(c => c.id), i = +x, j = op === 'cup' ? i - 1 : i + 1; if (j < 0 || j >= C.length) return; [C[i], C[j]] = [C[j], C[i]]; p.ord[t] = C; saveP(p); R(); return; }

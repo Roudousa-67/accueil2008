@@ -1,8 +1,8 @@
-name: Construire et publier APK 8.29
+name: Construire et publier APK 8.30
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release829.json']
+    paths: ['.github/workflows/publier779.yml', 'sources_assets/**', 'module_GPS_java/**', 'outils/preparer_apk728.py', 'tests/**', 'distribution/release830.json']
   workflow_dispatch:
 permissions:
   contents: write
@@ -66,51 +66,51 @@ jobs:
               apk.write_bytes(response.read())
           subprocess.run([sys.executable,'outils/restaurer_pont766.py',str(apk),str(root/'pont/classes3.dex')],check=True)
           PY783
-      - name: Construire et signer 8.29
+      - name: Construire et signer 8.30
         env:
           ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
           ACCUEIL_KEY_PASSWORD: ${{ secrets.ACCUEIL_KEY_PASSWORD }}
           MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
         run: |
           set -euo pipefail
-          # 8.29 : clé publique Mapbox écrite seulement dans l'APK (jamais dans le dépôt).
+          # 8.30 : clé publique Mapbox écrite seulement dans l'APK (jamais dans le dépôt).
           if [ -n "${MAPBOX_TOKEN:-}" ]; then printf 'window.MAPBOX_KEY794=%s;\n' "$(python3 -c 'import json,os;print(json.dumps(os.environ["MAPBOX_TOKEN"].strip()))')" > sources_assets/mbxkey794.js; else echo 'window.MAPBOX_KEY794="";' > sources_assets/mbxkey794.js; echo "::warning::Secret MAPBOX_TOKEN absent : Mapbox 3D passera sur la 3D OpenStreetMap"; fi
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
           test -n "$signer"
-          python3 outils/preparer_apk728.py --version 8.29 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v8.29.apk"
-          git checkout -- sources_assets/mbxkey794.js   # 8.29 : la clé reste seulement dans l’APK, le dépôt redevient propre pour l’annonce
+          python3 outils/preparer_apk728.py --version 8.30 --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/Accueil2008GT_v8.30.apk"
+          git checkout -- sources_assets/mbxkey794.js   # 8.30 : la clé reste seulement dans l’APK, le dépôt redevient propre pour l’annonce
       - name: Vérifier les métadonnées et publier le vrai APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/Accueil2008GT_v8.29.apk"
+          apk="$RUNNER_TEMP/Accueil2008GT_v8.30.apk"
           aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)"
-          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='199' versionName='8.29'"
+          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='200' versionName='8.30'"
           "$aapt" dump permissions "$apk" | grep -F "android.permission.REQUEST_DELETE_PACKAGES"
           sha256sum "$apk"
-          if gh release view v8.29 >/dev/null 2>&1; then
+          if gh release view v8.30 >/dev/null 2>&1; then
             echo 'La release existe déjà : ne pas écraser un APK publié.'
             exit 1
           fi
-          gh release create v8.29 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 8.29" --notes "Version 8.29 : tram et bus à Strasbourg : horaires officiels CTS intégrés (hors ligne, sans serveur), prochains passages à chaque arrêt ; Applis sans la rangée de boutons ; TV : chaînes en liste à gauche, grand écran avec le programme dessous, masqués gérés dans une page à part."
+          gh release create v8.30 "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT 8.30" --notes "Version 8.30 : nouveau rangement : 5 onglets (Accueil, Route, Voiture, Loisirs, Outils) avec des mini-applis ; appuis fiables même quand l’écran se redessine ; carte des stations toujours affichée ; Télé : plein écran en touchant l’image, petit écran déplaçable sur l’accueil, page Personnaliser (catégories, ordre des chaînes, chaînes retirées) ; cartes Tram et Activités qui ne plantent plus."
           mkdir -p "$RUNNER_TEMP/check"
-          gh release download v8.29 --pattern Accueil2008GT_v8.29.apk --dir "$RUNNER_TEMP/check"
-          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v8.29.apk"
+          gh release download v8.30 --pattern Accueil2008GT_v8.30.apk --dir "$RUNNER_TEMP/check"
+          cmp "$apk" "$RUNNER_TEMP/check/Accueil2008GT_v8.30.apk"
       - name: Annoncer uniquement le fichier réellement téléchargeable
         run: |
           python3 - <<'PY'
           import json,hashlib,os,pathlib
-          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v8.29.apk'
-          j=json.loads(pathlib.Path('distribution/release829.json').read_text())
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'Accueil2008GT_v8.30.apk'
+          j=json.loads(pathlib.Path('distribution/release830.json').read_text())
           j['sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
-          for name in ('version.json','distribution/release829.json'):
+          for name in ('version.json','distribution/release830.json'):
               pathlib.Path(name).write_text(json.dumps(j,ensure_ascii=False,indent=2)+'\n')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add version.json distribution/release829.json
-          git commit -m 'Annoncer APK 8.29 signé et téléchargé avec empreinte vérifiée'
+          git add version.json distribution/release830.json
+          git commit -m 'Annoncer APK 8.30 signé et téléchargé avec empreinte vérifiée'
           git pull --rebase origin main
           git push origin HEAD:main
       - name: Effacer la copie temporaire de la clé

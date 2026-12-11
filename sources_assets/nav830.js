@@ -1,0 +1,104 @@
+/* 8.30 : nouveau rangement. 5 onglets (Accueil, Route, Voiture, Loisirs, Outils).
+   Chaque onglet montre de grandes tuiles : les mini-applis. Une mini-appli s'ouvre en plein écran avec la même barre
+   partout : « ‹ Onglet », son nom, ses sous-onglets. Retoucher l'onglet ou la touche retour ramène aux tuiles.
+   Les pages existantes ne changent pas : on les range, on ne les réécrit pas. */
+(() => {
+ 'use strict';
+ const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
+ const e = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
+ if (typeof TABS === 'undefined') return;
+ const G = [['route', 'Route'], ['car', 'Voiture'], ['fun', 'Loisirs'], ['tools', 'Outils']];
+ const GN = Object.fromEntries(G);
+ const AP = () => window.Applis818;
+ const asub = () => safe(() => AP().S.sub, 'home');
+ const ts = () => safe(() => tripSub, '');
+ const enabled = k => safe(() => AP().subs().some(x => x[0] === k), false);
+ const inApp = k => typeof tab !== 'undefined' && tab === 'outils' && asub() === k;
+ const T = (...k) => typeof tab !== 'undefined' && k.includes(tab);
+ const tripOther = ['pleins', 'stations', 'voyages'];
+ // [clé, onglet, icône, nom, sous-titre, sous-onglets [[nom, action(s), actif()]], visible()]
+ const A = [
+  ['stations', 'route', '⛽', 'Stations', 'Prix autour de toi, carte toujours affichée', [['Stations', 'tsub:stations', () => T('trips') && ts() === 'stations']]],
+  ['autour', 'route', '📍', 'Autour de moi', 'Toilettes, commerces ouverts, activités', [['Autour de moi', 'asub818:autour', () => inApp('autour')], ['Activités sur la carte', 'asub818:activites', () => inApp('activites')]], () => enabled('autour') || enabled('activites')],
+  ['tram', 'route', '🚊', 'Tram et bus', 'Lignes, arrêts, prochains passages', [['Tram et bus', 'asub818:lignes', () => inApp('lignes')]], () => enabled('lignes')],
+  ['voyages', 'route', '🧳', 'Voyages', 'Grand départ, pauses, péages, mes voyages', [['Grand départ', 'asub818:depart', () => inApp('depart')], ['Mes voyages', 'tsub:voyages', () => T('trips') && ts() === 'voyages']]],
+  ['entretien', 'car', '🔧', 'Entretien', 'Plan constructeur, carnet, moteur', 'svc'],
+  ['trajets', 'car', '📒', 'Trajets', 'Historique, stats, budget, éco', 'trips'],
+  ['pleins', 'car', '⛽', 'Pleins', 'Conso, graphiques, tickets', [['Pleins', 'tsub:pleins', () => T('trips') && ts() === 'pleins']]],
+  ['papiers', 'car', '🪪', 'Papiers', 'Papiers, garanties, documents, revente', [['Papiers', 'asub818:papiers', () => inApp('papiers')], ['Garanties', 'asub818:garanties', () => inApp('garanties')], ['Documents', 'asub818:docs', () => inApp('docs')], ['Revente', 'asub818:revente', () => inApp('revente')]]],
+  ['notice', 'car', '📘', 'Notice de la 2008', 'Le manuel en PDF', [['Notice', 'asub818:notice', () => inApp('notice')]], () => enabled('notice')],
+  ['schema', 'car', '🚗', 'Schéma de la voiture', 'Historique par partie', [['Schéma', 'asub818:schema', () => inApp('schema')]], () => enabled('schema')],
+  ['tv', 'fun', '📺', 'Télé', 'Ton IPTV : direct, films, séries', [['Télé', 'tab:tv', () => T('tv')]], () => TABS0.some(t => t[0] === 'tv')],
+  ['radio', 'fun', '📻', 'Radios', 'Annuaire du monde entier, favoris', [['Radios', 'asub818:radio', () => inApp('radio')]], () => enabled('radio')],
+  ['livres', 'fun', '📖', 'Livres audio', 'Gratuits, reprise automatique', [['Livres audio', 'asub818:livres', () => inApp('livres')]], () => enabled('livres')],
+  ['jeux', 'fun', '🎮', 'Jeux', 'Quiz, plaques, blind test, téléphones', [['Jeux', 'tab:games', () => T('games')]], () => TABS0.some(t => t[0] === 'games')],
+  ['webcams', 'fun', '📷', 'Webcams', 'Cols, stations, villes', [['Webcams', 'asub818:webcams', () => inApp('webcams')]], () => enabled('webcams')],
+  ['sorties', 'fun', '🎪', 'Sorties du week-end', 'Concerts, marchés, brocantes', [['Sorties', 'asub818:sorties', () => inApp('sorties')]], () => enabled('sorties')],
+  ['notes', 'tools', '📝', 'Notes', 'Écrites ici ou sur le téléphone', [['Notes', 'asub818:notes', () => inApp('notes')]], () => enabled('notes')],
+  ['courses', 'tools', '🛒', 'Liste de courses', '', [['Courses', 'asub818:courses', () => inApp('courses')]], () => enabled('courses')],
+  ['wifi', 'tools', '📶', 'Wi-Fi passagers', 'Un QR à scanner', [['Wi-Fi', 'asub818:wifi', () => inApp('wifi')]], () => enabled('wifi')],
+  ['debit', 'tools', '📡', 'Test de débit 4G', 'En 10 secondes', [['Test 4G', 'asub818:debit', () => inApp('debit')]], () => enabled('debit')],
+  ['trains', 'tools', '🚆', 'Prochains trains', 'Ta gare favorite', [['Trains', 'asub818:trains', () => inApp('trains')]], () => enabled('trains')],
+  ['vol', 'tools', '✈️', 'Suivi d’un vol', 'Aller chercher quelqu’un', [['Vol', 'asub818:vol', () => inApp('vol')]], () => enabled('vol')]
+ ];
+ const TABS0 = TABS.slice();
+ // Applis ajoutées plus tard par d'autres fichiers : rangées toutes seules dans Outils.
+ const known = () => new Set(A.flatMap(a => subsOf(a).map(s => String(s[1]).replace(/^asub818:/, ''))));
+ function extra() { const K = known(); return safe(() => AP().subs(), []).filter(([k]) => !K.has(k) && k !== 'tv').map(([k, n]) => ['x_' + k, 'tools', '🧩', n, '', [[n, 'asub818:' + k, () => inApp(k)]]]); }
+ function subsOf(a) {
+  if (a[5] === 'svc') return safe(() => svcSubs.map(([k, l]) => [l, 'ssub:' + k, () => T('service') && svcSub === k]), [['Entretien', 'tab:service', () => T('service')]]);
+  if (a[5] === 'trips') return safe(() => tripSubs.filter(([k]) => !tripOther.includes(k)).map(([k, l]) => [l, 'tsub:' + k, () => (T('trips') && ts() === k) || (k === 'eco' && T('eco'))]), [['Trajets', 'tsub:hist', () => T('trips')]]);
+  return a[5];
+ }
+ const all = () => A.filter(a => !a[6] || safe(a[6], true)).concat(extra());
+ const appsOf = g => all().filter(a => a[1] === g);
+ // la mini-appli affichée, devinée d'après l'écran (marche aussi quand on arrive par la recherche ou un raccourci)
+ function current() {
+  if (typeof tab === 'undefined' || tab === 'home' || GN[tab]) return null;
+  if (T('trips', 'eco', 'tracks')) { const k = ts(); return all().find(a => a[0] === (k === 'stations' ? 'stations' : k === 'pleins' ? 'pleins' : k === 'voyages' ? 'voyages' : 'trajets')) || null; }
+  return all().find(a => subsOf(a).some(s => safe(s[2], false))) || null;
+ }
+ const groupOf = () => { if (typeof tab === 'undefined') return 'home'; if (tab === 'home' || GN[tab]) return tab; const c = current(); return c ? c[1] : tab === 'outils' ? 'tools' : 'home'; };
+ const run = s => String(s).split('|').forEach(x => act(x));
+ function open(k) { const a = all().find(x => x[0] === k); if (!a) return; const s = subsOf(a); if (s.length) run(s[0][1]); }
+ function bar(p) {
+  const a = current(); if (!a) return '';
+  const S = subsOf(a), g = a[1];
+  const chip = (s, on) => `<button data-act="nav830:sub:${e(a[0])}:${S.indexOf(s)}" style="height:44px;padding:0 14px;border-radius:12px;font-size:15px;font-weight:700;white-space:nowrap;flex:none;background:${on ? p.acc : p.card2};color:${on ? p.onAcc || '#fff' : p.txt}">${e(s[0])}</button>`;
+  return `<div data-nav830="${e(a[0])}" style="display:flex;align-items:center;gap:8px;flex:none;min-width:0;overflow-x:auto;scrollbar-width:none">
+   <button data-act="nav830:grp:${g}" style="height:46px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:800;flex:none;background:${p.card2};color:${p.txt}">‹ ${e(GN[g])}</button>
+   <b style="font-size:20px;white-space:nowrap;margin:0 8px 0 4px;flex:none">${a[2]} ${e(a[3])}</b>${S.length > 1 ? S.map(s => chip(s, safe(s[2], false))).join('') : ''}</div>${a[0] === 'stations' ? '<style>.j733>.j733-toolbar,.j733 .j733-actions{display:none!important}</style>' : ''}`;
+ }
+ function page(p) {
+  const g = tab, L = appsOf(g);
+  const tile = a => `<button data-act="nav830:open:${e(a[0])}" style="background:${p.card};border-radius:${Math.max(12, p.r || 16)}px;padding:18px 18px 16px;text-align:left;color:${p.txt};min-height:150px;display:flex;flex-direction:column;justify-content:space-between;min-width:0"><span style="font-size:42px;line-height:1">${a[2]}</span><span style="min-width:0"><b style="display:block;font-size:21px;line-height:1.2">${e(a[3])}</b><span style="display:block;color:${p.mut};font-size:14px;line-height:1.3;margin-top:3px">${e(a[4] || '')}</span></span></button>`;
+  const player = safe(() => AP().playerBar(p), '');
+  return pageFrame(p, `<div class="scroll" style="overflow:auto;min-height:0;padding:2px 2px 16px">${g === 'fun' ? player : ''}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${L.map(tile).join('')}</div></div>`);
+ }
+ // Onglets : on remplace la liste (les anciens onglets restent ouvrables par leurs actions)
+ TABS.splice(0, TABS.length, ['home', 'Accueil'], ...G);
+ const act0 = window.act;
+ window.act = function (a) {
+  if (typeof a === 'string') {
+   if (a.startsWith('nav830:')) {
+    const [, op, x, y] = a.split(':');
+    if (op === 'open') { open(x); return; }
+    if (op === 'grp') { tab = x; render(); return; }
+    if (op === 'sub') { const ap = all().find(z => z[0] === x), s = ap && subsOf(ap)[+y]; if (s) run(s[1]); return; }
+    return;
+   }
+   if (a === 'tab:outils') { tab = 'tools'; render(); return; }   // anciens raccourcis vers « Applis »
+  }
+  return act0.apply(this, arguments);
+ };
+ const bk0 = window.onBackKey;
+ window.onBackKey = function () {
+  if (safe(() => document.querySelector('#drawer.on,#settings.on'), null)) return bk0 && bk0.apply(this, arguments);
+  const c = current();
+  if (c && c[0] === 'tv' && safe(() => Tv822.V.full, false)) { act('tv822:fullx'); return; }
+  if (c && c[0] === 'tv' && safe(() => Tv822.V.sec !== 'home' && !!Tv822.lists().length, false)) { act('tv822:sec:home'); return; }
+  if (c) { tab = c[1]; render(); return; }
+  return bk0 && bk0.apply(this, arguments);
+ };
+ window.Nav830 = { G, A, all, appsOf, current, groupOf, bar, page, open, has: t => !!GN[t], subsOf };
+})();
