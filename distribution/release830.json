@@ -1,6 +1,6 @@
 {
   "version": "8.30",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.30/Accueil2008GT_v8.30.apk",
-  "sha256": "",
+  "sha256": "19a57c4bb3ec1a60ff7bd39d48aac1f681e88f2b52c4378b47a93a93506c4f77",
   "notes": "Nouveau rangement : 5 onglets (Accueil, Route, Voiture, Loisirs, Outils) avec des mini-applis ; appuis fiables même quand l’écran se redessine ; carte des stations toujours affichée ; Télé : plein écran en touchant l’image, petit écran déplaçable sur l’accueil, page Personnaliser (catégories, ordre des chaînes, chaînes retirées) ; cartes Tram et Activités qui ne plantent plus."
 }
