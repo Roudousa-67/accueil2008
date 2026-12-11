@@ -472,12 +472,15 @@
   else body = playerBar(p) + `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${A0.map(([k, ic, t, , sub]) => `<button data-act="asub818:${k}" style="${box(p, 'padding:20px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:132px')};color:${p.txt}"><span style="font-size:44px">${ic}</span><b style="font-size:20px">${t}</b><span style="font-size:14px;color:${p.mut}">${e(safe(sub, ''))}</span></button>`).join('')}</div>`;
   const chips = [['home', 'Toutes']].concat((A0.length > 8 && S.sub !== 'home' ? A0.filter(a => a[0] === S.sub) : A0).map(a => [a[0], a[2]])).map(([k, l]) => chipBtn(p, 'asub818:' + k, l, S.sub === k)).join('');
   clearInterval(tick); if (AU.item && AU.kind === 'book') tick = setInterval(() => { const el = document.querySelector('[data-act="au818:toggle"]'); if (!el || tab !== 'outils') { clearInterval(tick); return; } const sp = el.parentElement.querySelector('span span:last-child'); if (sp && AU.el && isFinite(AU.el.duration)) sp.textContent = (AU.item.sub ? AU.item.sub + ' · ' : '') + clock(AU.el.currentTime) + ' / ' + clock(AU.el.duration); }, 1000);
-  return pageFrame(p, `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${chips}</div><div class="scroll" style="overflow:auto;padding:4px 2px;min-height:0;position:relative">${body}</div>`);
+  // 8.29 : plus de rangée de boutons (Toutes, Papiers…) : seulement les icônes. Retour aux icônes : retoucher « Applis » ou la touche retour.
+  void chips;
+  return pageFrame(p, `<div class="scroll" style="overflow:auto;padding:4px 2px;min-height:0;position:relative">${body}</div>`);
  };
 
  // ======================= Actions =======================
  const act0 = window.act;
  window.act = function (a) {
+  if (a === 'tab:outils' && typeof tab !== 'undefined' && tab === 'outils' && S.sub !== 'home') { S.sub = 'home'; render(); return; }   // 8.29 : retoucher « Applis » = retour aux icônes
   if (typeof a !== 'string' || !/^(asub818|ap818|au818|rd818|bk818|dp818|wf818|nb818):/.test(a)) return act0.apply(this, arguments);
   const [k, op, x, y] = a.split(':');
   if (k === 'asub818') { S.sub = op; tab = 'outils'; render(); return; }
@@ -569,5 +572,7 @@
   const r0 = Transfer738.onReceived;
   Transfer738.onReceived = function (info) { const out = r0.apply(this, arguments); safe(() => { if (P.edit && info && /^(jpg|png)$/.test(info.type)) { P.edit.photo = String(info.name); Transfer738.close(); if (tab === 'outils') render(); } }); return out; };
  }
+ // 8.29 : touche retour dans une appli = retour aux icônes.
+ { const bk0 = window.onBackKey; window.onBackKey = function () { if (typeof tab !== 'undefined' && tab === 'outils' && S.sub !== 'home' && !safe(() => document.querySelector('#drawer.on,#settings.on'), null)) { S.sub = 'home'; render(); return; } return bk0 && bk0.apply(this, arguments); }; }
  window.Applis818 = { S, AU, R, COUNTRIES, GENRES, radioSearch, logo, B, D, N, P, subs, papers, stopAll, radios: RF, KINDS, nearby, addApp, play, playing, favs, rbGet, station, OKCODEC, openWaze, playerBar, myPlaces, redraw };
 })();

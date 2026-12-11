@@ -30,7 +30,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   {type:'relation',tags:{type:'route',route:'bus',ref:'10',name:'Bus 10'},members:[{type:'way',role:'',geometry:[{lat:48.6,lon:7.7},{lat:48.61,lon:7.71}]}]}]};
  assert.equal(run(`Lignes821.parse(${JSON.stringify(j)}).length`),2,'A regroupée, bus 10');
  assert.equal(run(`Lignes821.parse(${JSON.stringify(j)})[0].stops.length`),2,'arrêts');
- run(`loc={lat:48.58,lon:7.74,spd:0,ts:Date.now()};window.getJSON=async()=>(${JSON.stringify(j)});Lignes821.S.modes={tram:true,bus:true};act('tab:outils');act('asub818:lignes');`);
+ run(`loc={lat:45.76,lon:4.84,spd:0,ts:Date.now()};window.getJSON=async()=>(${JSON.stringify(j)});Lignes821.S.modes={tram:true,bus:true};act('tab:outils');act('asub818:lignes');`);
  await run('Lignes821.load(true)'); await wait(10); ok('page lignes');
  assert.ok(run("document.getElementById('screen').innerHTML.includes('Homme de Fer')===false&&Lignes821.S.lines.length===2"),'lignes chargées');
  run("act('lg821:sel:'+encodeURIComponent(Lignes821.S.lines[0].k));"); assert.ok(run("document.getElementById('screen').innerHTML.includes('Homme de Fer')"),'arrêts de la ligne');

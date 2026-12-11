@@ -27,11 +27,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  assert.equal(P.length,2,'A (aller+retour regroupés) et D'); assert.equal(P[0].ref,'A'); assert.equal(P[0].segs.length,2,'voies communes comptées une fois');
  assert.equal(P[0].stops.length,2,'arrêts avec leur nom'); assert.ok(P[0].stops.some(s=>s.n==='Homme de Fer'));
  // 1er serveur en panne → 2e serveur ; requête allégée
- run(`loc={lat:48.58,lon:7.74,spd:0,ts:Date.now()};window.__u=[];window.getJSON=async(u,to)=>{__u.push([u,to]);if(u.includes('overpass-api.de'))throw new Error('Délai réseau dépassé');return ${JSON.stringify(j)};};Lignes821.S.modes={tram:true,bus:false};act('tab:outils');act('asub818:lignes');`);
+ run(`loc={lat:45.76,lon:4.84,spd:0,ts:Date.now()};Lignes821.S.retryMs=0;window.__u=[];window.getJSON=async(u,to)=>{__u.push([u,to]);if(__u.length===1)throw new Error('Délai réseau dépassé');return ${JSON.stringify(j)};};Lignes821.S.modes={tram:true,bus:false};act('tab:outils');act('asub818:lignes');`);
  await run('Lignes821.load(true)'); await new Promise(r=>setTimeout(r,20));
- assert.equal(run('Lignes821.S.lines.length'),2,'lignes chargées par le 2e serveur'); assert.equal(run('Lignes821.S.err'),'');
+ assert.equal(run('Lignes821.S.lines.length'),2,'lignes chargées au 2e essai'); assert.equal(run('Lignes821.S.err'),'');
  const q=decodeURIComponent(run('__u[0][0]')); assert.ok(q.includes('out skel geom')&&q.includes('.r out body')&&!q.includes('out tags geom'),'requête allégée'); assert.equal(run('__u[0][1]'),60000);
  run("window.getJSON=async()=>{throw new Error('Délai réseau dépassé')};"); await run('Lignes821.load(true)'); await new Promise(r=>setTimeout(r,20));
  assert.ok(/serveur trop lent/.test(run('Lignes821.S.err')),'message clair'); assert.ok(run("document.getElementById('screen').innerHTML.includes('serveur trop lent')"));
+ run("window.getJSON=async()=>{throw new Error(`Unexpected token '<', \"<?xml vers\"... is not valid JSON`)};"); await run('Lignes821.load(true)'); await new Promise(r=>setTimeout(r,20));
+ assert.ok(/serveur de cartes a répondu une erreur/.test(run('Lignes821.S.err')),'page XML du serveur : message clair');
  ok('v828');console.log('v828 ok');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
