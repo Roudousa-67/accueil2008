@@ -24,12 +24,7 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  assert(!run("!!document.getElementById('cover758')"),'7.62 : pochette en fond coupée par défaut');
  run("store.set('coverBg758',true);paint();");
  assert(run("!!document.getElementById('cover758')")&&run("getComputedStyle(document.getElementById('cover758')).pointerEvents")==='none','pochette en fond, sans capter les appuis');
- stop();run("Music758.concert(media)");assert(!run("!!document.getElementById('concert758')"),'pas de concert tout de suite');
- t.advance(61000);stop();run("Music758.concert(media)");assert(!run("!!document.getElementById('concert758')"),'7.62 : pas après 1 min (feu rouge)');
- t.advance(60000);stop();run("Music758.concert(media)");assert(run("!!document.getElementById('concert758')"),'concert après 2 min à l’arrêt (par défaut)');
- run("act('mu758:off')");assert(!run("!!document.getElementById('concert758')"),'un appui le ferme');
- run("act('mu762:delay:30000')");t.advance(11*60000);stop();run("Music758.concert(media)");t.advance(31000);stop();run("Music758.concert(media)");assert(run("!!document.getElementById('concert758')"),'délai réglable (30 s) et revient plus tard');
- go();run("Music758.concert(media)");assert(!run("!!document.getElementById('concert758')"),'disparaît en roulant');
+ stop();t.advance(180000);stop();run('paint()');assert(!run("!!document.getElementById('concert758')"),'mode concert enlevé : plus d’écran musique plein écran à l’arrêt');
  // Logo de radio
  w.getJSON=async()=>[{name:'France Bleu Alsace',favicon:'https://exemple.fr/logo.png'}];
  run("media={pkg:'com.qf.radio',app:'Radio',title:'France Bleu Alsace',artist:'',playing:true,pos:0,dur:0,art:''};");await run("Music758.radioLogo('France Bleu Alsace')");run("paint()");
@@ -57,7 +52,7 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  run("Journeys733.receiveReceipt('file738:t.jpg');render();");assert.equal(run('tripSub'),'pleins','ticket reçu : ouvre Pleins (Ajouter un plein)');
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  console.log('OK page qui ne remonte plus, rangement essence / tickets / trajets, réglages séparés');
- console.log('OK musique : égaliseur par-dessus, pochette en fond, concert 30 s / appui / roulant, logo radio, désactivable');
+ console.log('OK musique : égaliseur par-dessus, pochette en fond, concert enlevé, logo radio, désactivable');
  console.log('Tests 7.58 réussis.');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

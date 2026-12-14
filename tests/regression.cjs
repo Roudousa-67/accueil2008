@@ -121,12 +121,12 @@ if(require.main===module)(async()=>{
  const after=t.w.getComputedStyle(t.w.document.querySelector('.place710'));
  ok('la vitesse et le temps ne déplacent pas le panneau',[after.top,after.right,after.width,after.bottom],position);
  ok('barre Accueil descendue au démarrage',run('Screen711.height()'),64);
- ok('espace réservé appliqué',t.w.document.documentElement.style.getPropertyValue('--headerDrop711'),'64px');
+ ok('espace réservé réduit sur écran bas (720)',t.w.document.documentElement.style.getPropertyValue('--headerDrop711'),'48px');
  run("act('screen711:down')");ok('descendre la barre dans les réglages',run('Screen711.height()'),72);
  run("act('screen711:up')");ok('remonter la barre dans les réglages',run('Screen711.height()'),64);
  run("store.set('gbBarOn',true);store.set('gbBarH',40);gbBarApply(true)");
- ok('hauteur de barre non cumulée',run('Screen711.reserved()'),64);
- run("store.set('gbBarH',90);gbBarApply(true)");ok('grande barre du poste prise en compte',run('Screen711.reserved()'),90);
+ ok('hauteur de barre non cumulée, réduite sur écran bas',run('Screen711.reserved()'),48);
+ run("store.set('gbBarH',90);gbBarApply(true)");ok('grande barre du poste plafonnée sur écran bas',run('Screen711.reserved()'),48);
  run("store.set('headerDrop711',160);act('screen711:down')");ok('limite basse de l’écran respectée',run('Screen711.height()'),160);
  run("store.set('headerDrop711',0);act('screen711:up')");ok('limite supérieure respectée',run('Screen711.height()'),0);
  run("act('screen711:reset')");ok('retour à la hauteur conseillée',run('Screen711.height()'),64);

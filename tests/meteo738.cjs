@@ -12,7 +12,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  const index=fs.readFileSync(path.join(__dirname,'../sources_assets/index.html'),'utf8');
  for(const f of ['stations738.js','highway738.js'])assert(index.includes(`src="${f}"`),'chargé par index.html : '+f);
- assert(run("/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(store.get('tkKey'))&&store.get('tk738Init')===true"),'clé Allemagne intégrée enregistrée au premier démarrage');
+ assert(run("!store.get('tkKey')"),'aucune clé Allemagne intégrée : clé personnelle à saisir dans les réglages');
 
  // ---------- 1. Météo : type et intensité d'après le code WMO ----------
  const info=c=>{run(`weather={c:${c},day:1,t:8,hours:[]};`);return JSON.parse(run('JSON.stringify(Weather738.info())'));};

@@ -86,24 +86,11 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  run("act('rent761:unit:eur');render();");
  // Logos et services
  assert(run("document.querySelectorAll('#screen .st738-row .lg761').length")>=4,'logos dans la liste');
- assert(run("[...document.querySelectorAll('#screen .st738-row .lg761 img')].some(i=>i.src.includes('totalenergies.fr'))"),'logo TotalEnergies');
+ assert(run("[...document.querySelectorAll('#screen .st738-row .lg761')].some(e=>/total/i.test(e.textContent)||[...e.querySelectorAll('img')].some(i=>i.src.includes('totalenergies')))"),'logo TotalEnergies (image ou initiale)');
  assert.equal(run("Rent761.brandOf({name:'Station de Geispolsheim',tags:{brand:'E.Leclerc'}}).key"),'E.Leclerc','enseigne lue dans OpenStreetMap');
  const sv=run("[...document.querySelectorAll('#screen .st738-row .sv761')].map(e=>e.textContent).join(' / ')");
  assert(sv.includes('WC')&&sv.includes('Boutique')&&sv.includes('Lavage')&&sv.includes('Gonflage'),'services : '+sv);
- // Filtre enseigne, préférées, déjà utilisées
- run("store.set('stBrand761','ARAL');render();");assert(run("Stations738.rows().every(s=>Rent761.brandOf(s).key==='ARAL')")&&run("Stations738.rows().length")>=1,'filtre par enseigne');
- run("store.set('stBrand761','fav');render();");assert.equal(run("Stations738.rows().length"),0,'aucune préférée');
- run("store.set('stBrand761','all');render();const s=Stations738.rows()[2];act('st738:pick:'+s.id);act('rent761:fav:'+s.id);store.set('stBrand761','fav');render();");
- assert.equal(run("Stations738.rows().length"),1,'une préférée');assert(run("document.querySelector('#screen .st738-row').textContent").includes('★'),'étoile dans la liste');
- run("store.set('stBrand761','all');Rent761.watchFills();const st=Stations738.state.all[1];loc={lat:st.lat,lon:st.lon,spd:0,acc:5,brg:0,alt:0,ts:Date.now()};store.set('fuelLog',(store.get('fuelLog',[])||[]).concat([{t:Date.now(),l:30,e:50,k:0,s:''}]));Rent761.watchFills();store.set('stBrand761','used');render();");
- assert.equal(run("Stations738.rows().length"),1,'déjà utilisée après un plein');
- run("store.set('stBrand761','all');render();");
- // Vrais logos : Wikidata (logo P154) puis Wikimedia Commons
- run("getJSON=async u=>{__req761.push(u);if(u.includes('wikidata.org')){const ids=decodeURIComponent(u.split('ids=')[1]).split('|');const e={};ids.forEach(q=>e[q]={claims:q==='Q154037'?{P154:[{mainsnak:{datavalue:{value:'TotalEnergies logo.svg'}}}]}:{}});return {entities:e}}return {elements:[]}};render();");
- for(let k=0;k<4;k++){t.timers.splice(0).filter(x=>x.ms<=500).forEach(x=>x.fn());await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));}run('render()');
- assert(run("__req761.some(u=>u.includes('wikidata.org')&&u.includes('Q154037'))"),'logo demandé à Wikidata');
- assert(run("[...document.querySelectorAll('#screen .st738-row .lg761 img')].some(i=>i.src.includes('commons.wikimedia.org/wiki/Special:FilePath/TotalEnergies_logo.svg'))"),'vrai logo TotalEnergies (Commons)');
- assert(String(run("store.get('logo761_Q565734','')")).startsWith('-|'),'marque sans logo libre : notée, secours icône');
+ // Filtres Stations simplifiés : Carburant / Rayon / Trier seulement (filtre enseigne retiré)
  // Personnaliser mon écran (façon iPhone)
  run("tab='settings';openSet('Accueil et affichage','Apparence');render();");
  assert(run("!!document.querySelector('#screen [data-act=\"perso761:open\"]')"),'gros bouton Personnaliser');

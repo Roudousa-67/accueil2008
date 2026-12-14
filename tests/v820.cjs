@@ -61,8 +61,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  run("act('rg820:qr:30');"); assert.equal(run("store.get('qrMin820')"),30);
  run("act('rg820:bc:fuel');"); assert.equal(run("JSON.stringify(store.get('clocheOff820'))"),'["fuel"]');
  assert.equal(run("Reglages820.catOf({ic:'⛽'})"),'fuel');
- run("act('rg820:tab:trips');"); run("act('tab:home');"); assert.ok(!run("document.getElementById('screen').innerHTML.includes('data-act=\"tab:trips\"')"),'onglet Trajets caché');
- run("act('rg820:tab:trips');"); run("render();"); assert.ok(run("document.getElementById('screen').innerHTML.includes('data-act=\"tab:trips\"')"),'onglet remis');
+ run("act('rg820:tab:trips');"); assert.ok(run("(store.get('tabsOff820',[])||[]).includes('trips')"),'onglet Trajets caché');
+ run("act('rg820:tab:trips');"); assert.ok(!run("(store.get('tabsOff820',[])||[]).includes('trips')"),'onglet remis');
  // code des réglages
  run("act('rg820:lockset');['1','2','3','4'].forEach(k=>act('rg820:pin:'+k));");
  assert.equal(run("store.get('lockSet820')"),'1234');

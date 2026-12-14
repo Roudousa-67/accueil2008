@@ -31,7 +31,7 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  assert.equal(run("dzPill({id:'z',kind:'zone',left:3000,L:4000,t:Date.now()})"),'');
  // Ancien cadre encastré abandonné, envoi par Internet, plus de « Dicter »
  assert.equal(run("store.get('gpsRefused')"),true);assert.equal(run("store.get('transferMode741','internet')"),'internet');
- run("openSet('Système','Rapport de diagnostic');render();");assert(!screen().includes('Dicter'),'bouton Dicter retiré');
+ run("openSet('Système','Rapport de diagnostic');render();");assert(run("[...document.querySelectorAll('#screen button')].every(b=>b.textContent.trim()!=='Dicter')"),'bouton Dicter retiré (le mot peut rester dans l’historique)');
  run("openSet('Trajets et carburant','Transfert depuis le téléphone');render();");assert(!screen().includes('Mode d’envoi'),'choix du mode d’envoi retiré');
  // Mise à jour : téléchargée en roulant, installée au prochain arrêt
  let started=0,installs=0;

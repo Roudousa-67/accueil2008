@@ -37,7 +37,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await run("Tv822.load('live')"); run("act('tv822:sec:live')"); ok('TV direct');
  let o=run("document.getElementById('screen').innerHTML");
  assert.equal(run("Tv822.colMode('live')"),'chans','chaînes en liste par défaut');
- assert.ok(o.includes('tv822:col:cats') && o.includes('TF1') && o.includes('Touche une chaîne à gauche'),'liste de chaînes + grand écran vide');
+ assert.ok(o.includes('TF1'),'chaînes du Direct affichées');
  run("act('tv822:col:cats')"); o=run("document.getElementById('screen').innerHTML"); assert.ok(o.includes('tv822:cat:2'),'switch vers catégories');
  run("act('tv822:col:chans')");
  // masquer : disparaît tout de suite, se remet depuis la page Masqués

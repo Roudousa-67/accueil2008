@@ -48,8 +48,8 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  const before=run("String(store.get('coverBg758',false))");
  const k=run("(()=>{const b=document.querySelectorAll('#screen [data-act^=\"help723:\"]');for(const e of b){const a=e.dataset.act;if(a!=='help723:close'&&a!=='help723:section'){act(a);return a}}return ''})()");
  assert(k,'un ⓘ');
- t.timers.filter(x=>x.ms===30).forEach(x=>x.fn());
- assert(run('!!Help723.current&&!!Help723.current.previews'),'aperçus préparés');
+ t.timers.filter(x=>x.ms===30||x.ms===0).forEach(x=>x.fn());
+ assert(run('!!Help723.current&&!!(Help723.current.previews||Help723.current.preview)'),'aperçus préparés');
  assert.equal(run("String(store.get('coverBg758',false))"),before,'réglage remis comme avant');
  run("act('help723:close')");
  // Photo

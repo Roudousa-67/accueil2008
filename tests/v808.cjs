@@ -15,14 +15,10 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  assert.equal(h(),'0','visible au départ');
  run("Forme807.hideNow()");
  assert.equal(h(),'1','cachée après le délai');
- assert.equal(run("document.querySelector('#screen [data-fold807]').style.opacity"),'0');
+ assert.equal(run("document.querySelector('#screen [data-fold807]').style.opacity"),'0.45','flèche discrète semi-transparente');
  run("act('fold807')");
  assert.equal(h(),'0','un appui sur le bord la fait revenir');
- assert(cols().includes('grid-template-columns:0px'),'le premier appui ne fait que la montrer');
- run("act('fold807')");
- assert(!cols().includes('grid-template-columns:0px'),'le deuxième appui ouvre la barre');
- run("Forme807.hideNow();act('fold807')");
- assert(!cols().includes('grid-template-columns:0px'),'barre ouverte : le bord caché la remontre sans fermer');
+ assert(!cols().includes('grid-template-columns:0px'),'un appui ouvre la barre');
  run("act('fold807')");assert(cols().includes('grid-template-columns:0px'),'refermée');
  assert.equal(t.errors.length,0,t.errors.join('\n'));
  console.log('v808 ok');process.exit(0);

@@ -27,9 +27,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  run("document.getElementById('tvs822').value='http://exemple.com:8080/get.php?username=moi&password=pw&type=m3u_plus';act('tv822:fsave');");
  assert.equal(run("Tv822.curList().user"),'moi','identifiant tiré du lien'); assert.equal(run("Tv822.curList().srv"),'http://exemple.com:8080');
  // accueil TV : grandes tuiles
- assert.equal(run("Tv822.V.sec"),'home'); await run("Tv822.load('live')"); run("render()");
+ assert.equal(run("Tv822.V.sec"),'live','ouverture directe sur le Direct'); await run("Tv822.load('live')"); run("render()");
  const h=run("document.getElementById('screen').innerHTML");
- assert.ok(h.includes('3 chaînes') && h.includes('Mes favoris') && h.includes('Mes listes IPTV'),'tuiles de l’accueil TV');
+ assert.ok(h.includes('Direct') && h.includes('Favoris') && h.includes('Films') && h.includes('Séries') && h.includes('Rechercher'),'grands boutons du Direct');
  // mode Organiser : bandeau et boutons écrits
  run("act('tv822:sec:live');act('tv822:edit0');"); const o=run("document.getElementById('screen').innerHTML");
  assert.ok(o.includes('Mode Organiser') && o.includes('✕ Masquer') && o.includes('>Masquer<'),'mode Organiser lisible');
