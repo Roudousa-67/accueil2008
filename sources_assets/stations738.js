@@ -10,10 +10,8 @@
  const FR_BASE = 'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records';
  const TK = 'https://creativecommons.tankerkoenig.de/json/list.php';
  const OVERPASS = 'https://overpass-api.de/api/interpreter?data=';
- // Clé Tankerkönig du propriétaire, intégrée à sa demande (le dépôt est public : elle y est lisible).
- // Enregistrée une seule fois : une clé saisie ou effacée dans les réglages reste prioritaire.
- const BUILTIN_TK = ['ea55960e', 'b3e6', '421f', '858e', '37a20b744fb0'].join('-');
- if (!store.get('tk738Init', false)) { if (!String(store.get('tkKey', '') || '').trim()) store.set('tkKey', BUILTIN_TK); store.set('tk738Init', true); }
+ // Clé Tankerkönig personnelle uniquement : saisie dans Réglages › Carburant et stations,
+ // gardée sur l'appareil (tkKey). Aucune clé n'est intégrée au code livré.
  const S = { all: [], osm: [], osmAt: 0, osmPos: null, osmRad: 0, osmError: '', frError: '', busy: null, testAt: 0, pick: -1 };
  const fuelLabel = k => (FUELS.find(f => f[0] === k) || [k, k])[1];
  const prefs = () => Object.assign({ fuel: store.get('fuel', 'E10'), pay: 'all', sort: 'distance', country: 'all' }, store.get('st738f', {}) || {});
@@ -61,7 +59,7 @@
   const prices = {};
   for (const [k, , , dk] of FUELS) if (dk) { const v = Number(t[dk]); if (v > 0) prices[k] = v; }
   return { c: 'DE', id: 'de' + t.id, name: String(t.brand || t.name || 'Tankstelle').trim(), city: t.place || '', addr: [[t.street, t.houseNumber].filter(Boolean).join(' '), t.place].filter(Boolean).join(', '), lat: +t.lat, lon: +t.lng, prices, maj: {}, services: [], out: [],
-   closed: t.isOpen === false, auto24: null, card: null, cash: null, adblue: null, highway: /\bBAB\b|autobahn|\bA ?\d{1,3}\b/i.test(String(t.street || '') + ' ' + String(t.name || '')) };
+   closed: t.isOpen === false ? true : t.isOpen === true ? false : null, auto24: null, card: null, cash: null, adblue: null, highway: /\bBAB\b|autobahn|\bA ?\d{1,3}\b/i.test(String(t.street || '') + ' ' + String(t.name || '')) };
  }
  async function fetchDE(lat, lon, rad, key) {
   const j = await getJSON(`${TK}?lat=${lat.toFixed(5)}&lng=${lon.toFixed(5)}&rad=${Math.min(25, rad)}&sort=dist&type=all&apikey=${encodeURIComponent(key)}`);
@@ -109,7 +107,7 @@
  function publish() {
   // Liste historique (widget « Stations autour », coût des trajets) : prix du carburant de la voiture.
   const fuel = store.get('fuel', 'E10');
-  st47.list = S.all.filter(s => s.c !== 'OSM' && s.prices[fuel] > 0).map(s => ({ c: s.c, name: s.name, addr: s.addr, price: s.prices[fuel], lat: s.lat, lon: s.lon, dist: s.dist, closed: !!s.closed, maj: s.maj[fuel] || 0, id: s.id }));
+  st47.list = S.all.filter(s => s.c !== 'OSM' && s.prices[fuel] > 0).map(s => ({ c: s.c, name: s.name, addr: s.addr, price: s.prices[fuel], lat: s.lat, lon: s.lon, dist: Number.isFinite(s.dist) ? s.dist : (loc && s.lat ? hav(loc.lat, loc.lon, s.lat, s.lon) : 99), closed: !!s.closed, maj: s.maj[fuel] || 0, id: s.id }));
   if (st47.list.length) { st47.msg = ''; if (typeof st47Publish === 'function') st47Publish(); }
  }
  function refreshDistances() { if (loc) for (const s of S.all) s.dist = hav(loc.lat, loc.lon, s.lat, s.lon); }
@@ -199,10 +197,10 @@
   const busy = !!S.busy;
   return `<div class="j733-panel st738">
    <div class="j733-toolbar st738-tools">${select('fuel', 'Carburant', FUELS.map(x => [x[0], x[1]]), f.fuel)}${select('rad', 'Rayon', RADII.map(r => [r, r + ' km']), rad)}${select('pay', 'Paiement', [['all', 'Tous'], ['card', 'Carte'], ['auto', 'CB 24h/24'], ['cash', 'Espèces']], f.pay)}${select('sort', 'Trier', [['distance', 'La plus proche'], ['price', 'La moins chère']], f.sort)}${select('country', 'Pays', [['all', 'Tous'], ['FR', 'France'], ['DE', 'Allemagne']], f.country)}<span style="flex:1"></span>${chip(p, 'refresh', busy ? 'Recherche…' : 'Actualiser')}</div>
-   <p class="st738-note">${esc([st47.msg, st47.de, S.frError, S.osmError].filter(Boolean).join(' · '))}${st47.at ? ` Dernière recherche : ${new Date(st47.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${list.length} station${list.length > 1 ? 's' : ''} à moins de ${rad} km.` : ' Aucune recherche effectuée.'}${f.fuel === 'AdBlue' ? ' Le prix de l’AdBlue n’est publié par aucune source : seules les stations qui en vendent sont montrées.' : ''}</p>
+   <p class="st738-note st738-note-top">${esc([st47.msg, st47.de, S.frError, S.osmError].filter(Boolean).join(' · '))}${st47.at ? ` Dernière recherche : ${new Date(st47.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${list.length} station${list.length > 1 ? 's' : ''} à moins de ${rad} km.` : ' Aucune recherche effectuée.'}${f.fuel === 'AdBlue' ? ' Le prix de l’AdBlue n’est publié par aucune source : seules les stations qui en vendent sont montrées.' : ''}</p>
    <div class="st738-grid"><div class="st738-mapwrap">${list.length || loc ? '<div id="stationMap733" class="j733-map st738-map"></div>' : ''}${pick ? card(p, pick, f) : ''}</div>
    <div class="st738-list">${list.map(s => `<button class="j733-row st738-row${pick && pick.id === s.id ? ' on' : ''}" data-act="st738:pick:${esc(s.id)}" style="border-left:6px solid ${color(s, low, high)}"><div><b>${esc(s.name)}</b><small>${s.c === 'DE' ? 'Allemagne · ' : ''}${km(s.dist)} · ${esc(s.addr || '')}</small><span class="st738-badges">${badges(s, f.fuel)}</span></div><b style="color:${color(s, low, high)}">${s.p > 0 ? price3(s.p) + ' €' : f.fuel === 'AdBlue' ? 'AdBlue' : '—'}</b></button>`).join('') || `<p>Aucune station pour ces critères. Élargis le rayon ou change de filtre.</p>`}</div></div>
-   <p class="st738-note">Prix : France (flux officiel, toutes les 10 min), Allemagne (Tankerkönig / MTS-K, CC BY 4.0, avec ta clé). Paiement, AdBlue et enseignes : automate CB 24h/24 déclaré dans le flux officiel, sinon OpenStreetMap (contributions bénévoles, parfois incomplètes). Distances à vol d’oiseau.</p></div>`;
+   <p class="st738-note st738-src">Prix : France (flux officiel, toutes les 10 min), Allemagne (Tankerkönig / MTS-K, CC BY 4.0, avec ta clé). Paiement, AdBlue et enseignes : automate CB 24h/24 déclaré dans le flux officiel, sinon OpenStreetMap (contributions bénévoles, parfois incomplètes). Distances à vol d’oiseau.</p></div>`;
  }
 
  // ---------- Carte ----------
@@ -211,17 +209,17 @@
   const el = document.getElementById('stationMap733');
   if (map && map.getContainer() !== el) { map.remove(); map = null; drawnKey = ''; fitKey = ''; }
   if (!el || typeof L === 'undefined') return;
-  if (!map) { map = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: .5 }); (window.Maps738 ? Maps738.tiles(map) : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map)); layer = L.layerGroup().addTo(map); }
+  if (!map) { map = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: .5, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }); (window.Maps738 ? Maps738.tiles(map) : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map)); layer = L.layerGroup().addTo(map); }
   const list = rows(), known = list.filter(s => s.p > 0), low = Math.min(...known.map(s => s.p)), high = Math.max(...known.map(s => s.p));
   const key = JSON.stringify([list.map(s => s.id + ':' + s.p), S.pickId, loc && [loc.lat.toFixed(4), loc.lon.toFixed(4)]]);
-  if (key === drawnKey) return; drawnKey = key; layer.clearLayers();
+  if (key === drawnKey) { map.invalidateSize(); return; } drawnKey = key; layer.clearLayers();
   if (loc) {
    L.circle([loc.lat, loc.lon], { radius: Math.max(15, Math.min(150, loc.acc || 25)), color: '#1a73e8', weight: 1, fillColor: '#1a73e8', fillOpacity: .14, interactive: false }).addTo(layer);
    L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(layer);
   }
   for (const s of list) {
    const on = s.id === S.pickId, text = s.p > 0 ? price3(s.p) : 'AdBlue';
-   const icon = L.divIcon({ className: 'st738-pin', html: `<div class="st738-bub${on ? ' on' : ''}${s.closed ? ' off' : ''}" style="--c:${color(s, low, high)}">${window.St761 ? St761.logo(s, 18) : ''}<b>${esc(text)}</b><small>${esc(String(s.name).slice(0, 14))}</small></div>`, iconSize: null, iconAnchor: [0, 0] });
+   const icon = L.divIcon({ className: 'st738-pin', html: `<div class="st738-bub${on ? ' on' : ''}${s.closed ? ' off' : ''}" style="--c:${color(s, low, high)}">${window.St761 ? St761.logo(s, 20) : ''}<b>${esc(text)}</b><small>${esc(String(s.name).slice(0, 14))}</small></div>`, iconSize: null, iconAnchor: [0, 0] });
    L.marker([s.lat, s.lon], { icon, zIndexOffset: on ? 1000 : Math.round(-s.dist * 10) }).addTo(layer).on('click', () => window.act('st738:pick:' + s.id));
   }
   const fk = JSON.stringify(list.map(s => s.id));
@@ -232,6 +230,7 @@
   }
   const pick = list.find(s => s.id === S.pickId);
   if (pick && !map.getBounds().pad(-.15).contains([pick.lat, pick.lon])) map.panTo([pick.lat, pick.lon]);
+  map.invalidateSize();
  }
 
  function openLink(url) {
@@ -277,13 +276,13 @@
  // Remplace la recherche de la 6.4 : mêmes appels (minuteur, bouton ⟳, réglages).
  window.st47Update = update; window.updateStation = update;
  const css = document.createElement('style');
- css.textContent = `.st738{display:flex;flex-direction:column;gap:10px}.st738-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.st738-g{display:inline-flex;gap:5px;align-items:center;margin-right:10px}.st738-g>small{font-weight:700;opacity:.8;margin-right:2px}
- .st738-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;align-items:start}.st738-list{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:6px}.st738-row{padding:8px 10px!important}.st738-row small{display:block}
- .st738-note{opacity:.78;font-size:13px;margin:0;line-height:1.4}.st738-mapwrap{position:relative}.st738-map{height:430px!important;border-radius:14px}
- .st738-pin{background:none;border:0}.st738-bub{position:absolute;transform:translate(-50%,calc(-100% - 9px));background:#fff;color:#1d2733;border-radius:10px;padding:3px 8px;box-shadow:0 2px 6px #0006;white-space:nowrap;text-align:center;border:2px solid var(--c);line-height:1.1}
+ css.textContent = `.st738{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}.st738-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.st738-g{display:inline-flex;gap:5px;align-items:center;margin-right:10px}.st738-g>small{font-weight:700;opacity:.8;margin-right:2px}
+ .st738-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;align-items:stretch;flex:1;min-height:0}.st738-list{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0;height:100%;padding-right:2px}.st738-row{padding:8px 10px!important;flex:none}.st738-row small{display:block}
+ .st738-note{opacity:.78;font-size:13px;margin:0;line-height:1.4;flex:none}.st738-mapwrap{position:relative;min-height:0;height:100%}.st738-map{height:100%!important;min-height:200px;border-radius:14px}
+ .st738-pin{background:none;border:0}.st738-bub{position:absolute;transform:translate(-50%,calc(-100% - 9px));background:#fff;color:#1d2733;border-radius:10px;padding:4px 7px 5px;box-shadow:0 2px 6px #0006;white-space:nowrap;text-align:center;border:2px solid var(--c);line-height:1.1}
  .st738-bub b{display:block;font-size:14px;color:var(--c)}.st738-bub small{display:block;font-size:10px;color:#4a5562}.st738-bub:after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:8px solid transparent;border-bottom:0;border-top-color:var(--c)}
  .st738-bub.on{background:var(--c);transform:translate(-50%,calc(-100% - 9px)) scale(1.18)}.st738-bub.on b,.st738-bub.on small{color:#fff}.st738-bub.off{opacity:.55}
- .st738-card{position:absolute;left:10px;right:10px;bottom:10px;z-index:700;background:#ffffff;color:#1d2733;border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px #0007;display:flex;flex-direction:column;gap:6px}
+ .st738-card{position:absolute;left:10px;right:10px;bottom:10px;z-index:700;max-height:calc(100% - 20px);overflow:auto;background:#ffffff;color:#1d2733;border-radius:14px;padding:12px 14px;box-shadow:0 4px 14px #0007;display:flex;flex-direction:column;gap:6px}
  .st738-card p{margin:0;font-size:13px;color:#3d4955}.st738-card-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.st738-card-h small{display:block;color:#4a5562;font-size:13px}.st738-card-h b{font-size:17px}
  .st738-prices{display:flex;flex-wrap:wrap;gap:8px}.st738-prices div{background:#eef2f6;border-radius:8px;padding:4px 8px}.st738-prices small{display:block;font-size:11px;color:#4a5562}.st738-prices b{font-size:15px}
  .st738-go{display:flex;gap:8px;flex-wrap:wrap}.st738-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.st738-b{font-style:normal;color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}

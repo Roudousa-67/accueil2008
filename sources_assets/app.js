@@ -57,8 +57,8 @@ function redactNetwork767(text, url='') {
 async function getJSON(url, timeout=17000) { const r = await http(url,timeout); if (!r.ok) throw new Error(redactNetwork767(r.b,url).slice(0, 200)); try { return JSON.parse(r.b); } catch(e) { throw new Error(redactNetwork767(e.message,url).slice(0,200)); } }
 
 // ================= utilitaires =================
-const fr1 = (n) => n.toFixed(1).replace('.', ',');
-const fr2 = (n) => n.toFixed(2).replace('.', ',');
+const fr1 = (n) => (Number(n) || 0).toFixed(1).replace('.', ',');
+const fr2 = (n) => (Number(n) || 0).toFixed(2).replace('.', ',');
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function hav(a, b, c, d) { const R = 6371, t = Math.PI / 180; const x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
@@ -201,18 +201,31 @@ const box = (p, extra = '') => `background:${p.card2};border-radius:${p.rb || Ma
 const TABS = [['home', 'Accueil'], ['trips', 'Trajets'], ['service', 'Entretien']];
 let tab = 'home';
 
-function R(p, tpl) { if (!p.noChrome) return tpl; return tpl.split(' ').filter((t, i, a) => !((i === 0 && (t === '44px' || t === '84px')) || (i === a.length - 1 && (t === '86px' || t === '76px')))).join(' ') || 'minmax(0,1fr)'; }
+/* Adaptation à n'importe quel écran  : la scène n'est plus
+   figée à 1280 px de large. fit() choisit une taille logique selon la taille réelle
+   et le ratio (petit autoradio, grand autoradio, tablette, téléphone pivoté,
+   ordinateur) : le texte reste lisible et touchable, rien n'est coupé, et les
+   pages remplissent tout l'écran. En-tête et barre du bas rétrécissent sur les
+   écrans bas pour laisser la place au contenu. */
+const logical830 = () => window.__logical830 || { w: 1280, h: 720, s: 1 };
+const headH830 = () => logical830().h < 560 ? 40 : 44;
+const dockH830 = () => { const h = logical830().h; return h < 560 ? 62 : h < 650 ? 74 : 86; };
+const gap830 = () => logical830().h < 560 ? 8 : 12;
+function R(p, tpl) {
+  if (p.noChrome) return tpl.split(' ').filter((t, i, a) => !((i === 0 && (t === '44px' || t === '84px')) || (i === a.length - 1 && (t === '86px' || t === '76px')))).join(' ') || 'minmax(0,1fr)';
+  return tpl.replace('44px', headH830() + 'px').replace('86px', dockH830() + 'px').replace('76px', (dockH830() - 10) + 'px');
+}
 function header(p) {
   if (p.noChrome) return '';
   const list = profiles(), cur = profIdx();
-  const tabs = TABS.map(([id, l]) => `<button data-act="tab:${id}" style="height:42px;padding:0 16px;border-radius:${Math.max(6, p.r - 10)}px;font-size:15px;font-weight:600;${tab === id ? `background:${p.acc};color:${p.onAcc}` : `color:${p.onmut}`}">${l}</button>`).join('');
-  const prof = list.map((n, i) => `<button data-act="prof:${i}" style="border-radius:${Math.max(4, p.r - 12)}px;padding:7px 12px;font-size:14px;${i === cur ? `background:${p.ontxt};color:${hex7(p.ontxt) === '#16171A' ? '#fff' : '#16171A'};font-weight:600` : `background:${p.card2};color:${p.mut}`}">${esc(n)}</button>`).join('');
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;color:${p.ontxt};height:44px">
+  const tabs = TABS.map(([id, l]) => `<button class="hdr830-tab" data-act="tab:${id}" style="height:42px;padding:0 16px;border-radius:${Math.max(6, p.r - 10)}px;font-size:15px;font-weight:600;${tab === id ? `background:${p.acc};color:${p.onAcc}` : `color:${p.onmut}`}">${l}</button>`).join('');
+  const prof = list.map((n, i) => `<button class="hdr830-prof" data-act="prof:${i}" style="border-radius:${Math.max(4, p.r - 12)}px;padding:7px 12px;font-size:14px;${i === cur ? `background:${p.ontxt};color:${hex7(p.ontxt) === '#16171A' ? '#fff' : '#16171A'};font-weight:600` : `background:${p.card2};color:${p.mut}`}">${esc(n)}</button>`).join('');
+  return `<div class="hdr830" style="display:flex;justify-content:space-between;align-items:center;gap:10px;color:${p.ontxt};height:${headH830()}px;min-width:0">
   <div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-k="avatar" style="width:40px;height:40px;flex:none;border-radius:50%;background:${p.acc};color:${p.onAcc};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">M</div>
-  <div data-k="hello" style="font-size:20px;font-weight:600;white-space:nowrap">Bonjour</div></div>
-  <div style="display:flex;gap:4px;background:${p.card2};border-radius:${Math.max(8, p.r - 8)}px;padding:2px">${tabs}</div>
-  <div style="display:flex;align-items:center;gap:6px">${prof}<div data-k="clock" style="font-size:23px;font-weight:600;margin-left:6px;min-width:64px;text-align:right">--:--</div>
-  <button data-act="gear" aria-label="Réglages" style="width:42px;height:42px;border-radius:12px;background:${p.card2};color:${p.txt};display:flex;align-items:center;justify-content:center">${ic('gear', 22)}</button></div></div>`;
+  <div data-k="hello" class="hdr830-hello" style="font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bonjour</div></div>
+  <div class="hdr830-tabs" style="display:flex;gap:4px;background:${p.card2};border-radius:${Math.max(8, p.r - 8)}px;padding:2px;flex:none">${tabs}</div>
+  <div style="display:flex;align-items:center;gap:6px;flex:none">${prof}<div data-k="clock" class="hdr830-clock" style="font-size:23px;font-weight:600;margin-left:6px;min-width:64px;text-align:right">--:--</div>
+  <button class="hdr830-gear" data-act="gear" aria-label="Réglages" style="width:42px;height:42px;border-radius:12px;background:${p.card2};color:${p.txt};display:flex;align-items:center;justify-content:center">${ic('gear', 22)}</button></div></div>`;
 }
 
 function mapCard(p, opts = {}) {
@@ -350,9 +363,9 @@ function dockC(p, vertical = false) {
     else if (p.dock === 'glass') st = `background:#ffffff14;color:${p.txt}`;
     else st = `color:${p.mut}`;
     const s = vertical ? 54 : 50;
-    return `<button data-act="dock:${d.id}" aria-label="${d.label}" style="display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:${p.txt};${vertical ? '' : 'min-width:90px'}"><span style="width:${s}px;height:${s}px;border-radius:${Math.max(6, p.r - 8)}px;display:flex;align-items:center;justify-content:center;${st}">${ic(d.icon, 26)}</span>${vertical ? '' : `<span>${d.label}</span>`}</button>`;
+    return `<button class="dock830-btn" data-act="dock:${d.id}" aria-label="${d.label}" style="display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:${p.txt};${vertical ? '' : 'min-width:90px'}"><span class="dock830-ic" style="width:${s}px;height:${s}px;border-radius:${Math.max(6, p.r - 8)}px;display:flex;align-items:center;justify-content:center;${st}">${ic(d.icon, 26)}</span>${vertical ? '' : `<span>${d.label}</span>`}</button>`;
   }).join('');
-  return `<div style="${card(p, `display:flex;${vertical ? 'flex-direction:column;padding:10px 0' : 'padding:0 10px'};justify-content:space-around;align-items:center`)}">${items}</div>`;
+  return `<div class="dock830" style="${card(p, `display:flex;${vertical ? 'flex-direction:column;padding:10px 0' : 'padding:0 10px'};justify-content:space-around;align-items:center;min-width:0`)}">${items}</div>`;
 }
 
 // ----- briques infos voiture supplémentaires -----
@@ -686,18 +699,19 @@ function chromeFrame(p, body, pos) {
   body = navWrap830(p, body);
   const dk = (v) => dockC(q, v);
   let inner;
-  if (pos === 'haut') inner = `<div style="display:grid;grid-template-rows:86px minmax(0,1fr);gap:12px;min-height:0">${dk(false)}${body}</div>`;
-  else if (pos === 'gauche') inner = `<div style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;min-height:0">${dk(true)}${body}</div>`;
-  else if (pos === 'droite') inner = `<div style="display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:12px;min-height:0">${body}${dk(true)}</div>`;
+  const dh = dockH830(), g = gap830();
+  if (pos === 'haut') inner = `<div style="display:grid;grid-template-rows:${dh}px minmax(0,1fr);gap:${g}px;min-height:0">${dk(false)}${body}</div>`;
+  else if (pos === 'gauche') inner = `<div style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:${g}px;min-height:0">${dk(true)}${body}</div>`;
+  else if (pos === 'droite') inner = `<div style="display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:${g}px;min-height:0">${body}${dk(true)}</div>`;
   else if (pos === 'cachee') inner = `<div style="display:grid;min-height:0">${body}</div>`;
-  else inner = `<div style="display:grid;grid-template-rows:minmax(0,1fr) 86px;gap:12px;min-height:0">${body}${dk(false)}</div>`;
-  return `<div style="display:grid;grid-template-rows:44px minmax(0,1fr);gap:12px;height:100%">${editing ? editBar(q) : header(q)}${inner}</div>`;
+  else inner = `<div style="display:grid;grid-template-rows:minmax(0,1fr) ${dh}px;gap:${g}px;min-height:0">${body}${dk(false)}</div>`;
+  return `<div style="display:grid;grid-template-rows:${headH830()}px minmax(0,1fr);gap:${g}px;height:100%;min-height:0">${editing ? editBar(q) : header(q)}${inner}</div>`;
 }
 // 8.30 : barre de la mini-appli (‹ onglet, nom, sous-onglets) au-dessus de la page
 function navWrap830(p, body) {
   if (tab === 'home' || !window.Nav830) return body;
   let b = ''; try { b = Nav830.bar(p); } catch (e) { b = ''; }
-  return b ? `<div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0">${b}${body}</div>` : body;
+  return b ? `<div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:${gap830() - 2}px;min-height:0">${b}${body}</div>` : body;
 }
 const dockPos = () => store.get('dockPos_' + profIdx(), 'auto');
 const pageFrame = (p, content) => chromeFrame(p, `<div style="min-height:0;display:flex;flex-direction:column">${content}</div>`, dockPos() === 'auto' ? 'bas' : dockPos());
@@ -876,7 +890,7 @@ function render() {
   else if (tab === 'games' && typeof window.pageGames === 'function') html = window.pageGames(p);   // 7.61 : onglet Jeux
   else if (tab === 'outils' && typeof window.pageOutils818 === 'function') html = window.pageOutils818(p);   // 8.18 : onglet Applis
   else if (tab === 'tv' && typeof window.pageTv822 === 'function') html = window.pageTv822(p);   // 8.22 : onglet TV
-  else if (tab === 'themes') html = moving() ? lockedPage(p) : pageThemes(p);
+  else if (tab === 'themes') html = (moving()) ? lockedPage(p) : pageThemes(p);
   else if (tab === 'calib') html = pageCalib(p);
   else {
     const pos = dockPos(), free = p.layout === 'custom', nPg = homePageCount();
@@ -1382,7 +1396,7 @@ function setupPress() {
   const st = $('stage');
   st.addEventListener('pointerdown', (e) => { lastTouch = Date.now(); const stk = e.target.closest('[data-stack]'); swipe = { x: e.clientX, y: e.clientY, t: Date.now(), stack: stk ? stk.dataset.stack : null, ok: tab === 'home' && !fPick && !fFolder && !fAsk && (!editing || (e.target.closest('[data-fgridbg]') && !e.target.closest('[data-fitem]'))) && !e.target.closest('.mapslot, .car3dslot, .scroll, input, select, textarea, .ov, [data-noswipe], [data-roadbox], [data-car360], .gpsslot') }; }, true);
   st.addEventListener('pointerup', (e) => {
-    if (!swipe || !swipe.ok) return; const s0 = window.innerWidth / 1280; const dx = (e.clientX - swipe.x) / s0, dy = (e.clientY - swipe.y) / s0; const swipe0 = swipe; swipe = null;
+    if (!swipe || !swipe.ok) return; const s0 = (window.__scale830 || window.innerWidth / 1280); const dx = (e.clientX - swipe.x) / s0, dy = (e.clientY - swipe.y) / s0; const swipe0 = swipe; swipe = null;
     if (swipe0 && swipe0.stack != null && Math.abs(dx) > 50 && Math.abs(dy) < 60) { if (press) { clearTimeout(press.timer); press = null; } stackMove(swipe0.stack, dx < 0 ? 1 : -1); return; }
     if (Math.abs(dx) > 90 && Math.abs(dy) < 90) { const n = Math.max(0, Math.min(homePageCount() - 1, homePage + (dx < 0 ? 1 : -1))); if (n !== homePage) { homePage = n; fAnim = dx < 0 ? 'L' : 'R'; if (press) { clearTimeout(press.timer); press = null; } render(); } }
   }, true);
@@ -1399,7 +1413,7 @@ function setupPress() {
     try { t.classList.add('pr830'); } catch (err) { /* rien */ }
     press.timer = setTimeout(() => { if (press && press.a === a) { press.fired = true; unpress(); act(a, true); } }, 650);
   });
-  st.addEventListener('pointermove', (e) => { if (press && e.pointerId === press.id && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 28 * (window.innerWidth / 1280)) { clearTimeout(press.timer); unpress(); press = null; } });
+  st.addEventListener('pointermove', (e) => { if (press && e.pointerId === press.id && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 28 * (window.__scale830 || window.innerWidth / 1280)) { clearTimeout(press.timer); unpress(); press = null; } });
   st.addEventListener('pointerup', (e) => {
     if (!press || (press.id != null && e.pointerId !== press.id)) return; clearTimeout(press.timer); unpress();
     const p0 = press; press = null; if (p0.fired) return;
@@ -1414,7 +1428,41 @@ function setupPress() {
 }
 
 // ================= échelle et démarrage =================
-function fit() { const s = window.innerWidth / 1280, st = $('stage'); st.style.transform = `scale(${s})`; st.style.height = (window.innerHeight / s) + 'px'; if (map) setTimeout(() => map.invalidateSize(), 50); }
+/* Échelle responsive : on choisit l'échelle pour que le texte reste lisible
+   (jamais écrasé comme l'ancien 1280 px forcé sur un petit écran) tout en
+   remplissant exactement la largeur et la hauteur disponibles.
+   - 800×480 (petit autoradio) : logique ≈ 1026×615, échelle 0,78
+   - 1024×600 : 1280×750 · 1280×720 : 1280×720 · 1440×900 : 1280×800
+   - 1920×1080 : ≈ 1422×800, échelle 1,35 (plus grand, plus d'espace)
+   - téléphone 390×844 pivoté (844×390) : ≈ 1169×540, échelle 0,72
+   La hauteur logique ne descend pas sous 540 px : les pages gardent la place
+   de respirer, les zones défilantes prennent le relais. */
+let fit830Timer = null, fit830Key = '';
+function fit() {
+  const W = window.innerWidth, H = window.innerHeight, st = $('stage');
+  if (!W || !H || !st) return;
+  let s = Math.max(0.72, Math.min(1.35, W / 1280));
+  if (H / s < 540) s = Math.max(0.6, H / 540);
+  if (W / s > 2100) s = W / 2100;
+  const LW = Math.round(W / s), LH = Math.round(H / s);
+  window.__scale830 = s; window.__logical830 = { w: LW, h: LH, s };
+  st.style.width = LW + 'px'; st.style.height = LH + 'px';
+  st.style.transform = `scale(${s})`;
+  st.classList.toggle('r830-compact', LH < 650 || LW < 1120);
+  st.classList.toggle('r830-short', LH < 560);
+  st.classList.toggle('r830-narrow', LW < 1040);
+  st.classList.toggle('r830-large', LW >= 1400);
+  st.style.setProperty('--lw830', LW + 'px'); st.style.setProperty('--lh830', LH + 'px');
+  if (map) setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 50);
+  /* Changement de format (rotation, fenêtre redimensionnée, autre écran) :
+     on redessine une fois pour que tuiles, listes et carte se réorganisent. */
+  const key = [LW < 1040, LW >= 1400, LH < 560, LH < 650].join('|');
+  if (fit830Key && key !== fit830Key) {
+    clearTimeout(fit830Timer);
+    fit830Timer = setTimeout(() => { try { render(); } catch (e) {} }, 160);
+  }
+  fit830Key = key;
+}
 window.addEventListener('resize', fit);
 window.onBackKey = () => { if ($('drawer').classList.contains('on') || $('settings').classList.contains('on')) closeOverlays(); else if (fPick || fFolder || fAsk) { fPick = null; fFolder = null; fFolderEdit = false; fAsk = false; render(); } else if (editing) fDone(); else if (tab !== 'home') { tab = 'home'; render(); } };
 window.onHomeKey = () => { closeOverlays(); if (tab !== 'home') { tab = 'home'; render(); } follow = true; if (loc && map) map.setView([loc.lat, loc.lon], 16); };

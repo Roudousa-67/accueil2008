@@ -10,7 +10,7 @@
  const card2 = p => p.card2 || '#ffffff18';
  const tile = (p, k, icon, t, sub) => `<button data-act="gsub:${k}" style="background:${card2(p)};border-radius:16px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:150px;color:${p.txt}"><span style="font-size:38px">${icon}</span><b style="font-size:20px">${t}</b><span style="font-size:14px;color:${p.mut}">${sub}</span></button>`;
  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
- const rolling = () => safe(() => moving(), false);   // moving() : constante globale de app.js (driving() est privée à games761)
+ const rolling = () => safe(() => moving(), false);
  // ---------- Quiz des panneaux ----------
  function newQuiz() { S.quiz = { ids: shuffle(J.SIGNS.map(s => s[0])).slice(0, 10), i: 0, score: 0, pick: null, opts: null }; }
  function quiz(p) {

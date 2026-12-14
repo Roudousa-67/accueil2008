@@ -88,8 +88,16 @@
    const m=current(),c=context(),n=suggestions().length,ph=m&&S.photos.get(m.wikidata||m.id),url=ph?.url||(m?illustration(m):'');
    const sig=[c.key,m?.id,m?.regional,m?.tag,url,n,S.busy,S.error,window.Discovery779&&m?Discovery779.distance(m):''].join('|');if(b.dataset.sig!==sig){b.dataset.sig=sig;b.innerHTML=`${url?`<img alt="${ph?'Photo':'Illustration'} de ${esc(m.name)}" src="${esc(url)}">`:'<span class="visits772-icon" aria-hidden="true">♜</span>'}<span class="visits772-copy"><small>${esc(m?.regional?m.city:m?.tag||'À découvrir')}${m&&window.Discovery779?' · '+esc(Discovery779.distance(m)):''}${n?' · '+(S.index%n+1)+'/'+n:''}</small><b>${esc((m?.name?m.name:'')||(S.busy?'Recherche dans '+c.city:S.error?'Visites indisponibles':c.city?'Visiter '+c.city:'En attente de la ville'))}</b></span>`;if(b.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate([{opacity:.65},{opacity:1}],{duration:280});if(ph)b.title=ph.credit;else b.removeAttribute('title');const im=b.querySelector('img');if(im)im.addEventListener('error',()=>{im.style.display='none';},{once:true});}
    b.setAttribute('aria-label',m?'À découvrir à '+(m.city||c.city)+' : '+m.name+'. Ouvrir les '+n+' lieux disponibles.':'Ouvrir les lieux à découvrir');
-   const r=box.getBoundingClientRect(),badge=box.querySelector('.traffic772'),address=box.querySelector('.roadAddress722'),top=badge?badge.getBoundingClientRect().bottom-r.top+5:r.height*.5,ceiling=address?address.getBoundingClientRect().top-r.top-4:r.height*.87;
-   b.style.top=top+'px';b.style.height=Math.max(24,Math.min(46,ceiling-top))+'px';b.classList.toggle('visits772-compact',ceiling-top<37);
+   // Coordonnées logiques dans la boîte (offsetTop), pas celles de l'écran :
+   // la scène est mise à l'échelle et pivotée en portrait, getBoundingClientRect
+   // plaçait le bouton hors de sa boîte (coupé au format téléphone).
+   const relTop=el=>{let y=0,n=el;while(n&&n!==box){y+=n.offsetTop||0;n=n.offsetParent;}return y;};
+   const badge=box.querySelector('.traffic772'),address=box.querySelector('.roadAddress722'),bh=box.clientHeight||box.offsetHeight||0;
+   let top=badge?relTop(badge)+(badge.offsetHeight||0)+5:bh*.5;
+   const ceiling=address?relTop(address)-4:bh*.87;
+   top=Math.max(4,Math.min(top,Math.max(4,bh-28)));
+   const hgt=Math.max(24,Math.min(46,ceiling-top,bh-top-4>0?bh-top-4:46));
+   b.style.top=top+'px';b.style.height=hgt+'px';b.classList.toggle('visits772-compact',hgt<37);
    if(m){const key=m.wikidata||m.id,retry=S.photoRetry.get(key);if(retry&&Date.now()>retry){S.photos.delete(key);S.photoRetry.delete(key);}if(!S.photos.has(key))photo(m);}
   });
  }

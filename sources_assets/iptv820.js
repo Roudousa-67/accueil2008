@@ -20,6 +20,7 @@
  const bigBtn = (p, a, t, main, x) => `<button data-act="${a}" style="min-height:52px;padding:0 18px;border-radius:14px;font-size:17px;font-weight:700;${main ? `background:${p.acc};color:${p.onAcc}` : `background:${p.card2};color:${p.txt}`};${x || ''}">${t}</button>`;
  const chip = (p, a, t, sel) => `<button data-act="${a}" style="flex:none;min-height:44px;padding:0 14px;border-radius:22px;font-size:15px;font-weight:700;white-space:nowrap;background:${sel ? p.acc : p.card2};color:${sel ? p.onAcc || '#fff' : p.txt}">${t}</button>`;
  const val = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+ // En roulant, l'image est coupée et le son continue (article R412-6-2).
  const rolling = () => safe(() => moving(), false);
  const onTvPage = () => typeof tab !== 'undefined' && ((tab === 'outils' && AP.S.sub === 'tv') || tab === 'tv');
  const redraw = () => { if (typeof tab !== 'undefined' && tab === 'outils') safe(() => render()); };
@@ -62,13 +63,15 @@
  function video() {
   if (vid) return vid; vid = document.createElement('video'); vid.setAttribute('playsinline', ''); vid.setAttribute('data-tv820', ''); vid.controls = false; vid.style.cssText = 'width:100%;height:100%;background:#000;display:block';
   vid.addEventListener('error', () => { T.perr = 'Lecture impossible (flux coupé, format non lu, ou 4G trop faible).'; redraw(); });
-  vid.addEventListener('playing', () => { T.perr = ''; });
+  vid.addEventListener('playing', () => { T.perr = ''; T.played = true; });
   return vid;
  }
  // Xtream : le flux « .ts » se lit en HLS en remplaçant l'extension (proposé par la plupart des serveurs).
  const hlsUrl = u => /\/live\/[^/]+\/[^/]+\/\d+\.ts(\?|$)/.test(u) ? u.replace(/\.ts(\?|$)/, '.m3u8$1') : u;
  async function play(ch) {
-  stop(true); T.cur = ch; T.perr = ''; const v = video(), u = hlsUrl(ch.url);
+  stop(true); T.cur = ch; T.perr = ''; T.played = false; const v = video(), u = hlsUrl(ch.url);
+  // Point 9  : si rien ne démarre en 12 s, gros message « Cette chaîne ne répond pas ».
+  clearTimeout(T._watch830); T._watch830 = setTimeout(() => { if (T.cur === ch && !T.played && !T.perr) { T.perr = 'ne-repond-pas'; safe(() => render()); redraw(); } }, 12000);
   safe(() => { if (typeof media !== 'undefined' && media && media.playing && A) A.media('pause'); });
   safe(() => AP.AU.el && AP.AU.el.pause());
   try {
@@ -77,7 +80,7 @@
     if (H && H.isSupported() && /\.m3u8(\?|$)/i.test(u)) {
      hls = new H({ maxBufferLength: 30, backBufferLength: 30, capLevelToPlayerSize: true, startLevel: -1 });
      hls.on(H.Events.MANIFEST_PARSED, () => { applyQuality(); v.play().catch(() => {}); });
-     hls.on(H.Events.ERROR, (ev, d) => { if (d && d.fatal) { if (d.type === 'networkError') safe(() => hls.startLoad()); else if (d.type === 'mediaError') safe(() => hls.recoverMediaError()); else { T.perr = 'Flux illisible.'; redraw(); } } });
+     let netErr = 0; hls.on(H.Events.ERROR, (ev, d) => { if (d && d.fatal) { if (d.type === 'networkError' && ++netErr <= 3) safe(() => hls.startLoad()); else if (d.type === 'mediaError' && !T.played) safe(() => hls.recoverMediaError()); else { T.perr = 'ne-repond-pas'; safe(() => render()); redraw(); } } });
      hls.loadSource(u); hls.attachMedia(v);
     } else { v.src = u; v.play().catch(err => { T.perr = 'Lecture refusée : ' + (err && err.message || err); redraw(); }); }
    } else { v.src = u; v.play().catch(() => {}); }
@@ -111,7 +114,7 @@
  // ======================= Petite fenêtre (8.21) =======================
  // La télé reste dans un coin pendant que tu utilises le reste de l'appli. En roulant : seulement le son,
  // la fenêtre devient une barre audio (chaîne, programme, ‹ › pour changer) ; l'image revient à l'arrêt.
- const PIPSZ = { s: 300, m: 400, l: 520 };
+ const PIPSZ = { xs: 260, s: 300, m: 400, l: 520 };   // xs « vraiment petit petit » : ajouté ici seulement (point 8, demande de Roudousa), pas dans l'APK 8.30
  const pipConf = () => Object.assign({ corner: 'br', size: 'm' }, store.get('tvPip821', {}) || {});
  function pipEl() {
   let o = document.getElementById('pip821'); if (o) return o;
@@ -121,15 +124,19 @@
  }
  // 8.24 : la petite fenêtre se déplace au doigt, n'importe où (position gardée). La barre de gauche reste visible.
  const PIPMIN = { l: 76, t: 0 };
- function pipArea(o, w, h) { const st = o.parentElement || document.body, W = st.offsetWidth || innerWidth, H = st.offsetHeight || innerHeight; return { W, H, x0: PIPMIN.l, y0: PIPMIN.t, x1: Math.max(PIPMIN.l, W - w - 6), y1: Math.max(PIPMIN.t, H - h - 6) }; }
+ function pipArea(o, w, h) { const st = o.parentElement || document.body, W = st.offsetWidth || innerWidth, H = st.offsetHeight || innerHeight, free = !!pipConf().free830, x0 = free ? 6 : PIPMIN.l, y0 = free ? 6 : PIPMIN.t; return { W, H, x0, y0, x1: Math.max(x0, W - w - 6), y1: Math.max(y0, H - h - 6) }; } // free830 (point 8 v4, ici seulement) : déplaçable partout, fenêtre toujours entièrement dans les bords
  function pipSet(fx, fy) { const c = pipConf(); c.x = Math.min(1, Math.max(0, fx)); c.y = Math.min(1, Math.max(0, fy)); store.set('tvPip821', c); const o = document.getElementById('pip821'); if (o) o.dataset.k = ''; pipPaint(rolling()); }
  function pipDrag(o) {
-  let d = null;
-  o.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; const st = o.parentElement, sc = st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth : 1; d = { x: ev.clientX, y: ev.clientY, l: o.offsetLeft, t: o.offsetTop, sc: sc || 1, moved: false, id: ev.pointerId }; safe(() => o.setPointerCapture(ev.pointerId)); });
-  o.addEventListener('pointermove', ev => { if (!d) return; const dx = (ev.clientX - d.x) / d.sc, dy = (ev.clientY - d.y) / d.sc; if (!d.moved && Math.hypot(dx, dy) < 8) return; d.moved = true; T.drag = true;
+  let d = null; const ptrs = new Map(); let pinch = null;   // point 8 v4  : pincement à deux doigts pour agrandir/réduire
+  o.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); safe(() => o.setPointerCapture(ev.pointerId));
+   if (ptrs.size === 2 && window.Pip830 && Pip830.mode() === 'mini') { const a = [...ptrs.values()], st = o.parentElement, sc = st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth : 1; pinch = { dist: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, w: o.offsetWidth, sc: sc || 1 }; d = null; T.drag = true; Pip830.resizeStart(); return; }
+   const st = o.parentElement, sc = st && st.offsetWidth ? st.getBoundingClientRect().width / st.offsetWidth : 1; d = { x: ev.clientX, y: ev.clientY, l: o.offsetLeft, t: o.offsetTop, sc: sc || 1, moved: false, id: ev.pointerId }; });
+  o.addEventListener('pointermove', ev => { if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+   if (pinch && ptrs.size >= 2) { const a = [...ptrs.values()], dist = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); Pip830.resizeTo(pinch.w * dist / pinch.dist); ev.preventDefault(); return; }
+   if (!d) return; const dx = (ev.clientX - d.x) / d.sc, dy = (ev.clientY - d.y) / d.sc; if (!d.moved && Math.hypot(dx, dy) < 8) return; d.moved = true; T.drag = true;
    const A = pipArea(o, o.offsetWidth, o.offsetHeight), l = Math.min(A.x1, Math.max(A.x0, d.l + dx)), t = Math.min(A.y1, Math.max(A.y0, d.t + dy));
    o.style.left = l + 'px'; o.style.top = t + 'px'; o.style.right = 'auto'; o.style.bottom = 'auto'; o.style.opacity = '.85'; ev.preventDefault(); });
-  const end = ev => { if (!d) return; const m = d.moved; d = null; T.drag = false; o.style.opacity = '1'; if (!m) { if (ev && ev.type === 'pointerup' && !rolling() && T.from === 'tv' && window.Tv822) { T.dragEnd = Date.now(); act('tv822:pipfull'); } return; } const A = pipArea(o, o.offsetWidth, o.offsetHeight); pipSet(A.x1 > A.x0 ? (o.offsetLeft - A.x0) / (A.x1 - A.x0) : 0, A.y1 > A.y0 ? (o.offsetTop - A.y0) / (A.y1 - A.y0) : 0); T.dragEnd = Date.now(); };
+  const end = ev => { if (ev) ptrs.delete(ev.pointerId); if (pinch) { if (ptrs.size < 2) { pinch = null; d = null; T.drag = false; o.style.opacity = '1'; T.dragEnd = Date.now(); if (window.Pip830) Pip830.resizeEnd(); } return; } if (!d) return; const m = d.moved; d = null; T.drag = false; o.style.opacity = '1'; if (!m) { if (ev && ev.type === 'pointerup' && !rolling() && T.from === 'tv' && window.Tv822) { T.dragEnd = Date.now(); act('tv822:pipfull'); } return; } const A = pipArea(o, o.offsetWidth, o.offsetHeight); pipSet(A.x1 > A.x0 ? (o.offsetLeft - A.x0) / (A.x1 - A.x0) : 0, A.y1 > A.y0 ? (o.offsetTop - A.y0) / (A.y1 - A.y0) : 0); T.dragEnd = Date.now(); };
   o.addEventListener('click', ev => { if (Date.now() - (T.dragEnd || 0) < 400) { ev.stopPropagation(); ev.preventDefault(); } }, true);
   o.addEventListener('pointerup', end); o.addEventListener('pointercancel', end);
  }
@@ -138,11 +145,11 @@
  function pipPaint(r) {
   const onTv = onTvPage(), show = !!(T.pip && T.cur && !onTv);
   let o = document.getElementById('pip821'); if (!show) { if (o) o.style.display = 'none'; return; }
-  o = pipEl(); if (T.drag) return; const c = pipConf(), w = PIPSZ[c.size] || 400, h = r ? 64 : Math.round(w * 9 / 16), m = 18;
+  o = pipEl(); if (T.drag) return; const c = pipConf(), stW = (o.parentElement && o.parentElement.offsetWidth) || innerWidth, stH = (o.parentElement && o.parentElement.offsetHeight) || innerHeight, maxW = Math.max(180, Math.min(640, stW - 12, (stH - 12) * 16 / 9)), w = c.w ? Math.round(Math.min(maxW, Math.max(180, c.w))) : (PIPSZ[c.size] || 400), h = r ? 64 : Math.round(w * 9 / 16), m = 18;   // c.w : largeur libre 180→640 (point 8 v4, ici seulement)
   if (c.x != null && c.y != null) { const A = pipArea(o, w, h); o.style.cssText = `position:absolute;z-index:1500;width:${w}px;left:${Math.round(A.x0 + c.x * (A.x1 - A.x0))}px;top:${Math.round(A.y0 + c.y * (A.y1 - A.y0))}px;display:block;touch-action:none`; }
   else o.style.cssText = `position:absolute;z-index:1500;width:${w}px;${c.corner[0] === 't' ? 'top:' + (m + 60) : 'bottom:' + m}px;${c.corner[1] === 'l' ? 'left:' + (m + 70) : 'right:' + m}px;display:block;touch-action:none`;
   const box = document.getElementById('pipbox821'); box.style.height = h + 'px';
-  const nn = (window.Tv822 && Tv822.nowOf ? Tv822.nowOf(T.cur) : null) || nowNext(T.cur)[0], key = [r, T.cur.url, nn && nn.t, c.corner, c.size].join('|');
+  const nn = (window.Tv822 && Tv822.nowOf ? Tv822.nowOf(T.cur) : null) || nowNext(T.cur)[0], key = [r, T.cur.url, nn && nn.t, c.corner, c.size, c.w || '', c.free830 ? 1 : 0].join('|');
   if (o.dataset.k === key) return; o.dataset.k = key;
   const veil = document.getElementById('pipveil821'), bar = document.getElementById('pipbar821');
   veil.style.display = r ? 'flex' : 'none'; bar.style.display = r ? 'none' : 'flex';

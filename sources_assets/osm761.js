@@ -17,7 +17,7 @@
   for (let k = 0; k < MIRRORS.length; k++) {
    const i = (start + k) % MIRRORS.length;
    try {
-    const j = await g0.call(this, MIRRORS[i] + rest);
+    const j = await g0.call(this, MIRRORS[i] + rest, arguments[1]);
     if (j && j.remark && /runtime error|too many|timeout|rate_limited/i.test(j.remark) && !(j.elements || []).length) throw Error(j.remark);
     if (i !== M.good) { M.good = i; }
     M.at = Date.now(); M.last = MIRRORS[i];

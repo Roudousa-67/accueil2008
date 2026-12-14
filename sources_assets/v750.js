@@ -64,11 +64,9 @@
  // Envoi par le Wi-Fi de l'autoradio : retiré des réglages, l'envoi passe par Internet (le Wi-Fi ne reste
  // qu'en secours automatique si la page d'envoi n'est pas en ligne).
  if (store.get('transferMode741', 'internet') !== 'internet') store.set('transferMode741', 'internet');
- // Assistant vocal des réglages : bouton « Dicter » retiré de la recherche.
- if (window.Settings720 && typeof Settings720.toolbar === 'function') {
-  const tb0 = Settings720.toolbar;
-  Settings720.toolbar = function (p) { return String(tb0.apply(this, arguments)).replace(/<button[^>]*data-act="search720:voice"[\s\S]*?<\/button>/, ''); };
- }
+ // Micro de recherche des réglages : icône simple et neutre, comme le
+ // micro du clavier iPhone, dans le champ (settings796) ; la dictée
+ // existante (Settings720.voice) est gardée, plus de micro rouge.
 
  // ---------- Mise à jour : téléchargée en roulant, installée au prochain arrêt ----------
  const stopped = () => { const s = typeof curSpeed === 'function' ? curSpeed() : null; return !s || s.v < 3; };

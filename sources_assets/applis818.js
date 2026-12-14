@@ -449,7 +449,7 @@
  const APPS = [['papiers', '🪪', 'Papiers de la voiture', 'papiers818', () => { const L = papers(), s = L.map(x => days(x.date)).filter(d => d != null && d <= 30).length; return L.length ? L.length + ' papier' + (L.length > 1 ? 's' : '') + (s ? ' · ' + s + ' à renouveler' : '') : 'Assurance, CT, carte grise…'; }],
   ['radio', '📻', 'Radios', 'radio818', () => AU.kind === 'radio' && AU.item ? '🔊 ' + AU.item.name : 'Annuaire du monde entier, logos, ajout à la main'],
   ['livres', '📖', 'Livres audio', 'livres818', () => AU.kind === 'book' && AU.item ? '🔊 ' + AU.item.name : 'Gratuits, reprise automatique'],
-  ['depart', '🧳', 'Grand départ', 'depart818', () => D.r && D.to ? '→ ' + D.to.name.split(',')[0] : 'Pauses, carburant, péages'],
+  ['depart', '🛣️', 'Prix de péage', 'depart818', () => D.r && D.to ? '→ ' + D.to.name.split(',')[0] : 'Pauses, carburant, péages'],
   ['wifi', '📶', 'Wi-Fi passagers', 'wifi818', () => store.get('wifi818', {}).ssid ? 'QR prêt' : 'Un QR à scanner'],
   ['autour', '📍', 'Autour de moi', 'autour818', () => 'Toilettes, commerces ouverts, aires, piscines, marchés…']];
  // 8.20 : les autres fichiers ajoutent leurs applis ici : [clé, icône, nom, interrupteur, sous-titre, page(p)].

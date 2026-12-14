@@ -5,7 +5,18 @@ const Screen711 = (() => {
     const value = Number(store.get('headerDrop711', 64));
     return Number.isFinite(value) ? Math.max(0, Math.min(160, value)) : 64;
   };
-  const reserved = () => Math.max(height(), store.get('gbBarOn', false) ? Number(gbBarH()) || 0 : 0);
+  const reserved = () => {
+    const base = Math.max(height(), store.get('gbBarOn', false) ? Number(gbBarH()) || 0 : 0);
+    /* Adaptation à l'écran  : sur un écran bas
+       (téléphone pivoté, petit autoradio), le décalage de 64 px mangerait
+       un huitième de la hauteur et pousserait le bas hors de l'écran.
+       Il se réduit donc tout seul ; sur grand écran, rien ne change. */
+    const lh = (window.__logical830 && window.__logical830.h) || 720;
+    if (lh < 560) return Math.min(base, 8);
+    if (lh < 650) return Math.min(base, 32);
+    if (lh < 760) return Math.min(base, 48);
+    return base;
+  };
   function apply() {
     document.documentElement.style.setProperty('--headerDrop711', reserved() + 'px');
   }

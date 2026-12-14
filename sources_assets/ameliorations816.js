@@ -257,9 +257,10 @@
    const top = safe(() => top3(p), '');
    if (!top) return html;
    // 8.30 : en roulant, la carte reste affichée (avant : cachée) ; à côté, les 3 stations conseillées en grand. Filtres à l'arrêt.
-   if (rolling()) return `<div class="j733-panel st738"><div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:stretch"><div class="st738-mapwrap"><div id="stationMap733" class="j733-map st738-map"></div></div><div>${safe(() => top3(p, true), top)}<div style="margin-top:4px;font-size:14px;color:${p.mut}">Filtres et liste complète à l’arrêt.</div></div></div></div>`;
-   // 8.30 : à l'arrêt, filtres puis carte tout de suite dessous (les 3 conseillées sont déjà en tête de liste)
-   return html.replace('<div class="j733-panel st738">', '<div class="j733-panel st738"><style>.st738 .st738-map{height:min(300px,44vh)!important}.st738 .st738-list{max-height:min(300px,44vh)!important}.st738 .st738-tools{margin-bottom:0}</style>');
+   if (rolling()) return `<div class="j733-panel st738 st738-roll"><div class="st738-roll-grid" style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:stretch;flex:1;min-height:0"><div class="st738-mapwrap"><div id="stationMap733" class="j733-map st738-map"></div></div><div class="scroll" style="min-height:0;overflow:auto">${safe(() => top3(p, true), top)}<div style="margin-top:4px;font-size:14px;color:${p.mut}">Filtres et liste complète à l’arrêt.</div></div></div></div>`;
+   // 8.30 : à l'arrêt, Stations remplit tout l'écran disponible (carte + liste en
+   // pleine hauteur, aucun petit cadre) ; les 3 conseillées sont en tête de liste.
+   return html;
   };
  }
  function top3(p, vert) {

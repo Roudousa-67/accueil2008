@@ -9,7 +9,6 @@
 <style>
 .pr830{filter:brightness(1.3)}button.pr830{transform:scale(.96)}
 #stage{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-
 @font-face{font-family:Inter;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2)}
 @font-face{font-family:Inter;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2)}
 @font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2)}
@@ -75,6 +74,102 @@ img[data-icon]:not([src]){visibility:hidden}
 .fhandle{position:absolute;right:0;bottom:0;z-index:760;width:52px;height:52px;touch-action:none}
 .fhandle::after{content:"";position:absolute;right:7px;bottom:7px;width:22px;height:22px;border-right:5px solid #fff;border-bottom:5px solid #fff;border-radius:0 0 8px 0;filter:drop-shadow(0 0 3px #000)}
 .fmerge{outline:4px solid #fff;outline-offset:2px;transform:scale(1.06);transition:transform .12s}
+
+/* ===== Adaptation à n'importe quel écran =====
+   La scène a une taille logique choisie par fit() selon l'écran réel
+   (voir app.js) ; les classes ci-dessous réorganisent l'interface :
+   r830-compact (écran bas ou étroit), r830-short (très bas, téléphone
+   pivoté), r830-narrow (petit autoradio), r830-large (grand écran).
+   Tout remplit l'écran, rien n'est coupé ni ne déborde, les zones
+   défilantes prennent le relais quand il manque de la hauteur. */
+#stage{width:1280px}
+#screen{min-width:0;min-height:0}
+#stage.r830-compact #screen{padding:8px 10px}
+#stage.r830-large #screen{padding:18px 22px}
+/* En-tête : profil, onglets, horloge se resserrent sans se chevaucher */
+#stage.r830-compact .hdr830{gap:6px!important}
+#stage.r830-compact .hdr830-hello{font-size:17px!important}
+#stage.r830-compact .hdr830-tab{height:38px!important;padding:0 11px!important;font-size:14px!important}
+#stage.r830-compact .hdr830-prof{padding:6px 8px!important;font-size:13px!important}
+#stage.r830-compact .hdr830-clock{font-size:19px!important;min-width:52px!important;margin-left:2px!important}
+#stage.r830-compact .hdr830-gear{width:38px!important;height:38px!important}
+#stage.r830-narrow .hdr830-prof{display:none!important}
+#stage.r830-narrow .hdr830-hello{font-size:16px!important}
+/* Barre du bas : icônes plus petites sur écran bas, toujours touchables */
+#stage.r830-compact .dock830-btn{min-width:64px!important;font-size:11px!important;gap:3px!important}
+#stage.r830-compact .dock830-ic{width:40px!important;height:40px!important}
+#stage.r830-short .dock830-btn>span:last-child{display:none!important}
+/* Tuiles des onglets Route / Voiture / Loisirs / Outils : taille normale,
+   hauteur contenue comme avant. « Adapter » = tenir dans les bords de
+   l'écran (marges sûres, rien de coupé, toutes les applications visibles),
+   pas agrandir les carrés pour remplir la hauteur. */
+.nav830-tile{height:150px;max-height:150px}
+#stage.r830-large .nav830-tiles{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important}
+#stage.r830-narrow .nav830-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+#stage.r830-compact .nav830-tile{height:118px;max-height:118px;min-height:0!important;padding:14px!important}
+#stage.r830-compact .nav830-tile-ic{font-size:34px!important}
+#stage.r830-compact .nav830-tile-name{font-size:18px!important}
+#stage.r830-compact .nav830-tile-sub{font-size:13px!important}
+#stage.r830-short .nav830-tile{height:102px;max-height:102px}
+#stage.r830-compact .nav830-title{font-size:18px!important}
+#stage.r830-compact .nav830-bar button{height:42px!important;font-size:14px!important;padding:0 11px!important}
+/* Fenêtres plein écran (applications, réglages anciens) */
+#stage.r830-compact #appGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#stage.r830-narrow #appGrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#stage.r830-large #appGrid{grid-template-columns:repeat(10,minmax(0,1fr))!important}
+#stage.r830-compact #setBody{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#stage.r830-narrow #setBody{grid-template-columns:minmax(0,1fr)!important}
+#stage.r830-compact .ov{padding:14px 16px;gap:10px}
+/* ===== Route → Stations : plein écran dès l'entrée =====
+   Carte + liste + menus remplissent toute la hauteur et la largeur
+   disponibles, sur tous les formats. */
+#screen .j733:has(.st738){overflow:hidden!important;display:flex;flex-direction:column;min-height:0}
+#screen .j733:has(.st738)>.st738{flex:1;min-height:0}
+.st738-tools{align-items:end!important;gap:8px!important;flex:none}
+.st738-tools>label{flex:1 1 118px;min-width:0;font-size:13px;font-weight:600}
+.st738-tools>label select{width:100%;height:46px;font-size:15px}
+.st738-tools .rent761-src{flex:none;align-self:center;font-size:12.5px;opacity:.72;white-space:nowrap}
+#stage.r830-compact .st738-tools>label{flex-basis:104px;font-size:12.5px}
+#stage.r830-compact .st738-tools>label select{height:44px;font-size:14px;padding:6px}
+#stage.r830-compact .st738-tools .rent761-src{display:none}
+#stage.r830-large .st738-tools>label select{height:50px;font-size:16px}
+.st738-note-top{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.r830-short .st738-src{display:none}
+#stage.r830-compact .j733-panel{padding:10px 12px}
+#stage.r830-compact .j733{gap:8px}
+.st738-list .st738-row{font-size:15px}
+#stage.r830-large .st738-grid{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr)!important;gap:14px!important}
+#stage.r830-narrow .st738-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;gap:8px!important}
+.st738-roll-grid{min-height:0}
+#stage.r830-short .st738-map{min-height:160px}
+
+#stage.r830-short .hdr830-clock{font-size:18px!important}
+#stage.r830-short .hdr830-clockbtn [data-k="clk2"]{font-size:19px!important}
+#stage.r830-short .hdr830-clockbtn [data-k="date2"]{font-size:11px!important}
+#stage.r830-short #screen div{min-height:0}
+#stage.r830-short #fgrid{height:100%;max-height:100%}
+#stage.r830-compact #screen div{min-height:0}
+#screen>*{min-height:0;max-height:100%}
+#screen>div>*{min-height:0}
+#fgrid{min-height:0!important}
+#fgrid>*{min-height:0;overflow:hidden}
+#stage.r830-short #fgrid{gap:8px!important}
+/* Tuiles des onglets : rangées à leur hauteur normale, en haut de la zone,
+   dans les bords de l'écran. La zone défile seulement s'il y a plus
+   d'applications que de place ; les carrés ne s'étirent jamais. */
+.nav830-scroll{flex:1;min-height:0}
+.nav830-tiles{flex:none;align-content:start;grid-auto-rows:auto}
+/* Stations sur écran bas : en grand, sans la barre du bas ni le titre
+   redondant (Retour + onglets restent) — carte et liste prennent tout. */
+#stage.r830-short:has(.st738) .dock830{display:none!important}
+#stage.r830-short:has(.st738) .nav830-bar{display:none!important}
+#stage.r830-short #screen>div>div:has(.dock830):has(.st738){grid-template-rows:minmax(0,1fr) 0px!important}
+#stage.r830-short #screen div:has(>.nav830-bar):has(.st738){grid-template-rows:0px minmax(0,1fr)!important}
+#stage.r830-short #screen div:has(>.nav830-bar):has(.st738)>div:not(.nav830-bar){grid-row:2;min-height:0}
+#stage.r830-short #screen div:has(>.j733>.st738){height:100%;min-height:0}
+#stage.r830-short .j733:has(.st738){height:100%;max-height:100%}
+#stage.r830-short .st738{height:100%;max-height:100%}
+#stage.r830-short .st738-grid{flex:1 1 auto;min-height:0}
 </style>
 </head>
 <body>
@@ -222,5 +317,361 @@ img[data-icon]:not([src]){visibility:hidden}
 <script src="ameliorations816.js"></script><script src="trajets817.js"></script>
 <script src="applis818.js"></script><script src="stats818.js"></script><script src="divers818.js"></script>
 <script src="outils820.js"></script><script src="jeux820-data.js"></script><script src="jeux820.js"></script><script src="radio820.js"></script><script src="iptv820.js"></script><script src="trajets820.js"></script><script src="reglages820.js"></script><script src="accueil820.js"></script><script src="tram829.js"></script><script src="lignes821.js"></script><script src="tv822.js"></script><script src="radio825.js"></script><script src="tvclavier825.js"></script><script src="activites826.js"></script><script src="jeux826.js"></script><script src="nav830.js"></script>
+<script src="tvvolant830.js"></script>
+<script src="pip830.js"></script>
+<script src="stations830.js"></script>
+<script src="autour-types830.js"></script>
+<script src="autour830.js"></script>
+<script src="tram830.js"></script>
+<script src="voyages830.js"></script>
+<script src="entretien830.js"></script>
+<style>
+/* Bouton Retour discret :
+   pas sur l'écran principal de l'Accueil ; sur Route, Voiture, Loisirs,
+   Outils, dans les applications/sous-pages et les Réglages, en haut à gauche
+   juste sous le profil/bonjour. Petit, fond neutre translucide assorti au
+   thème (couleurs posées par le script d'après la palette), texte fin,
+   mais zone tactile de 44px de haut. Une rangée lui est réservée dans
+   l'écran : le contenu descend, rien n'est caché. Sur l'Accueil, ni bouton
+   ni rangée : l'écran d'origine, intact. */
+#retour830bar{height:46px;flex:none;display:flex;align-items:center;min-width:0}
+#stage.r830-compact #retour830bar{height:42px}
+#stage.r830-compact .retour830btn{height:40px;min-width:112px;font-size:15px;padding:0 14px}
+.retour830btn{height:44px;min-width:132px;padding:0 18px;border-radius:12px;background:rgba(128,128,128,.16);color:inherit;font:600 16px Inter,system-ui,sans-serif;letter-spacing:.1px;border:1px solid rgba(128,128,128,.38);box-shadow:0 1px 6px rgba(0,0,0,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;gap:6px}
+.retour830btn:active{filter:brightness(1.18);transform:scale(.97)}
+#retour830float{position:absolute;left:16px;top:134px;z-index:2600;display:none}
+#stage>.ov.on>*:nth-child(2){margin-top:58px}
+/* Un seul Retour : les boutons retour d'origine (‹ Route, ‹ Loisirs…,
+   ‹ Retour des Réglages et des sous-pages) sont masqués, le bouton discret
+   ci-dessus les remplace partout. */
+[data-retour830-orig]{display:none!important}
+</style>
+<script>
+/* ‹ Retour discret, sauf sur l'Accueil.
+   - Pas de bouton ni de rangée réservée sur l'écran principal de l'onglet Accueil.
+   - Ailleurs (Route, Voiture, Loisirs, Outils, chaque mini-appli, sous-page et les
+     Réglages), le bouton est inséré dans une rangée réservée juste sous l'en-tête
+     (profil/bonjour + onglets) : le contenu descend de la hauteur de la rangée,
+     aucune tuile n'est cachée. Petit, neutre translucide, assorti au thème.
+   - Historique interne : chaque action qui change d'écran (onglet, appli, sous-page,
+     réglages, fenêtre ouverte) retient l'écran précédent ; Retour le restaure.
+     Ex. Accueil → Route → Stations → Retour = Route → Retour = Accueil.
+   - Fenêtres plein écran (applications, réglages anciens, météo…) : le même bouton
+     reste visible au même endroit, par-dessus. */
+(function(){
+  'use strict';
+  var safe=function(f,d){try{var v=f();return v===undefined?d:v;}catch(e){return d;}};
+  var hist=[], seq=0;
+  var NAMES={home:'Accueil',route:'Route',car:'Voiture',fun:'Loisirs',tools:'Outils',outils:'Outils',trips:'Trajets',service:'Entretien',settings:'Réglages',tv:'Télé',games:'Jeux',themes:'Réglages',calib:'Réglages',eco:'Trajets',tracks:'Trajets'};
+  function shallow(o){var r={};if(o)Object.keys(o).forEach(function(k){var v=o[k];if(v===null||['string','number','boolean'].indexOf(typeof v)>=0)r[k]=v;});return r;}
+  function ovOn(){var d=document.getElementById('drawer'),s=document.getElementById('settings');return d&&d.classList.contains('on')?'drawer':(s&&s.classList.contains('on')?'settings':null);}
+  function label(){
+    var ov=ovOn(); if(ov)return ov==='drawer'?'Applications':'Réglages';
+    var cur=safe(function(){return window.Nav830&&Nav830.current();},null);
+    if(cur)return cur[3];
+    return NAMES[safe(function(){return tab;},'home')]||'Accueil';
+  }
+  function snap(){
+    return {
+      tab:safe(function(){return tab;},'home'),
+      homePage:safe(function(){return homePage;},0),
+      tripSub:safe(function(){return tripSub;},''),
+      svcSub:safe(function(){return svcSub;},''),
+      setCat:safe(function(){return setCat;},0),
+      setSub:safe(function(){return setSub;},0),
+      asub:safe(function(){return window.Applis818?Applis818.S.sub:'home';},'home'),
+      tv:safe(function(){return window.Tv822?Object.assign({},Tv822.V):null;},null),
+      set796:safe(function(){return window.Settings796?shallow(Settings796.S):null;},null),
+      ov:ovOn(),
+      wx:safe(function(){return !!wxOpen;},false),
+      grp:safe(function(){return grpEd;},null),
+      fPick:safe(function(){return fPick;},null),
+      fFolder:safe(function(){return fFolder;},null),
+      editing:safe(function(){return !!editing;},false),
+      label:label()
+    };
+  }
+  function sig(s){
+    var tv=s.tv||{};
+    return [s.tab,s.homePage,s.tripSub,s.svcSub,s.setCat,s.setSub,s.asub,s.ov,s.wx,s.grp,s.fPick,s.fFolder,s.editing,
+      tv.sec,tv.cat,tv.edit,tv.full,tv.pt,tv.pcat,tv.season,tv.ser?(tv.ser.id||tv.ser.name||tv.ser.title||'ser'):'',tv.form?'form':'',
+      s.set796?(s.set796.part+'|'+s.set796.list):''].join('|');
+  }
+  function push(s){
+    if(hist.length&&sig(hist[hist.length-1])===sig(s))return;
+    hist.push(s); if(hist.length>50)hist.shift();
+  }
+  function destLabel(){
+    if(hist.length)return hist[hist.length-1].label;
+    var cur=safe(function(){return window.Nav830&&Nav830.current();},null);
+    if(cur)return NAMES[cur[1]]||'Accueil';
+    return safe(function(){return tab;},'home')==='home'?'Accueil':'Accueil';
+  }
+  function refreshLabels(){
+    var d=destLabel();
+    /* Couleurs assorties au thème actif : fond neutre translucide (card2),
+       texte du thème, bordure discrète. Lisible sur thème clair comme sombre,
+       et par-dessus les fenêtres plein écran. */
+    var p=safe(function(){return curP;},null);
+    document.querySelectorAll('.retour830btn').forEach(function(b){
+      b.setAttribute('aria-label','Retour vers '+d);b.title='Retour vers '+d;
+      if(p){
+        if(p.card2){b.style.background=p.card2;b.style.background='color-mix(in srgb, '+p.card2+' 82%, transparent)';}
+        if(p.txt)b.style.color=p.txt;
+        b.style.borderColor=p.border||p.mut||'rgba(128,128,128,.38)';
+      }
+    });
+  }
+  function restore(s){
+    if(safe(function(){return !!editing;},false)&&!s.editing)safe(function(){fDone();});
+    safe(function(){tab=s.tab;});
+    safe(function(){homePage=s.homePage||0;});
+    safe(function(){tripSub=s.tripSub;});
+    safe(function(){svcSub=s.svcSub;});
+    safe(function(){setCat=s.setCat;});
+    safe(function(){setSub=s.setSub;});
+    safe(function(){if(window.Applis818)Applis818.S.sub=s.asub;});
+    safe(function(){if(window.Tv822&&s.tv)Object.assign(Tv822.V,s.tv);});
+    safe(function(){if(window.Settings796&&s.set796)Object.assign(Settings796.S,s.set796);});
+    safe(function(){wxOpen=!!s.wx;});
+    safe(function(){grpEd=s.grp;});
+    safe(function(){fPick=s.fPick;});
+    safe(function(){fFolder=s.fFolder;});
+    safe(function(){editing=!!s.editing;});
+    var d=document.getElementById('drawer'),st=document.getElementById('settings');
+    if(d)d.classList.toggle('on',s.ov==='drawer');
+    if(st)st.classList.toggle('on',s.ov==='settings');
+    safe(function(){render();});
+    updateFloat(); refreshLabels();
+  }
+  /* Un seul Retour visible : on masque les boutons retour d'origine qui
+     faisaient doublon avec le bouton discret — « ‹ Route / ‹ Loisirs… » des
+     mini-applis, « ‹ Retour » et « ‹ Rubrique » des Réglages, « ‹ Retour »
+     des sous-pages (livres, espace enfants, parcours…), « ‹ Tous les jeux »,
+     « ‹ Toutes les séries », « ‹ Documents », « ← Tous les voyages »…
+     Le titre de l'appli et ses sous-onglets restent. Dans les sous-pages
+     profondes où l'historique ne suffit pas (étape d'assistant, chapitre,
+     détail…), le bouton unique rejoue l'action du retour d'origine masqué :
+     il revient donc bien à l'écran précédent, un niveau à la fois. */
+  var ORIG_ROUTE={'ap760:prev':1,'bk818:back':1,'tv820:kidsx':1,'trk:back':1,'trk:wback':1,
+    'voy805:back':1,'j820:go:':1,'gsub:home':1,'tv822:serx':1,'ot820:dv:close':1,'tsub:pleins':1};
+  function isOrigBack(el){
+    if(el.classList&&el.classList.contains('retour830btn'))return false;
+    var a=el.getAttribute('data-act')||'';
+    if(a.indexOf('nav830:grp:')===0||a==='set804:back')return true;
+    var t=(el.textContent||'').trim().replace(/\s+/g,' ');
+    return /^[‹←◀]\s*Retour\b/.test(t)||/^[‹←]\s*(Tous les jeux|Toutes les séries|Documents|Tous les voyages)\b/.test(t);
+  }
+  function dedupe(){
+    var scr=document.getElementById('screen'); if(!scr)return;
+    scr.querySelectorAll('button,[data-act]').forEach(function(el){
+      if(el.dataset.retour830Orig!==undefined)return;
+      if(!isOrigBack(el))return;
+      var r=el.getBoundingClientRect();
+      el.dataset.retour830Orig=el.getAttribute('data-act')||'';
+      if(r.width>0&&r.height>0)el.dataset.retour830OrigVisible='1';
+      el.setAttribute('aria-hidden','true'); el.tabIndex=-1;
+    });
+  }
+  function origBack(){
+    var els=document.querySelectorAll('#screen [data-retour830-orig-visible]');
+    for(var i=0;i<els.length;i++){
+      var a=els[i].dataset.retour830Orig;
+      if(ORIG_ROUTE[a])return a;
+    }
+    return null;
+  }
+  var bk0=window.onBackKey;
+  function retour(){
+    dedupe();
+    var orig=origBack();
+    if(orig){
+      var beforeSig=sig(snap());
+      safe(function(){act0(orig);});
+      safe(place);
+      /* Évite l'appui mort : si l'historique pointe déjà sur l'écran où le
+         retour d'origine vient de nous ramener, on le retire. */
+      if(sig(snap())!==beforeSig){
+        var nowSig=sig(snap());
+        while(hist.length&&sig(hist[hist.length-1])===nowSig)hist.pop();
+      }
+      refreshLabels(); return;
+    }
+    if(hist.length){restore(hist.pop());return;}
+    /* Pas d'historique (arrivée par un raccourci, la voix, la recherche…) :
+       appli → son onglet, onglet → Accueil, comme la touche retour de l'autoradio. */
+    if(safe(function(){return homePage;},0)>0&&safe(function(){return tab;},'')==='home'&&!safe(function(){return !!editing||!!fPick||!!fFolder;},false)){
+      safe(function(){homePage=0;render();}); updateFloat(); refreshLabels(); return;
+    }
+    var before=sig(snap());
+    if(bk0)safe(function(){bk0();});
+    if(sig(snap())===before&&safe(function(){return tab;},'home')==='home'&&!ovOn()){
+      safe(function(){toast('Tu es déjà sur l’accueil');});
+    }
+    updateFloat(); refreshLabels();
+  }
+  window.Retour830={retour:retour,history:function(){return hist.map(function(s){return s.label;});},snap:snap,homeMain:function(){return homeMain();}};
+
+  /* ----- le bouton, dans une rangée réservée sous l'en-tête ----- */
+  function makeBtn(){
+    var b=document.createElement('button');
+    b.type='button'; b.className='retour830btn'; b.setAttribute('data-act','retour830');
+    b.textContent='‹ Retour';
+    return b;
+  }
+  function splitTracks(s){
+    var out=[],cur='',depth=0;
+    for(var i=0;i<s.length;i++){var c=s[i];if(c==='(')depth++;if(c===')')depth--;
+      if(c===' '&&depth===0){if(cur)out.push(cur);cur='';}else cur+=c;}
+    if(cur)out.push(cur); return out;
+  }
+  function headerEl(scr){
+    var tabBtn=scr.querySelector('[data-act^="tab:"]');
+    var el=tabBtn||scr.querySelector('[data-k="hello"]');
+    var found=null;
+    while(el&&el!==scr){
+      if(el.parentElement&&el.parentElement!==scr&&el.offsetHeight>0&&el.offsetHeight<=64&&
+         el.querySelector&&el.querySelector('[data-k="hello"],[data-k="avatar"]'))found=el;
+      el=el.parentElement;
+    }
+    return found;
+  }
+  /* Écran principal de l'Accueil : onglet Accueil, sans fenêtre, application
+     ou sous-page par-dessus (météo, dossier, choix d'appli, édition…). Là,
+     pas de bouton Retour du tout, et pas de rangée réservée non plus. */
+  function homeMain(){
+    if(safe(function(){return tab;},'home')!=='home')return false;
+    if(ovOn())return false;
+    if(safe(function(){return !!wxOpen||!!editing||!!fPick||!!fFolder||!!grpEd;},false))return false;
+    if(screenOverlay())return false;
+    return true;
+  }
+  /* Retire la rangée si elle traîne sur l'Accueil (fenêtre refermée sans
+     re-rendu, par exemple) et remet la grille d'origine : aucune rangée vide. */
+  function removeBar(){
+    var bar=document.getElementById('retour830bar'); if(!bar)return;
+    var parent=bar.parentElement;
+    bar.remove();
+    if(parent&&parent.dataset&&'retour830Rows' in parent.dataset){
+      parent.style.gridTemplateRows=parent.dataset.retour830Rows;
+      delete parent.dataset.retour830Rows;
+    }
+  }
+  function insertBar(){
+    var scr=document.getElementById('screen'); if(!scr)return false;
+    if(homeMain()){removeBar();return false;}
+    if(ovOn())return false; /* fenêtre plein écran : le bouton flottant suffit */
+    if(scr.querySelector('#retour830bar'))return true;
+    /* Réglages (nouveau design, sans en-tête) : le bouton prend place dans la
+       colonne de gauche, sous le titre « Réglages », la recherche descend. */
+    var ipad=scr.querySelector('[data-ipad798]');
+    if(ipad){
+      var side=ipad.querySelector('[data-settings-scroll="side"]');
+      if(side&&side.children.length>=2){
+        var sbar=document.createElement('div'); sbar.id='retour830bar';
+        sbar.style.marginBottom='10px'; sbar.appendChild(makeBtn());
+        side.insertBefore(sbar,side.children[2]);
+        refreshLabels(); return true;
+      }
+    }
+    var h=headerEl(scr); if(!h||!h.parentElement)return false;
+    var parent=h.parentElement, cs=getComputedStyle(parent);
+    var bar=document.createElement('div'); bar.id='retour830bar'; bar.appendChild(makeBtn());
+    if(cs.display.indexOf('grid')>=0){
+      if(parent.dataset&&!('retour830Rows' in parent.dataset))parent.dataset.retour830Rows=parent.style.gridTemplateRows||'';
+      var rows=splitTracks(parent.style.gridTemplateRows||'');
+      var barH=document.getElementById('stage').classList.contains('r830-compact')?'42px':'46px';
+      if(rows.length&&/^(40|44)px/.test(rows[0])){
+        rows.splice(1,0,barH);
+        parent.style.gridTemplateRows=rows.join(' ');
+      }else{
+        var comp=splitTracks(cs.gridTemplateRows||'');
+        if(comp.length<2)return false;
+        var rest=comp.slice(1);
+        var big=0; rest.forEach(function(t,i){if(parseFloat(t)>parseFloat(rest[big]))big=i;});
+        rest[big]='minmax(0,1fr)';
+        parent.style.gridTemplateRows=[comp[0],barH].concat(rest).join(' ');
+      }
+      parent.insertBefore(bar,h.nextSibling);
+    }else if(cs.display.indexOf('flex')>=0&&cs.flexDirection.indexOf('column')>=0){
+      parent.insertBefore(bar,h.nextSibling);
+    }else return false;
+    refreshLabels();
+    return true;
+  }
+  /* Même bouton, même endroit, par-dessus les fenêtres plein écran. */
+  var floatBtn=null;
+  function dropPx(){
+    var v=safe(function(){return window.Screen711?Screen711.height():64;},64);
+    return 14+(+v||0)+44+12;
+  }
+  function screenOverlay(){
+    var scr=document.getElementById('screen'); if(!scr)return false;
+    return Array.prototype.some.call(scr.children,function(el){
+      if(el.id==='retour830bar')return false;
+      var cs=getComputedStyle(el);
+      var stg=document.getElementById('stage');
+      return cs.position==='absolute'&&parseInt(cs.zIndex,10)>=80&&el.offsetWidth>=(stg?stg.clientWidth*.72:1000)&&el.offsetHeight>=(stg?stg.clientHeight*.55:400);
+    });
+  }
+  /* Le bouton en rangée est-il vraiment visible (pas recouvert par une
+     fenêtre plein écran) ? Sinon, c'est le flottant qui prend le relais —
+     jamais les deux ensemble. */
+  function barVisible(){
+    var bar=document.getElementById('retour830bar'); if(!bar)return false;
+    var btn=bar.querySelector('.retour830btn'); if(!btn)return false;
+    var r=btn.getBoundingClientRect();
+    if(r.width<10||r.height<10)return false;
+    var el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    return !!el&&(el===btn||btn.contains(el));
+  }
+  function updateFloat(){
+    var stage=document.getElementById('stage'); if(!stage)return;
+    if(!floatBtn){
+      floatBtn=makeBtn(); floatBtn.id='retour830float';
+      stage.appendChild(floatBtn);
+    }
+    var scr=document.getElementById('screen');
+    floatBtn.style.display='none';
+    var panelOpen=false;
+    /* Jamais sur l'écran principal de l'Accueil, même en flottant ; et un
+       seul bouton à la fois : rangée visible = pas de flottant. */
+    var need=!panelOpen&&!homeMain()&&(!!ovOn()||(!barVisible()&&(screenOverlay()||(scr&&scr.innerHTML.trim().length>200))));
+    floatBtn.style.top=dropPx()+'px';
+    floatBtn.style.display=need?'flex':'none';
+    refreshLabels();
+  }
+  function place(){insertBar();dedupe();updateFloat();}
+
+  var r0=window.render;
+  window.render=function(){var o=r0.apply(this,arguments);safe(place);return o;};
+  var act0=window.act;
+  window.act=function(a,long){
+    if(a==='retour830'){retour();return;}
+    var before=snap(),beforeSig=sig(before),mySeq=++seq,pushed=false;
+    var out=act0.apply(this,arguments);
+    var check=function(){
+      if(pushed)return;
+      var now=snap();
+      if(sig(now)!==beforeSig){push(before);pushed=true;}
+      safe(place); refreshLabels();
+    };
+    check();
+    setTimeout(function(){if(seq===mySeq)check();},400);
+    return out;
+  };
+  window.onBackKey=function(){retour();};
+  safe(function(){
+    var scr=document.getElementById('screen');
+    if(scr&&window.MutationObserver)new MutationObserver(function(){safe(place);}).observe(scr,{childList:true,subtree:true});
+    ['drawer','settings'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el&&window.MutationObserver)new MutationObserver(function(){safe(updateFloat);}).observe(el,{attributes:true,attributeFilter:['class']});
+    });
+  });
+  setInterval(function(){safe(place);},1000);
+  safe(place);
+})();
+</script>
 </body>
 </html>

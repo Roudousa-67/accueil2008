@@ -7,12 +7,12 @@
  if (window.Try750) Try750.register('lignes821', 'Tram et bus', 'La carte des lignes de tram et de bus autour de toi, avec arrêts et couleurs (OpenStreetMap).', '8.21');
  const on = () => !window.Try750 || Try750.on('lignes821');
  const e = s => esc(s);
- const S = { lines: null, busy: false, err: '', modes: store.get('lignesModes821', { tram: true, bus: true, trolleybus: true }) || { tram: true, bus: true }, sel: null, at: null, map: null, layer: null, radius: +store.get('lignesR821', 8) || 8 };
- const ROUTES = [['tram', '🚊 Tram'], ['bus', '🚌 Bus'], ['trolleybus', '🚎 Trolleybus']];
+ const S = { lines: null, busy: false, err: '', modes: store.get('lignesModes821', { tram: true, bus: true, trolleybus: true, subway: true, light_rail: true }) || { tram: true, bus: true, trolleybus: true, subway: true, light_rail: true }, sel: null, at: null, map: null, layer: null, radius: +store.get('lignesR821', 8) || 8 };
+ const ROUTES = [['tram', '🚊 Tram'], ['bus', '🚌 Bus'], ['trolleybus', '🚎 Trolleybus'], ['subway', '🚇 Métro'], ['light_rail', '🚈 Tram-train']];
  const where = () => typeof loc !== 'undefined' && loc ? [loc.lat, loc.lon] : null;
  const keyOf = (la, lo, r) => 'a08l_v2_' + la.toFixed(2) + '_' + lo.toFixed(2) + '_' + r;
  const okCol = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : null;
- const DEF = { tram: '#e0312b', bus: '#1f6fd1', trolleybus: '#2f9e44' };
+ const DEF = { tram: '#e0312b', bus: '#1f6fd1', trolleybus: '#2f9e44', subway: '#7c3aed', light_rail: '#0e7490' };
 
  // Les relations « route » de la zone : géométrie de chaque tronçon et arrêts (rôle stop / platform).
  function parse(j) {
@@ -41,13 +41,13 @@
   // 8.29 : à Strasbourg, données officielles CTS intégrées (pas d'internet, pas de serveur).
   if (window.Tram829 && Tram829.inZone(w[0], w[1])) {
    if (S.busy) return; S.busy = true; S.err = ''; redraw();
-   try { await Tram829.ensure(); S.lines = Tram829.lines(); S.cts = true; S.at = w; S.busy = false; redraw(); return; }
+   try { await Tram829.ensure(); S.lines = Tram829.lines(); S.cts = true; S.at = w; S.loadedAt = Date.now(); S.fromCache = false; S.busy = false; redraw(); return; }
    catch (err) { S.cts = false; S.busy = false; }
   }
   S.cts = false;
   const modes = ROUTES.map(r => r[0]).filter(m => S.modes[m]); if (!modes.length) { S.lines = []; redraw(); return; }
   const k = keyOf(w[0], w[1], S.radius) + '_' + modes.join('');
-  if (!force) { const c = safe(() => JSON.parse(localStorage.getItem(k) || 'null'), null); if (c && c.L && c.L.length && Date.now() - c.at < 14 * 86400000) { S.lines = c.L; S.at = w; redraw(); return; } }
+  if (!force) { const c = safe(() => JSON.parse(localStorage.getItem(k) || 'null'), null); if (c && c.L && c.L.length && Date.now() - c.at < 86400000) { S.lines = c.L; S.at = w; S.loadedAt = c.at; S.fromCache = true; redraw(); return; } }
   if (S.busy) return; S.busy = true; S.err = ''; redraw();
   const R = S.radius * 1000, ll = w[0].toFixed(5) + ',' + w[1].toFixed(5);
   // 8.28 : avant, chaque ligne arrivait avec tout son tracé (aller ET retour) : à Strasbourg, des Mo, coupés au bout de 17 s.
@@ -60,7 +60,7 @@
    try {
     const t0 = Date.now(), j = await getJSON(u + '?data=' + encodeURIComponent(q), 60000);
     if (j && j.remark && !(j.elements || []).length) throw new Error(String(j.remark).slice(0, 120));
-    S.lines = parse(j); S.at = w; S.sel = null; S.ms = Date.now() - t0; S.src = new URL(u).host;
+    S.lines = parse(j); S.at = w; S.loadedAt = Date.now(); S.fromCache = false; S.sel = null; S.ms = Date.now() - t0; S.src = new URL(u).host;
     try { Object.keys(localStorage).filter(x => x.startsWith('a08l_')).slice(0, -4).forEach(x => localStorage.removeItem(x)); if (S.lines.length) localStorage.setItem(k, JSON.stringify({ at: Date.now(), L: S.lines })); } catch (err) { /* zone trop grosse pour le cache : tant pis */ }
     if (!S.lines.length) S.err = 'Aucune ligne trouvée autour de toi dans OpenStreetMap.';
     why = ''; break;

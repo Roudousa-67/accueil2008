@@ -23,7 +23,7 @@
    [home, '[data-k="hello"]', 'Ton profil', 'Le bonjour change avec l’heure (bonjour, bon après-midi, bonsoir) et montre qui conduit. Touche-le pour changer de conducteur : chacun a son thème, ses trajets et sa note éco.', NO],
    [home, '[data-roadbox]', 'Ta vitesse et la route', 'La vitesse en grand, la météo et un décor qui suit la vraie route : ville, village, forêt, autoroute, panneaux de sortie, de stations et de limitation. Touche-le pour choisir le décor.', 'Réglages › Widgets › Vue voiture et route (décor, panneaux). Pour retirer le widget : appui long sur l’accueil, puis la croix.'],
    [home, '[data-act="gb:tap"]', 'Le cadre GPS', 'Waze (ou Maps) s’ouvre dans ce cadre, sur l’accueil. Il se cache tout seul quand tu vas dans Trajets, Entretien ou les réglages.', 'Réglages › GPS et navigation › Cadre GPS et alignement, et « Cacher Waze hors de l’accueil ».'],
-   [home, '[data-act="mPlay"]', 'La musique', 'Titre, pochette et commandes de ta musique (Spotify, YouTube Music, radio…). Pendant la lecture, l’accueil prend les couleurs de la pochette, et après 30 s à l’arrêt le mode concert l’affiche en grand.', 'Réglages › Widgets › Pochette et mode concert (ou Nouveautés à tester).'],
+   [home, '[data-act="mPlay"]', 'La musique', 'Titre, pochette et commandes de ta musique (Spotify, YouTube Music, radio…). Pendant la lecture, l’accueil peut prendre les couleurs de la pochette. À l’arrêt, l’écran ne se transforme plus en musique en grand : on reste sur la page en cours.', 'Réglages › Widgets › Pochette en fond (ou Nouveautés à tester).'],
    [home, '[data-arapps]', 'Tes applis préférées', 'Un appui ouvre l’appli. Le ✎ (ou un appui long) permet de changer, retirer ou ajouter une appli, avec leurs vrais logos.', 'Pour retirer la barre : appui long sur l’accueil, puis la croix. Pour retirer le ✎ : Nouveautés à tester.'],
    [home, 'nav.dock730', 'La barre de gauche', 'Les raccourcis toujours visibles : accueil, GPS, musique, radio, téléphone, réglages, toutes les applis. Appui long sur un raccourci pour choisir une autre appli.', 'Réglages › Widgets › Barre des raccourcis (position, taille, verrouillage).'],
    [home, '[data-act="tab:trips"]', 'Les onglets', 'Accueil, Trajets (tes trajets, ton bilan, tes pleins, tes tickets, les stations) et Entretien (plan constructeur, bilan, carnet).', NO],
@@ -63,7 +63,7 @@
   ['musique', '🎵', 'Musique', [
    [home, '[data-act="mPrev"]', 'Commandes', 'Morceau précédent, lecture/pause, suivant, pour l’appli de musique en cours.', NO],
    [home, '[data-act="mArt"]', 'La pochette', 'La pochette du morceau ; touche-la pour ouvrir l’appli de musique. Pour la radio, le logo de la station s’affiche quand il est connu.', 'Logos des radios : Nouveautés à tester.'],
-   [set('Widgets', 'Pochette et mode concert'), '#screen', 'Pochette et mode concert', 'La pochette floutée en fond pendant la lecture, et la musique en grand après 30 s à l’arrêt (un appui la ferme 10 minutes).', 'Ici même : Oui / Non pour chacun.'],
+   [set('Widgets', 'Pochette en fond'), '#screen', 'Pochette en fond', 'La pochette floutée en fond pendant la lecture. Il n’y a plus d’écran musique plein écran à l’arrêt.', 'Ici même : Oui / Non.'],
   ]],
   ['reglages', '⚙️', 'Réglages', [
    [() => { safe(() => openSet('Système', 'Nouveautés à tester')); }, '#settingsSearch720', 'Chercher un réglage', 'Tape un mot (GPS, panneau, son…) : tous les réglages qui en parlent s’affichent.', NO],

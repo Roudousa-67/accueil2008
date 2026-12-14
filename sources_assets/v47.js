@@ -2600,9 +2600,9 @@ AR_TH.splice(1);   // plus de variantes de couleur : les dégradés les remplace
   return h.replace(/<div style="font-size:13px;color:[^"]*">Couleurs<\/div><div style="display:flex;gap:12px;flex-wrap:wrap">[\s\S]*?<\/button><\/div>/, two + gr); }; }
 
 
-// ================= 40. v7.9 : zones de danger, profils (Abdou / Sakina), accueil au démarrage, volume des alertes, assistant =================
+// ================= 40. v7.9 : zones de danger, profils, accueil au démarrage, volume des alertes, assistant =================
 // --- profils : noms par défaut ---
-{ const cur = store.get('profiles', null); if (!cur || JSON.stringify(cur) === JSON.stringify(DEFAULT_PROFILES)) store.set('profiles', ['Abdou', 'Sakina', 'Profil 3']); }
+{ const cur = store.get('profiles', null); if (!cur || JSON.stringify(cur) === JSON.stringify(DEFAULT_PROFILES)) store.set('profiles', ['Profil 1', 'Profil 2', 'Profil 3']); }
 // --- menu en touchant le nom / l'initiale en haut à gauche ---
 let pmEl = null;
 function pmClose() { if (pmEl) { pmEl.remove(); pmEl = null; } }
@@ -2619,7 +2619,7 @@ function pmOpen() {
 }
 document.addEventListener('pointerup', (e) => { if (e.target.closest && e.target.closest('#screen [data-k="hello"], #screen [data-k="avatar"]') && !pmEl && tab !== 'settings') setTimeout(pmOpen, 0); }, true);
 { const st = document.createElement('style'); st.textContent = '[data-k="hello"],[data-k="avatar"]{cursor:pointer;pointer-events:auto}'; document.head.appendChild(st); }
-// --- accueil au démarrage : « Bonsoir Abdou », date, heure, météo ---
+// --- accueil au démarrage : « Bonsoir » + prénom du profil, date, heure, météo ---
 { const wd0 = welDraw; welDraw = function () { wd0.apply(this, arguments); if (!welEl) return;
   const now = new Date(), H = now.getHours(), name = profiles()[profIdx()], J = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const wt = (document.querySelector('#screen [data-k="wTemp"]') || {}).textContent || '';
@@ -2700,8 +2700,8 @@ setInterval(() => {
     // micro de l'assistant : coin bas-gauche de la tuile route
     let mic = box.querySelector('.asMic'); const want = store.get('asMic', true);
     if (want && !mic) { mic = document.createElement('button'); mic.className = 'asMic'; mic.setAttribute('data-act', 'as:mic'); mic.setAttribute('aria-label', 'Assistant');
-      mic.style.cssText = 'position:absolute;left:3%;bottom:4%;width:46px;height:46px;border-radius:50%;background:#E53935;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0007;z-index:3';
-      mic.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>'; box.appendChild(mic); }
+      mic.style.cssText = 'position:absolute;left:3%;bottom:4%;width:46px;height:46px;border-radius:50%;background:#2c2c2ee6;color:#f2f2f4;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0007;z-index:3';
+      mic.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'; box.appendChild(mic); }
     else if (!want && mic) mic.remove();
   });
 }, 1000);
@@ -2717,13 +2717,13 @@ function asClose() { if (asEl) { asEl.remove(); asEl = null; } }
 function asDraw() {
   if (!asEl) return; const p = palette();
   const msgs = asLog.slice(-8).map(([who, t]) => who === 'me' ? `<div style="align-self:flex-end;background:${p.acc};color:${p.onAcc};border-radius:16px 16px 4px 16px;padding:9px 14px;font-size:17px;max-width:85%">${esc(t)}</div>` : `<div style="align-self:flex-start;background:#262a35;border-radius:16px 16px 16px 4px;padding:9px 14px;font-size:17px;max-width:85%">${esc(t)}</div>`).join('');
-  asEl.querySelector('[data-as-msgs]').innerHTML = msgs || `<div style="opacity:.7;font-size:16px;line-height:1.6">Exemples : « mets Soolking sur Spotify » · « emmène-moi au travail » · « luminosité 50 » · « volume des alertes 80 » · « profil Sakina » · « quelle heure »</div>`;
+  asEl.querySelector('[data-as-msgs]').innerHTML = msgs || `<div style="opacity:.7;font-size:16px;line-height:1.6">Exemples : « mets Soolking sur Spotify » · « emmène-moi au travail » · « luminosité 50 » · « volume des alertes 80 » · « profil 2 » · « quelle heure »</div>`;
 }
 function asOpen() {
   asClose(); const p = palette();
   asEl = document.createElement('div'); asEl.setAttribute('data-noswipe', '1'); asEl.style.cssText = 'position:absolute;inset:0;z-index:3950;background:#0008;display:flex;align-items:center;justify-content:center';
   asEl.innerHTML = `<div style="width:720px;height:560px;background:#181b24;color:#fff;border-radius:20px;padding:18px 20px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
-    <div style="display:flex;align-items:center;gap:12px"><span style="width:44px;height:44px;border-radius:50%;background:${p.acc};display:flex;align-items:center;justify-content:center">🎙</span><b style="font-size:22px">Assistant</b>
+    <div style="display:flex;align-items:center;gap:12px"><span style="width:44px;height:44px;border-radius:50%;background:#2c2c2e;color:#f2f2f4;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><b style="font-size:22px">Assistant</b>
       <button data-act="as:gem" style="margin-left:auto;height:40px;padding:0 14px;border-radius:12px;background:#ffffff1a;color:#fff;font-size:14px;font-weight:600">Ouvrir Gemini</button><button data-act="as:close" style="height:40px;padding:0 14px;border-radius:12px;background:#ffffff1a;color:#fff;font-size:14px;font-weight:600">Fermer ✕</button></div>
     <div data-as-msgs style="flex:1;display:flex;flex-direction:column;gap:8px;overflow:hidden"></div>
     <form data-as-form style="display:flex;gap:10px;margin:0"><input data-as-in placeholder="Touche ici puis le micro du clavier, et parle…" autocomplete="off" style="flex:1;height:54px;border-radius:14px;background:#262a35;color:#fff;border:0;padding:0 16px;font-size:18px">
@@ -2778,7 +2778,7 @@ function asRun(raw) {
       ${setRow(p, 'Sons (touche ▶ pour écouter)', 'Touche le nom pour activer ou couper ce son.', `<div style="max-width:520px">${snd('zone', 'Zone')}${snd('over', 'Trop vite')}${snd('pn', 'Passage à niveau')}${snd('ecole', 'École')}${snd('danger', 'Danger')}</div>`)}
       ${setRow(p, 'Son en sortie de zone', 'Petit son doux quand la zone est finie.', chipBtn(p, 'dz:fin', store.get('dzFin', false) ? 'Activé' : 'Désactivé', store.get('dzFin', false)) + chipBtn(p, 'dz:test:fin', '▶'))}</div>`; }]);
     cat[1].splice(2, 0, ['Assistant', (p) => `<div style="display:flex;flex-direction:column;gap:12px;max-width:900px">
-      ${setRow(p, '🎙 Micro sur la tuile route', 'Bouton rouge en bas à gauche de la route.', chipBtn(p, 'dz:mic', store.get('asMic', true) ? 'Affiché' : 'Caché', store.get('asMic', true)))}
+      ${setRow(p, 'Micro sur la tuile route', 'Petit bouton neutre en bas à gauche de la route, comme le micro du clavier.', chipBtn(p, 'dz:mic', store.get('asMic', true) ? 'Affiché' : 'Caché', store.get('asMic', true)))}
       ${setRow(p, 'Le micro ouvre', 'Appui long sur le micro = l\'autre. Gemini doit être installé sur le poste.', chipBtn(p, 'dz:mode:gemini', 'Gemini / Google', store.get('asMode', 'gemini') === 'gemini') + chipBtn(p, 'dz:mode:app', 'Assistant de l\'appli', store.get('asMode', 'gemini') === 'app'))}
       ${setRow(p, 'Musique par défaut', '« mets … » sans dire l\'appli.', chipBtn(p, 'dz:mus:spotify', 'Spotify', store.get('asMusic', 'spotify') === 'spotify') + chipBtn(p, 'dz:mus:youtube', 'YouTube Music', store.get('asMusic', 'spotify') === 'youtube') + chipBtn(p, 'dz:mus:deezer', 'Deezer', store.get('asMusic', 'spotify') === 'deezer'))}
       ${setRow(p, 'Tester', 'Ouvre l\'assistant de l\'appli.', chipBtn(p, 'as:close', 'Fermer') + `<button data-act="pm:close" onclick="asOpen()" style="height:44px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;background:${p.acc};color:${p.onAcc}">Ouvrir l'assistant</button>`)}</div>`]);
