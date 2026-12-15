@@ -52,20 +52,14 @@ jobs:
           "$DEX_COMPILER" --release --min-api 24 --lib "$PLATFORM" --output "$RUNNER_TEMP/pont/dex" "$RUNNER_TEMP/pont/pont.jar"
           mv "$RUNNER_TEMP/pont/dex/classes.dex" "$RUNNER_TEMP/pont/classes3.dex"
           sha256sum "$RUNNER_TEMP/pont/classes3.dex"
-      - name: Reprendre exactement le module Android publié en 7.66
+      - name: Pont Android 8.34 (barre du haut cachée + diagnostic autoradio) — seul GpsDockInit change depuis la 7.66
         run: |
           set -euo pipefail
           git fetch --depth=1 origin tag v7.66
-          git diff --exit-code v7.66 -- module_GPS_java
-          python3 - <<'PY783'
-          import os,pathlib,subprocess,sys,urllib.request
-          root=pathlib.Path(os.environ['RUNNER_TEMP'])
-          apk=root/'reference-native-7.66.apk'
-          url='https://github.com/Roudousa-67/accueil2008/releases/download/v7.66/Accueil2008GT_v7.66.apk'
-          with urllib.request.urlopen(url,timeout=45) as response:
-              apk.write_bytes(response.read())
-          subprocess.run([sys.executable,'outils/restaurer_pont766.py',str(apk),str(root/'pont/classes3.dex')],check=True)
-          PY783
+          changed=$(git diff --name-only v7.66 -- module_GPS_java)
+          echo "Fichiers natifs différents de la 7.66 : $changed"
+          test "$changed" = "module_GPS_java/java/fr/gtline/accueil2008/GpsDockInit.java"
+          test -s "$RUNNER_TEMP/pont/classes3.dex"
       - name: Construire et signer 8.34
         env:
           ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
