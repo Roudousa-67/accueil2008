@@ -45,9 +45,12 @@
    const t = /\/series\//i.test(c.url) || SE.test(c.name) ? 'series' : /\/movie\//i.test(c.url) || /\.(mp4|mkv|avi|mov)(\?|$)/i.test(c.url) ? 'vod' : 'live';
    const g = c.grp || 'Sans catégorie'; cats[t].set(g, g);
    if (t !== 'series') { out[t].push({ k: t + ':' + i, t, id: String(i), name: c.name, logo: c.logo, cat: g, url: c.url, epg: c.id }); return; }
-   const m = c.name.match(SE), sn = c.name.replace(SE, '').replace(/[\s\-–:|]+$/, '').trim() || c.name, k = 'series:' + sn;
+   const m = c.name.match(SE);
+   // « Ma Série S01 E02 Le titre » : la série est avant S01 E02, le titre après.
+   const sn = (m ? c.name.slice(0, m.index) : c.name).replace(/[\s\-–:|]+$/, '').trim() || c.name, k = 'series:' + sn;
+   const epTitle = m ? c.name.slice(m.index + m[0].length).replace(/^[\s\-–:|]+/, '').trim() : '';
    if (!ep[k]) { ep[k] = { seasons: {} }; out.series.push({ k, t, id: sn, name: sn, logo: c.logo, cat: g }); }
-   const s = m ? +m[1] : 1; (ep[k].seasons[s] = ep[k].seasons[s] || []).push({ id: 'm' + i, n: m ? +m[2] : ep[k].seasons[s].length + 1, title: c.name, url: c.url });
+   const s = m ? +m[1] : 1; (ep[k].seasons[s] = ep[k].seasons[s] || []).push({ id: 'm' + i, n: m ? +m[2] : ep[k].seasons[s].length + 1, title: epTitle || c.name, url: c.url });
   });
   Object.values(ep).forEach(x => Object.values(x.seasons).forEach(L => L.sort((a, b) => a.n - b.n)));
   return { out, cats: Object.fromEntries(Object.entries(cats).map(([t, m]) => [t, [...m.keys()].map(g => ({ id: g, name: g }))])), ep };
@@ -148,7 +151,7 @@
  setInterval(() => safe(() => { if (typeof tab === 'undefined' || tab !== 'tv') return; const seen = new Set(); document.querySelectorAll('#screen [data-epg822]').forEach(el => seen.add(el.dataset.epg822)); seen.forEach(k => { const it = (D.items.live || []).find(x => x.k === k); if (it) { epgPaint(k); epgWant(it); } }); }), 60000);
 
  // ======================= Vue (8.23 : plus claire) =======================
- const V = { full: false, ctl: 0, pt: 'live', pcat: '', sec: 'live', cat: '', catBy: {}, lastType: 'live', edit: false, n: 120, q: '', ser: null, season: null, form: null, del: null, pw: false, cur: null };
+ const V = { full: false, ctl: 0, pt: 'live', pcat: '', sec: 'live', cat: '', catBy: {}, lastType: 'live', edit: false, n: 120, q: '', ser: null, season: null, form: null, del: null, pw: false, cur: null, catOpen: false };
  // Mode simple IPTV validé (points 1 à 9), codé : ouverture directe
  // sur le dernier onglet / la dernière catégorie / la dernière chaîne, pas d'Accueil TV obligatoire.
  const SIMPLE_SECS = ['live', 'fav', 'vod', 'series', 'search'];
@@ -158,6 +161,33 @@
  const ICON = { live: '📺', vod: '🎬', series: '🍿' };
  const NAME = { live: 'Direct', vod: 'Films', series: 'Séries' };
  const nb = (n, t) => n + ' ' + WORD[t][n > 1 ? 1 : 0];
+ // Drapeaux des pays : reconnus par les deux premières lettres du pays dans le nom
+ // de la catégorie ou de la chaîne (« FR | France », « [TR] … », « DE - … »), ou par
+ // le nom du pays (France, Türkiye, Deutschland…). Inconnu : 🌐, rien d'inventé.
+ const ISO830 = new Set(('AD AE AF AL AM AO AR AT AU AZ BA BE BG BH BJ BO BR BY CA CH CI CL CM CN CO CR CU CY CZ DE DK DO DZ EC EE EG ES ET FI FR GB GE GH GR HR HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KR KW KZ LB LK LT LU LV LY MA MD ME MK ML MM MN MR MT MX MY NG NL NO NP NZ OM PA PE PH PK PL PT QA RO RS RU SA SE SG SI SK SN SO SY TH TN TR TW UA US UZ VE VN XK ZA').split(' '));
+ const COUNTRY830 = { france: 'FR', turquie: 'TR', türkiye: 'TR', turkiye: 'TR', turkey: 'TR', allemagne: 'DE', deutschland: 'DE', germany: 'DE', espagne: 'ES', españa: 'ES', espana: 'ES', spain: 'ES', italie: 'IT', italia: 'IT', italy: 'IT', 'royaume-uni': 'GB', 'united kingdom': 'GB', angleterre: 'GB', england: 'GB', 'pays-bas': 'NL', nederland: 'NL', netherlands: 'NL', belgique: 'BE', belgie: 'BE', belgium: 'BE', portugal: 'PT', pologne: 'PL', polska: 'PL', poland: 'PL', suisse: 'CH', schweiz: 'CH', autriche: 'AT', österreich: 'AT', maroc: 'MA', algérie: 'DZ', algerie: 'DZ', tunisie: 'TN', sénégal: 'SN', senegal: 'SN', "côte d'ivoire": 'CI', cameroun: 'CM', grèce: 'GR', grece: 'GR', croatie: 'HR', serbie: 'RS', roumanie: 'RO', bulgarie: 'BG', hongrie: 'HU', slovaquie: 'SK', slovénie: 'SI', slovenie: 'SI', danemark: 'DK', suède: 'SE', suede: 'SE', norvège: 'NO', norvege: 'NO', finlande: 'FI', irlande: 'IE', islande: 'IS', luxembourg: 'LU', malte: 'MT', chypre: 'CY', albanie: 'AL', kosovo: 'XK', ukraine: 'UA', russie: 'RU', géorgie: 'GE', georgie: 'GE', arménie: 'AM', armenie: 'AM', azerbaïdjan: 'AZ', kazakhstan: 'KZ', qatar: 'QA', émirats: 'AE', emirats: 'AE', arabie: 'SA', egypte: 'EG', égypte: 'EG', liban: 'LB', jordanie: 'JO', irak: 'IQ', iran: 'IR', pakistan: 'PK', inde: 'IN', chine: 'CN', japon: 'JP', corée: 'KR', coree: 'KR', 'états-unis': 'US', 'etats-unis': 'US', usa: 'US', canada: 'CA', mexique: 'MX', brésil: 'BR', bresil: 'BR', argentine: 'AR', chili: 'CL', pérou: 'PE', perou: 'PE', colombie: 'CO' };
+ const flagEmoji = cc => cc === 'XK' ? '🇽🇰' : String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+ function countryOf(name) {
+  const s = String(name || '').replace(/^[\s★☆▶●|•·\-–—_]+/, '');
+  let m = s.match(/^[\[(]?\s*([A-Za-z]{2})\s*[\])]?\s*(?:[|:\-–—/·•]\s*|\s+)/);
+  if (m && ISO830.has(m[1].toUpperCase())) return m[1].toUpperCase();
+  m = s.match(/\b([A-Z]{2})\s*[|:]/);
+  if (m && ISO830.has(m[1])) return m[1];
+  const low = ' ' + s.toLowerCase() + ' ';
+  for (const k in COUNTRY830) if (low.includes(' ' + k) || low.includes('|' + k) || low.includes(' ' + k + ' ')) return COUNTRY830[k];
+  return '';
+ }
+ const flagOf = name => { const cc = countryOf(name); return cc ? flagEmoji(cc) : ''; };
+ // Nom affiché sans le code répété (« FR | France » → « France », le code reste en badge)
+ function cleanCat(name) {
+  const s = String(name || '');
+  if (!countryOf(s)) return s;
+  const out = s.replace(/^[\s★☆▶●|•·\-–—_]*[\[(]?\s*[A-Za-z]{2}\s*[\])]?\s*[|:\-–—/·•]\s*/, '').trim();
+  return out || s;
+ }
+ const flagBadge = (name, big) => { const cc = countryOf(name); return cc
+  ? `<span style="flex:none;display:inline-flex;align-items:center;gap:5px"><span style="font-size:${big ? 30 : 24}px;line-height:1">${flagEmoji(cc)}</span><span style="font-size:12px;font-weight:900;letter-spacing:.05em;background:#0006;color:#fff;border-radius:6px;padding:2px 6px">${cc}</span></span>`
+  : `<span style="flex:none;font-size:${big ? 26 : 22}px;line-height:1">🌐</span>`; };
  function catsOf(t) {
   const p = P(), C = D.cats[t] || [], ord = p.ord[t] || [];
   return C.slice().sort((a, b) => { const i = ord.indexOf(a.id), j = ord.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
@@ -165,7 +195,7 @@
  const visCats = t => { const h = P().hid[t] || []; return catsOf(t).filter(c => !h.includes(c.id)); };
  function itemsOf(t) {
   const p = P(), hc = new Set(p.hideCh), hcat = new Set(p.hid[t] || []); let L = (D.items[t] || []).filter(x => !hcat.has(x.cat));
-  L = L.filter(x => !hc.has(x.k)); if (V.cat) L = L.filter(x => x.cat === V.cat); return sortItems(t, L, !V.cat);
+  L = L.filter(x => !hc.has(x.k)); if (V.cat && V.cat !== '__fav') L = L.filter(x => x.cat === V.cat); return sortItems(t, L, !V.cat || V.cat === '__fav');
  }
  // 8.30 : ordre choisi dans ⚙ Personnaliser (catégories puis chaînes de chaque catégorie)
  function sortItems(t, L, byCat) {
@@ -178,7 +208,12 @@
  const isFav = it => (P().fav[it.t] || []).some(f => f.k === it.k);
  const snap = it => ({ k: it.k, t: it.t, id: it.id, name: it.name, logo: it.logo, cat: it.cat, ext: it.ext, url: it.url, epg: it.epg, plot: it.plot });
  const pill = (p, a, t, x) => `<button data-act="${a}" style="flex:none;height:36px;padding:0 12px;border-radius:18px;font-size:14px;font-weight:700;background:${p.card2};color:${p.txt};${x || ''}">${t}</button>`;
- const imgOf = (it, poster) => it.logo && /^https?:/.test(it.logo) ? `<img src="${e(it.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'" style="width:100%;height:100%;object-fit:${poster ? 'cover' : 'contain'}">` : `<span style="font-size:${poster ? 40 : 28}px">${ICON[it.t] || '📺'}</span>`;
+ // Logo de la chaîne / affiche du film quand la liste en donne un ; sinon, badge
+ // propre avec les initiales (jamais une case vide, jamais un faux logo).
+ const initialsOf = name => String(name || '?').replace(/^[\[(]?\s*[A-Z]{2}\s*[\])]?\s*[|:\-–—]\s*/, '').split(/[\s\-–—|]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+ const hueOf = name => { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+ const logoBadge = (it, poster) => `<span style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(145deg,hsl(${hueOf(it.name)} 65% 42%),hsl(${(hueOf(it.name) + 50) % 360} 70% 26%));color:#fff"><b style="font-size:${poster ? 34 : 24}px;letter-spacing:.04em;line-height:1">${e(initialsOf(it.name))}</b>${poster ? '' : `<span style="font-size:11px;font-weight:800;opacity:.85">${e(countryOf(it.name) || '')}</span>`}</span>`;
+ const imgOf = (it, poster) => `<span style="position:relative;width:100%;height:100%;display:block;overflow:hidden">${logoBadge(it, poster)}${it.logo && /^(https?:|data:image\/)/.test(it.logo) ? `<img src="${e(it.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${poster ? 'cover' : 'contain'};background:${poster ? 'transparent' : '#fff'}">` : ''}</span>`;
  function tile(p, it, i, list) {
   const poster = it.t !== 'live', playing = IP.T.cur && IP.T.cur.k822 === it.k, res = P().res[it.k], fav = isFav(it);
   const star = `<button data-act="tv822:fav:${list}:${i}" aria-label="Favori" style="position:absolute;top:4px;right:4px;width:52px;height:52px;border-radius:26px;font-size:27px;background:${fav ? '#000a' : 'transparent'};color:${fav ? '#FFD24A' : p.mut};${poster ? 'background:#000a;color:' + (fav ? '#FFD24A' : '#fff') : ''}">${fav ? '★' : '☆'}</button>`;
@@ -207,7 +242,7 @@
  }
  function playerHtml(p) {
   const c = IP.T.cur; if (!c || IP.T.from !== 'tv') return '';
-  const vod = c.kind && c.kind !== 'live', conf = IP.conf(), h = V.big ? 'min(58vh,470px)' : 'min(46vh,360px)';
+  const vod = c.kind && c.kind !== 'live', conf = IP.conf(), h = V.big ? 'min(66vh,580px)' : 'min(55vh,500px)';
   return `<div style="display:grid;grid-template-columns:${V.big ? 'minmax(0,2.4fr) minmax(0,1fr)' : '440px minmax(0,1fr)'};gap:12px;margin-bottom:10px;flex:none"><div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:${h}"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:full" aria-label="Plein écran" style="position:absolute;inset:0;z-index:1"></div>
    <div id="tvveil820" style="position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:42px">🔇🖼️</div><b style="font-size:20px">Image coupée en roulant</b><span style="font-size:15px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span></div>
    ${errHtml(p)}</div>
@@ -226,7 +261,7 @@
   const C = visCats(t), all = catsOf(t).map(c => c.id), count = new Map(); (D.items[t] || []).forEach(x => count.set(x.cat, (count.get(x.cat) || 0) + 1));
   const rowBtn = (a, sel, label, n, fav) => `<button data-act="${a}" style="flex:1;min-width:0;min-height:50px;text-align:left;padding:8px 14px;border-radius:14px;font-size:18px;font-weight:800;background:${sel ? p.acc : fav ? '#8a6d00' : p.card2};color:${sel || fav ? '#fff' : p.txt};display:flex;align-items:center;gap:6px"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${sel ? ' ✓' : ''}</span><span style="opacity:.75;font-weight:600;font-size:15px">${n}</span></button>`;
   const row = c => { const i = all.indexOf(c.id);
-   return `<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px">${rowBtn('tv822:cat:' + enc(c.id), V.cat === c.id, e(c.name), count.get(c.id) || 0)}${V.edit ? mini(p, 'tv822:cup:' + i, '▲', 'width:34px;height:34px') + mini(p, 'tv822:cdn:' + i, '▼', 'width:34px;height:34px') + pill(p, 'tv822:chid:' + enc(c.id), 'Masquer', 'width:86px;padding:0') : ''}</div>`; };
+   return `<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px">${rowBtn('tv822:cat:' + enc(c.id), V.cat === c.id, (flagOf(c.name) ? flagOf(c.name) + ' ' : '') + e(cleanCat(c.name)), count.get(c.id) || 0)}${V.edit ? mini(p, 'tv822:cup:' + i, '▲', 'width:34px;height:34px') + mini(p, 'tv822:cdn:' + i, '▼', 'width:34px;height:34px') + pill(p, 'tv822:chid:' + enc(c.id), 'Masquer', 'width:86px;padding:0') : ''}</div>`; };
   const nf = (P().fav.live || []).length;
   return `${V.edit ? colHead(p, t) : ''}<div style="display:flex;margin-bottom:6px">${rowBtn('tv822:sec:fav', false, '★ Favoris', nf || '', true)}</div><div style="display:flex;margin-bottom:6px">${rowBtn('tv822:cat:', !V.cat, t === 'live' ? 'Toutes les chaînes' : 'Tout voir', itemsAll(t).length)}</div>${C.map(row).join('')}`;
  }
@@ -238,19 +273,19 @@
   const m = colMode(t), sw = (k, l) => `<button data-act="tv822:col:${k}" style="flex:1;height:40px;border-radius:10px;font-size:15px;font-weight:800;background:${m === k ? p.acc : 'transparent'};color:${m === k ? p.onAcc || '#fff' : p.txt}">${l}</button>`;
   return `<div data-col829="${m}" style="display:flex;gap:4px;padding:3px;margin:2px 2px 6px;border-radius:12px;background:${p.card2}">${sw('cats', '🗂 Catégories')}${sw('chans', '📺 Chaînes')}</div>`;
  }
- function chansCol(p, t, simple) {
-  const L = itemsOf(t); LIST[t] = L; const n = Math.min(L.length, V.n), C = visCats(t);
+ function chansCol(p, t, simple, override) {
+  const L = override || itemsOf(t); LIST[t] = L; const n = Math.min(L.length, V.n), C = visCats(t);
   const pick = `<select data-tv822="cat" aria-label="Catégorie" style="width:100%;height:44px;border-radius:10px;background:${p.card2};color:${p.txt};border:1px solid #8899aa55;padding:0 10px;font-size:15px;margin-bottom:6px"><option value="">Toutes les catégories (${itemsAll(t).length})</option>${C.map(c => `<option value="${e(c.id)}" ${V.cat === c.id ? 'selected' : ''}>${e(c.name)}</option>`).join('')}</select>`;
   const row = (it, i) => { const pl = IP.T.cur && IP.T.cur.k822 === it.k, fav = isFav(it);
-   return `<div style="display:flex;align-items:center;gap:2px;border-radius:14px;margin-bottom:6px;background:${pl ? p.acc : p.card2};${pl ? 'outline:3px solid #fff' : ''}"><button data-act="tv822:open:${t}:${i}" style="flex:1;min-width:0;min-height:76px;display:flex;align-items:center;gap:12px;padding:8px;text-align:left;color:${pl ? '#fff' : p.txt}"><span style="width:88px;height:62px;flex:none;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden">${imgOf(it, false)}</span><span style="min-width:0;flex:1"><b style="display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pl ? '▶ ' : ''}${e(it.name)}</b>${epgMode() ? (epgWant(it), `<span data-epg822="${e(it.k)}" style="display:block;font-size:15px;color:${pl ? '#dbe7f5' : p.mut};line-height:1.35;margin-top:2px">${epgLine(it, p)}</span>`) : ''}</span></button><button data-act="tv822:fav:${t}:${i}" aria-label="Favori" style="flex:none;width:58px;height:58px;border-radius:29px;background:${fav ? '#000a' : 'transparent'};color:${fav ? '#FFD24A' : pl ? '#fff' : p.mut};font-size:30px">${fav ? '★' : '☆'}</button></div>`; };
+   return `<div style="display:flex;align-items:center;gap:2px;border-radius:14px;margin-bottom:6px;background:${pl ? p.acc : p.card2};${pl ? 'outline:3px solid #fff' : ''}"><button data-act="tv822:open:${t}:${i}" style="flex:1;min-width:0;min-height:76px;display:flex;align-items:center;gap:12px;padding:8px;text-align:left;color:${pl ? '#fff' : p.txt}"><span style="width:88px;height:62px;flex:none;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden">${imgOf(it, false)}</span><span style="min-width:0;flex:1"><b style="display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pl ? '▶ ' : ''}${flagOf(it.name) ? flagOf(it.name) + ' ' : ''}${e(it.name)}</b>${epgMode() ? (epgWant(it), `<span data-epg822="${e(it.k)}" style="display:block;font-size:15px;color:${pl ? '#dbe7f5' : p.mut};line-height:1.35;margin-top:2px">${epgLine(it, p)}</span>`) : ''}</span></button><button data-act="tv822:fav:${t}:${i}" aria-label="Favori" style="flex:none;width:58px;height:58px;border-radius:29px;background:${fav ? '#000a' : 'transparent'};color:${fav ? '#FFD24A' : pl ? '#fff' : p.mut};font-size:30px">${fav ? '★' : '☆'}</button></div>`; };
   return `${simple ? '' : colHead(p, t) + pick}${L.slice(0, n).map(row).join('') || `<div style="padding:12px;color:${p.mut}">Rien dans cette catégorie.</div>`}${L.length > n ? `<div style="padding:6px">${btn(p, 'tv822:more', 'Afficher plus (' + (L.length - n) + ')', false, 'width:100%')}</div>` : ''}`;
  }
- // Grand écran à droite, programme TV en dessous
+ // Grand écran à droite (pays à gauche), programme TV en dessous
  function bigPlayer(p) {
   const c = IP.T.cur;
-  if (!c || IP.T.from !== 'tv') return `<div style="${box(p, 'padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:min(40vh,360px)')}"><span style="font-size:64px">📺</span><b style="font-size:28px">Touche une chaîne à gauche</b><span style="color:${p.mut};font-size:15px">Elle s’affiche ici en grand, avec le programme TV juste en dessous.</span></div>`;
+  if (!c || IP.T.from !== 'tv') return `<div style="${box(p, 'padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:min(54vh,520px)')}"><span style="font-size:64px">📺</span><b style="font-size:28px">${V.catOpen ? 'Touche une chaîne à gauche' : 'Choisis un pays à gauche'}</b><span style="color:${p.mut};font-size:15px">${V.catOpen ? 'Elle s’affiche ici en grand, avec le programme TV juste en dessous. « ‹ Pays » en haut à gauche pour revenir aux pays.' : '★ Favoris est toujours en premier. Touche un pays : le panneau glisse vers la gauche et toutes ses chaînes s’ouvrent, avec leur logo. Touche ensuite une chaîne : elle s’affiche ici en grand.'}</span></div>`;
   const vod = c.kind && c.kind !== 'live', conf = IP.conf();
-  return `<div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:min(40vh,360px);flex:none"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:full" aria-label="Plein écran" style="position:absolute;inset:0;z-index:1"></div>
+  return `<div style="position:relative;border-radius:14px;overflow:hidden;background:#000;height:min(54vh,540px);flex:none"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:full" aria-label="Plein écran" style="position:absolute;inset:0;z-index:1"></div>
    <div id="tvveil820" style="position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:42px">🔇🖼️</div><b style="font-size:20px">Image coupée en roulant</b><span style="font-size:15px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span></div>
    ${errHtml(p)}</div>
    <div style="${box(p, 'padding:8px 12px;margin-top:8px')}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span style="font-size:14px;font-weight:800;letter-spacing:.06em;color:${p.acc}">${vod ? '▶ EN LECTURE' : '● EN DIRECT'}</span><b style="font-size:28px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(c.name)}</b>${btn(p, 'tv822:full', '⛶ Plein écran', true, 'min-height:42px;padding:0 12px')}${btn(p, 'tv820:pip', '🗗 Petit écran', false, 'min-height:42px;padding:0 12px')}${btn(p, 'tv820:stop', '■ Arrêter', false, 'min-height:42px;padding:0 12px')}${chipBtn(p, 'tv820:fit:' + (conf.fit === 'cover' ? 'contain' : 'cover'), conf.fit === 'cover' ? 'Image entière' : 'Plein écran', false, 'height:42px;font-size:13px')}</div>${vod ? `<span style="color:${p.mut}">Film ou épisode en cours : pas de programme.</span>` : V.cur && V.cur.it ? `<div data-epgcur822>${epgBlock(V.cur.it, p)}</div>` : ''}</div>`;
@@ -260,18 +295,18 @@
   const t = V.pt || 'live'; if (!D.items[t] && !D.busy[t] && !D.err[t]) setTimeout(() => load(t), 0);
   const pr = P(), C = catsOf(t), h = pr.hid[t] || [], count = new Map(); (D.items[t] || []).forEach(x => count.set(x.cat, (count.get(x.cat) || 0) + 1));
   if (!V.pcat || !C.some(c => c.id === V.pcat)) V.pcat = (C.find(c => !h.includes(c.id)) || C[0] || {}).id || '';
-  const types = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${TYPES.map(([k, l]) => chipBtn(p, 'tv822:pt:' + k, l, t === k)).join('')}<span style="font-size:14px;color:${p.mut};margin-left:6px">Ce que tu masques ou retires disparaît tout de suite ; rien n’est supprimé, tout se remet d’ici.</span></div>`;
+  const types = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${TYPES.map(([k, l]) => chipBtn(p, 'tv822:pt:' + k, l, t === k)).join('')}<span style="font-size:14px;color:${p.mut};margin-left:6px">Enlève de la liste les pays dont tu n’as pas besoin : « Masquée » les cache tout de suite, rien n’est supprimé, « Visible » les remet. ▲ ▼ pour ranger dans ton ordre (★ Favoris reste toujours en premier).</span></div>`;
   if (D.busy[t]) return types + `<div style="${box(p, 'padding:18px')}">⏳ Chargement…</div>`;
   const catRow = (c, i) => { const x = h.includes(c.id), sel = c.id === V.pcat;
-   return `<div style="display:flex;align-items:center;gap:4px;padding:3px;border-radius:10px;${sel ? 'background:' + p.acc + '33;box-shadow:inset 3px 0 0 ' + p.acc : ''}"><button data-act="tv822:pcat:${enc(c.id)}" style="flex:1;min-width:0;text-align:left;padding:8px 8px;color:${p.txt};font-size:15px;font-weight:${sel ? 800 : 600};${x ? 'opacity:.55;text-decoration:line-through' : ''}"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(c.name)} <span style="opacity:.6;font-weight:500">${count.get(c.id) || 0}</span></span></button>${mini(p, 'tv822:pc:' + t + ':' + i + ':u', '▲', 'width:38px;height:38px')}${mini(p, 'tv822:pc:' + t + ':' + i + ':d', '▼', 'width:38px;height:38px')}<button data-act="tv822:hcat:${t}:${enc(c.id)}" style="flex:none;width:92px;height:38px;border-radius:10px;font-size:13px;font-weight:800;background:${x ? '#e0312b' : '#2E9E5B'};color:#fff">${x ? 'Masquée' : 'Visible'}</button></div>`; };
+   return `<div style="flex:none;display:flex;align-items:center;gap:4px;padding:3px;border-radius:10px;${sel ? 'background:' + p.acc + '33;box-shadow:inset 3px 0 0 ' + p.acc : ''}"><button data-act="tv822:pcat:${enc(c.id)}" style="flex:1;min-width:0;text-align:left;padding:8px 8px;color:${p.txt};font-size:15px;font-weight:${sel ? 800 : 600};${x ? 'opacity:.55;text-decoration:line-through' : ''}"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${flagOf(c.name) ? flagOf(c.name) + ' ' : ''}${e(cleanCat(c.name))} <span style="opacity:.6;font-weight:500">${count.get(c.id) || 0}</span></span></button>${mini(p, 'tv822:pc:' + t + ':' + i + ':u', '▲', 'width:38px;height:38px')}${mini(p, 'tv822:pc:' + t + ':' + i + ':d', '▼', 'width:38px;height:38px')}<button data-act="tv822:hcat:${t}:${enc(c.id)}" style="flex:none;width:92px;height:38px;border-radius:10px;font-size:13px;font-weight:800;background:${x ? '#e0312b' : '#2E9E5B'};color:#fff">${x ? 'Masquée' : 'Visible'}</button></div>`; };
   const L = V.pcat ? catItems(t, V.pcat) : [], n = Math.min(L.length, V.n); LIST.perso = L;
   const itRow = (it, i) => `<div style="display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:10px;background:${p.card2}"><b style="width:30px;text-align:right;color:${p.mut};flex:none">${i + 1}</b><span style="width:46px;height:34px;flex:none;border-radius:6px;background:#0006;display:flex;align-items:center;justify-content:center;overflow:hidden">${imgOf(it, false)}</span><b style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(it.name)}</b>${mini(p, 'tv822:pi:top:' + i, '⤒', 'width:42px;height:42px')}${mini(p, 'tv822:pi:u:' + i, '▲', 'width:42px;height:42px')}${mini(p, 'tv822:pi:d:' + i, '▼', 'width:42px;height:42px')}<button data-act="tv822:prm:${i}" style="flex:none;height:42px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:800;background:#e0312b;color:#fff">✕ Retirer</button></div>`;
   const all = D.items[t] || [], gone = pr.hideCh.filter(k => k.startsWith(t + ':'));
   const goneHtml = gone.length ? `<div style="${box(p, 'padding:10px 12px;margin-top:10px')}"><b style="font-size:16px">${WORD[t][1][0].toUpperCase() + WORD[t][1].slice(1)} retirées · ${gone.length}</b>${gone.slice(0, 200).map(k => { const it = all.find(x => x.k === k); return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🚫 ${e(it ? it.name : k)}</span>${pill(p, 'tv822:unhide:' + enc(k), '↩ Remettre', 'background:#2E9E5B;color:#fff')}</div>`; }).join('')}</div>` : '';
   const pc = C.find(c => c.id === V.pcat);
-  return `${types}<div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:12px;min-height:0;flex:1">
-   <div class="scroll" style="${box(p, 'padding:8px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:2px')}"><b style="font-size:13px;letter-spacing:.06em;color:${p.mut};padding:4px 6px">CATÉGORIES · ▲ ▼ pour l’ordre</b>${C.map(catRow).join('') || `<div style="padding:10px;color:${p.mut}">Aucune catégorie.</div>`}</div>
-   <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 8px"><b style="font-size:20px">${pc ? e(pc.name) : ''}</b><span style="color:${p.mut}">${nb(L.length, t)} · ⤒ en haut · ▲ ▼ ordre · ✕ retirer</span><span style="flex:1"></span>${L.length && (pr.cord[t] || {})[V.pcat] ? pill(p, 'tv822:preset', '↺ Ordre d’origine') : ''}</div>
+  return `${types}<div style="display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;min-height:0;flex:1">
+   <div class="scroll" style="${box(p, 'padding:8px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:2px')}"><b style="flex:none;font-size:13px;letter-spacing:.06em;color:${p.mut};padding:4px 6px">🌍 PAYS ET CATÉGORIES · ▲ ▼ pour ranger · Visible / Masquée</b>${C.map(catRow).join('') || `<div style="padding:10px;color:${p.mut}">Aucune catégorie.</div>`}</div>
+   <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 8px"><b style="font-size:20px">${pc ? (flagOf(pc.name) ? flagOf(pc.name) + ' ' : '') + e(cleanCat(pc.name)) : ''}</b><span style="color:${p.mut}">${nb(L.length, t)} · ⤒ en haut · ▲ ▼ ordre · ✕ retirer</span><span style="flex:1"></span>${L.length && (pr.cord[t] || {})[V.pcat] ? pill(p, 'tv822:preset', '↺ Ordre d’origine') : ''}</div>
    <div style="display:flex;flex-direction:column;gap:6px">${L.slice(0, n).map(itRow).join('')}</div>${L.length > n ? `<div style="margin-top:8px">${btn(p, 'tv822:more', 'Afficher plus (' + (L.length - n) + ')')}</div>` : ''}${goneHtml}</div></div>`;
  }
  function stateBox(p, t) {
@@ -279,41 +314,86 @@
   if (D.err[t] && !(D.items[t] || []).length) return `<div style="${box(p, 'padding:22px;font-size:16px')}"><b style="font-size:19px;color:#F0B070">⚠ Impossible de charger tes ${WORD[t][1]}</b><div style="margin-top:6px">${e(D.err[t])}</div><div style="margin-top:14px;display:flex;gap:8px">${btn(p, 'tv822:reload', '↻ Réessayer', true)}${btn(p, 'tv822:sec:lists', '⚙ Vérifier ma liste')}</div></div>`;
   return '';
  }
- function resumeHtml(p, t) {
-  const R = Object.entries(P().res).filter(([, r]) => r && r.it && r.n && (t === 'series' ? (r.ep || r.it.t === 'series') : r.it.t === t)).sort((a, b) => b[1].at - a[1].at);
-  if (!R.length) return '';
+ // Films et Séries, en haut : Derniers regardés ET Favoris (demande de
+ // Roudousa), pour retrouver facilement et appuyer dessus pour reprendre.
+ function recentFavHtml(p, t) {
+  const R = Object.entries(P().res).filter(([, r]) => r && r.it && r.n && (t === 'series' ? (r.ep || r.it.t === 'series') : r.it.t === t)).sort((a, b) => b[1].at - a[1].at).slice(0, 4);
+  const F = (P().fav[t] || []).slice(0, 4);
   LIST.res = R.map(([k, r]) => Object.assign({ k }, r));
-  const r = R[0][1];
-  return `<button data-act="tv822:resume:0" style="width:100%;position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:20px 22px;margin-bottom:14px;border-radius:18px;background:${p.acc};color:#fff;text-align:left">
-   <span style="flex:none;width:76px;height:76px;border-radius:38px;background:#0006;display:flex;align-items:center;justify-content:center;font-size:34px">▶</span>
-   <span style="flex:1;min-width:0"><b style="display:block;font-size:34px;line-height:1.1">⏯ Reprendre</b><span style="display:block;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px">${e(r.n)} · à ${fmt(r.t)} sur ${fmt(r.d)}</span></span>
-   <span style="position:absolute;left:0;bottom:0;height:7px;width:${Math.min(100, r.t / r.d * 100)}%;background:#fff"></span></button>`;
+  LIST['fv' + t] = F;
+  const card = (act, it, sub, pctv, star) => `<button data-act="${act}" style="${box(p, 'position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:8px;text-align:left;color:' + p.txt)}"><span style="width:56px;height:80px;flex:none;border-radius:8px;overflow:hidden;background:#0006;display:block">${imgOf(it, true)}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:19px;line-height:1.25;max-height:48px;overflow:hidden">${star ? '<span style="color:#FFD24A">★ </span>' : ''}${e(it.name)}</b><span style="display:block;font-size:15px;color:${p.acc};font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></span><span style="flex:none;width:52px;height:52px;border-radius:26px;background:${p.acc};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px">▶</span>${pctv ? `<span style="position:absolute;left:0;bottom:0;height:6px;width:${Math.min(100, pctv)}%;background:${p.acc}"></span>` : ''}</button>`;
+  const sect = (title, cards, empty) => `<b style="font-size:22px;display:block;margin:4px 0 8px">${title}</b>${cards.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px">${cards.join('')}</div>` : `<div style="color:${p.mut};font-size:15.5px;margin-bottom:14px">${empty}</div>`}`;
+  const recent = R.map(([, r], i) => card('tv822:resume:' + i, r.it, `⏯ Reprendre à ${fmt(r.t)} sur ${fmt(r.d)}${r.ep ? ' · S' + (r.s || 1) + ' E' + r.ep.n : ''}`, r.d ? r.t / r.d * 100 : 0));
+  const favs = F.map((it, i) => card('tv822:open:fv' + t + ':' + i, it, t === 'series' ? 'Ouvrir les saisons et épisodes' : 'Regarder', 0, true));
+  return sect('⏯ Derniers regardés', recent, t === 'series' ? 'Rien pour l’instant : dès que tu regardes un épisode, il arrive ici pour reprendre facilement.' : 'Rien pour l’instant : dès que tu regardes un film, il arrive ici pour reprendre facilement.')
+   + sect('★ Favoris', favs, 'Pas encore de favori : touche l’étoile ☆ sur ' + (t === 'series' ? 'une série' : 'un film') + ', il arrive ici.');
+ }
+ // Direct, comme une vraie appli IPTV (demande de Roudousa) : à gauche tous les pays / catégories rangés, le lecteur à droite
+ // (★ Favoris toujours en premier en haut, drapeau + code du pays). Toucher un
+ // pays : le panneau slide vers la gauche et ouvre directement toutes ses
+ // chaînes, logo à côté de chacune. « ‹ Pays » slide en retour. Le paramètre
+ // « ⚙ Masquer / ranger » enlève les pays inutiles de la liste (masqués, pas
+ // supprimés, réaffichables) et change leur ordre.
+ function liveCountriesHtml(p) {
+  const C = visCats('live'), count = new Map(); (D.items.live || []).forEach(x => count.set(x.cat, (count.get(x.cat) || 0) + 1));
+  const nf = (P().fav.live || []).length;
+  const row = (a, sel, inner, n, fav) => `<button data-act="${a}" style="flex:none;width:100%;min-height:54px;text-align:left;padding:6px 12px;border-radius:14px;font-size:20px;font-weight:800;background:${sel ? p.acc : fav ? '#8a6d00' : p.card2};color:${sel || fav ? '#fff' : p.txt};display:flex;align-items:center;gap:10px">${inner}<span style="opacity:.75;font-weight:600;font-size:15px">${n}</span><span aria-hidden="true" style="flex:none;font-size:24px;opacity:.85">›</span></button>`;
+  const label = t => `<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>`;
+  return `<div style="flex:none;display:flex;align-items:center;gap:8px;padding:2px 4px 8px"><b style="flex:1;min-width:0;font-size:15px;letter-spacing:.05em;color:${p.mut};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🌍 PAYS ET CATÉGORIES</b><button data-act="tv822:countries" style="flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:${p.card2};color:${p.txt};font-size:15px;font-weight:800">⚙ Masquer / ranger</button></div>
+   <div class="scroll" style="overflow:auto;min-height:0;flex:1;padding-right:2px;display:flex;flex-direction:column;gap:6px">${row('tv822:cat:__fav', V.cat === '__fav', `<span style="flex:none;font-size:28px;line-height:1;color:#FFD24A">★</span>${label('Favoris')}`, nf || '', true)}${C.map(c => row('tv822:cat:' + enc(c.id), V.cat === c.id, `${flagBadge(c.name, true)}${label(e(cleanCat(c.name)))}`, count.get(c.id) || 0)).join('') || `<div style="padding:12px;color:${p.mut}">Aucun pays visible. Touche « ⚙ Masquer / ranger » pour en remettre.</div>`}${row('tv822:cat:', V.catOpen && !V.cat, `<span style="flex:none;font-size:26px;line-height:1">📺</span>${label('Toutes les chaînes')}`, itemsAll('live').length)}</div>`;
+ }
+ function liveChansHtml(p) {
+  const fav = V.cat === '__fav', c = catsOf('live').find(x => x.id === V.cat);
+  const name = fav ? '★ Favoris' : V.cat ? (c ? c.name : V.cat) : 'Toutes les chaînes';
+  const L = fav ? (P().fav.live || []) : null, n = fav ? L.length : itemsOf('live').length;
+  return `<div style="flex:none;display:flex;align-items:center;gap:8px;padding:2px 4px 8px"><button data-act="tv822:catback" aria-label="Retour aux pays" style="flex:none;min-height:48px;padding:0 16px;border-radius:12px;background:${p.acc};color:#fff;font-size:18px;font-weight:900">‹ Pays</button>${fav ? `<span style="flex:none;font-size:28px;line-height:1;color:#FFD24A">★</span>` : flagBadge(name, true)}<b style="flex:1;min-width:0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(fav ? 'Favoris' : cleanCat(name))} <span style="font-size:15px;font-weight:600;color:${p.mut}">· ${nb(n, 'live')}</span></b></div>
+   <div class="scroll" style="overflow:auto;min-height:0;flex:1;padding:2px 2px 0 0">${fav && !L.length ? `<div style="padding:14px;color:${p.mut};font-size:17px;line-height:1.45">Pas encore de chaîne favorite.<br>Dans un pays, touche l’étoile ☆ d’une chaîne : elle arrive ici, toujours en premier.</div>` : chansCol(p, 'live', true, L)}</div>`;
  }
  function liveHtml(p) {
   // Ouverture directe sur la dernière chaîne (point 2), une seule fois par ouverture de l'appli.
   if (!V._auto && !IP.T.cur && V.lastK && (D.items.live || []).length) { V._auto = true; const it = (D.items.live || []).find(x => x.k === V.lastK); if (it) setTimeout(() => { if (!IP.T.cur) play(it); }, 0); }
-  return `<div style="display:grid;grid-template-columns:minmax(300px,35%) minmax(0,1fr);gap:12px;min-height:0;flex:1">
-   <div style="${box(p, 'padding:8px;min-height:0;display:flex;flex-direction:column')}"><div class="scroll" style="overflow:auto;min-height:0;max-height:44%;flex:none;padding-right:2px">${catsCol(p, 'live')}</div><div style="font-size:13px;font-weight:800;letter-spacing:.07em;color:${p.mut};padding:10px 8px 6px;flex:none">CHAÎNES${V.cat ? ' · ' + e((catsOf('live').find(c => c.id === V.cat) || {}).name || '') : ''}</div><div class="scroll" style="overflow:auto;min-height:0;flex:1;padding-right:2px">${chansCol(p, 'live', true)}</div></div>
+  const open = !!V.catOpen, slide = V._slide;
+  // Le panneau de gauche contient les deux écrans côte à côte ; on part de
+  // l'ancien écran puis on slide vers le nouveau (vers la gauche en ouvrant
+  // un pays, vers la droite en revenant aux pays). L'horodatage garde le
+  // mouvement continu même si la page se redessine pendant le slide.
+  const DUR = 480, el = slide ? Math.min(1, (Date.now() - (V._slideAt || 0)) / DUR) : 1;
+  if (el >= 1) V._slide = '';
+  const ease = 1 - Math.pow(1 - el, 3), a = slide === 'open' ? 0 : slide === 'back' ? -50 : (open ? -50 : 0), b = open ? -50 : 0;
+  const from = (a + (b - a) * ease).toFixed(2) + '%', to = b + '%', left = Math.max(0, Math.round(DUR * (1 - el)));
+  if (slide && el < 1) setTimeout(() => { const n = document.querySelector('#screen [data-tvslide830]'); if (n) n.style.transform = `translateX(${to})`; }, 40);
+  return `<div style="display:grid;grid-template-columns:minmax(340px,40%) minmax(0,1fr);gap:12px;min-height:0;flex:1">
+   <div style="${box(p, 'padding:8px;min-height:0;overflow:hidden')}"><div data-tvslide830="1" style="display:flex;width:200%;height:100%;min-height:0;transform:translateX(${from});transition:transform ${left}ms cubic-bezier(.25,.9,.3,1)">
+    <div style="width:50%;flex:none;min-height:0;display:flex;flex-direction:column;padding-right:8px">${liveCountriesHtml(p)}</div>
+    <div style="width:50%;flex:none;min-height:0;display:flex;flex-direction:column">${liveChansHtml(p)}</div>
+   </div></div>
    <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px">${bigPlayer(p)}</div></div>`;
  }
  function secHtml(p, t) {
   if (!D.items[t] && !D.busy[t] && !D.err[t]) setTimeout(() => load(t), 0);
   const st = stateBox(p, t); if (st) return st;
   if (t === 'series' && V.ser) return seriesHtml(p);
-  const L = itemsOf(t), title = V.cat ? e((catsOf(t).find(c => c.id === V.cat) || {}).name || '') : 'Tout';
+  const L = itemsOf(t), title = V.cat ? e(cleanCat((catsOf(t).find(c => c.id === V.cat) || {}).name || '')) : (t === 'vod' ? 'Tous les films' : 'Toutes les séries');
   const banner = V.edit ? `<div style="${box(p, 'padding:10px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;box-shadow:inset 0 0 0 2px ' + p.acc)}"><span style="font-size:26px">✏️</span><span style="flex:1;font-size:14.5px;line-height:1.35"><b style="font-size:16px">Mode Organiser</b> — ▲ ▼ changent l’ordre des catégories. « Masquer » enlève une catégorie ou une ${WORD[t][0]} tout de suite (rien n’est supprimé : tout se remet dans ⚙ Personnaliser).</span>${btn(p, 'tv822:sec:hidden', '⚙ Personnaliser')}${btn(p, 'tv822:edit0', '✓ Terminé', true)}</div>` : '';
   if (t === 'live' && !V.edit) return liveHtml(p);
-  return `${banner}<div style="display:grid;grid-template-columns:${V.edit ? 380 : 300}px minmax(0,1fr);gap:12px;min-height:0;flex:1"><div class="scroll" style="${box(p, 'padding:8px;overflow:auto;min-height:0')}">${catsCol(p, t)}</div>
-   <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px">${t !== 'live' && !V.edit ? resumeHtml(p, t) : ''}<div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 10px"><b style="font-size:24px">${title}</b><span style="color:${p.mut};font-size:16px">${nb(L.length, t)}</span><span style="flex:1"></span>${V.edit ? '' : `<span style="font-size:14px;color:${p.mut}">Touche pour regarder · ☆ favori</span>`}</div>
+  return `${banner}<div style="display:grid;grid-template-columns:${V.edit ? 380 : 300}px minmax(0,1fr);gap:14px;min-height:0;flex:1"><div class="scroll" style="${box(p, 'padding:8px;overflow:auto;min-height:0')}">${catsCol(p, t)}</div>
+   <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px">${t !== 'live' && !V.edit && !V.cat ? recentFavHtml(p, t) : ''}<div style="display:flex;align-items:baseline;gap:10px;margin:2px 0 10px"><b style="font-size:24px">${title}</b><span style="color:${p.mut};font-size:16px">${nb(L.length, t)}</span><span style="flex:1"></span>${V.edit ? '' : `<span style="font-size:14px;color:${p.mut}">Touche pour regarder · ☆ favori</span>`}</div>
    ${L.length ? gridHtml(p, t, L, t) : `<div style="${box(p, 'padding:22px;color:' + p.mut + ';font-size:18px')}">Rien dans cette catégorie pour l’instant.</div>`}</div></div>`;
  }
  function seriesHtml(p) {
   const it = V.ser, E = D.ep[it.k]; if (!E && !D.epBusy) setTimeout(() => episodes(it), 0);
   const S = E ? Object.keys(E.seasons).map(Number).sort((a, b) => a - b) : [], s = V.season != null && S.includes(V.season) ? V.season : S[0], L = E && s != null ? E.seasons[s] : [];
   LIST.ep = L.map(x => Object.assign({}, x, { _s: s }));
-  return `<div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:12px">${btn(p, 'tv822:serx', '‹ Toutes les séries')}${it.logo ? `<img src="${e(it.logo)}" alt="" referrerpolicy="no-referrer" style="width:110px;border-radius:10px">` : ''}<div style="flex:1;min-width:0"><b style="font-size:24px">${e(it.name)}</b><div style="color:${p.mut};font-size:14.5px;margin-top:6px;max-height:84px;overflow:hidden">${e((E && E.plot) || it.plot || '')}</div><div style="margin-top:8px">${btn(p, 'tv822:favser', isFav(it) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris', false, isFav(it) ? 'color:#FFD24A' : '')}</div></div></div>
-   ${D.epBusy ? `<div style="${box(p, 'padding:18px')}">⏳ Chargement des épisodes…</div>` : E && E.err ? `<div style="color:#F0B070">${e(E.err)}</div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b style="font-size:15px;color:${p.mut}">Saison :</b>${S.map(x => chipBtn(p, 'tv822:season:' + x, String(x), x === s, 'min-width:48px')).join('')}</div>
-   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${L.map((x, i) => { const k = it.k + ':' + x.id, r = P().res[k], pl = IP.T.cur && IP.T.cur.k822 === k; return `<button data-act="tv822:ep:${i}" style="${box(p, 'display:flex;gap:12px;align-items:center;padding:12px;text-align:left;color:' + p.txt + ';' + (pl ? 'outline:3px solid ' + p.acc : ''))}"><span style="flex:none;width:52px;height:52px;border-radius:26px;background:${pl ? p.acc : p.card2};display:flex;align-items:center;justify-content:center;font-size:20px">▶</span><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:${p.mut}">Épisode ${x.n}</b><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.title)}</b><span style="font-size:13px;color:${r ? p.acc : p.mut}">${e(x.dur || '')}${r ? (x.dur ? ' · ' : '') + 'reprendre à ' + fmt(r.t) : ''}</span></span></button>`; }).join('') || 'Aucun épisode.'}</div>`}</div>`;
+  const total = S.reduce((a, x) => a + (E.seasons[x] || []).length, 0);
+  // Reprendre : le dernier épisode commencé de cette série, en très gros.
+  const R = Object.entries(P().res).filter(([k, r]) => r && r.ep && k.startsWith(it.k + ':')).sort((a, b) => b[1].at - a[1].at);
+  LIST.res = R.map(([k, r]) => Object.assign({ k }, r));
+  const resume = R.length ? `<button data-act="tv822:resume:0" style="width:100%;position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:16px 20px;margin-bottom:14px;border-radius:18px;background:${p.acc};color:#fff;text-align:left"><span style="flex:none;width:68px;height:68px;border-radius:34px;background:#0006;display:flex;align-items:center;justify-content:center;font-size:30px">▶</span><span style="flex:1;min-width:0"><b style="display:block;font-size:30px;line-height:1.1">⏯ Reprendre · Saison ${R[0][1].s || 1} · Épisode ${R[0][1].ep.n}</b><span style="display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px">${e(R[0][1].ep.title || it.name)} · à ${fmt(R[0][1].t)} sur ${fmt(R[0][1].d)}</span></span><span style="position:absolute;left:0;bottom:0;height:7px;width:${Math.min(100, R[0][1].t / R[0][1].d * 100)}%;background:#fff"></span></button>` : '';
+  return `<div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:12px">${btn(p, 'tv822:serx', '‹ Toutes les séries')}${it.logo ? `<span style="width:104px;aspect-ratio:2/3;flex:none;border-radius:10px;overflow:hidden;background:#0006;display:block">${imgOf(it, true)}</span>` : ''}<div style="flex:1;min-width:0"><b style="font-size:30px;line-height:1.15">${e(it.name)}</b><div style="color:${p.mut};font-size:16px;margin-top:4px">${S.length ? S.length + ' saison' + (S.length > 1 ? 's' : '') + ' · ' + total + ' épisode' + (total > 1 ? 's' : '') : 'Chargement des saisons…'}</div><div style="color:${p.mut};font-size:14.5px;margin-top:6px;max-height:66px;overflow:hidden">${e((E && E.plot) || it.plot || '')}</div><div style="margin-top:8px">${btn(p, 'tv822:favser', isFav(it) ? '★ Dans mes favoris' : '☆ Ajouter aux favoris', false, isFav(it) ? 'color:#FFD24A' : '')}</div></div></div>
+   ${resume}
+   ${D.epBusy ? `<div style="${box(p, 'padding:18px')}">⏳ Chargement des saisons et épisodes…</div>` : E && E.err ? `<div style="color:#F0B070">${e(E.err)}</div>` : `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b style="font-size:17px;color:${p.mut}">Saisons :</b>${S.map(x => chipBtn(p, 'tv822:season:' + x, 'Saison ' + x, x === s, 'min-height:52px;padding:0 20px;font-size:18px')).join('')}</div>
+   <b style="font-size:20px;display:block;margin-bottom:8px">Saison ${s} · ${L.length} épisode${L.length > 1 ? 's' : ''}</b>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${L.map((x, i) => { const k = it.k + ':' + x.id, r = P().res[k], pl = IP.T.cur && IP.T.cur.k822 === k; return `<button data-act="tv822:ep:${i}" style="${box(p, 'position:relative;overflow:hidden;display:flex;gap:12px;align-items:center;padding:12px;text-align:left;color:' + p.txt + ';' + (pl ? 'outline:3px solid ' + p.acc : ''))}"><span style="flex:none;width:56px;height:56px;border-radius:28px;background:${pl ? p.acc : p.card2};display:flex;align-items:center;justify-content:center;font-size:22px">▶</span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:${p.mut}">Saison ${s} · Épisode ${x.n}</b><b style="display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.title)}</b><span style="font-size:14px;font-weight:${r ? 800 : 400};color:${r ? p.acc : p.mut}">${r ? '⏯ Reprendre à ' + fmt(r.t) + (x.dur ? ' · ' + e(x.dur) : '') : e(x.dur || 'Touche pour regarder')}</span></span>${r && r.d ? `<span style="position:absolute;left:0;bottom:0;height:5px;width:${Math.min(100, r.t / r.d * 100)}%;background:${p.acc}"></span>` : ''}</button>`; }).join('') || 'Aucun épisode.'}</div>`}</div>`;
  }
  function favHtml(p) {
   const F = P().fav, any = TYPES.some(([t]) => (F[t] || []).length);
@@ -365,7 +445,7 @@
    <div style="color:${p.mut};font-size:16px;margin-bottom:14px">Tout est rangé ici, rien n’est supprimé.${l ? ' Liste utilisée : <b style="color:' + p.txt + '">' + e(l.name || '') + '</b>.' : ''}</div>
    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
     ${big('tv822:organize', '✏️', 'Organiser', 'Ordre des catégories, masquer une catégorie ou une chaîne')}
-    ${big('tv822:sec:hidden', '⚙', 'Personnaliser', 'Ordre des chaînes, retirer / remettre, catégories visibles ou masquées')}
+    ${big('tv822:sec:hidden', '🌍', 'Pays : masquer / ranger', 'Enlever les pays inutiles de la liste (réaffichables), ordre des pays et des chaînes')}
     ${big('tv822:sec:lists', '📃', 'Mes listes', 'Listes Xtream / M3U : ajouter, modifier, changer de liste')}
     ${big('tv822:refresh', '↻', 'Actualiser', 'Recharger les chaînes, films et séries de ta liste')}
     ${big('tv822:sec:home', '🏠', 'Accueil TV', 'L’ancien accueil complet, toujours accessible à l’arrêt')}
@@ -386,7 +466,7 @@
  function fullHtml(p) {
   const c = IP.T.cur, show = V.ctl && Date.now() - V.ctl < 4000, vod = c.kind && c.kind !== 'live';
   if (show) setTimeout(() => { if (V.full && V.ctl && Date.now() - V.ctl >= 4000 && typeof tab !== 'undefined' && tab === 'tv') safe(() => render()); }, 4100);
-  const b = (a, t, x) => `<button data-act="${a}" style="height:56px;padding:0 18px;border-radius:14px;background:#ffffff26;color:#fff;font-size:18px;font-weight:800;white-space:nowrap;${x || ''}">${t}</button>`;
+  const b = (a, t, x) => `<button data-act="${a}" style="height:56px;padding:0 18px;border-radius:14px;background:rgba(8,12,18,.48);border:2px solid rgba(255,255,255,.65);box-shadow:0 2px 10px rgba(0,0,0,.45);text-shadow:0 1px 3px #000;color:#fff;font-size:18px;font-weight:800;white-space:nowrap;${x || ''}">${t}</button>`;
   const nn = V.cur && V.cur.it ? nowNextL(epgOf(V.cur.it))[0] : null;
   return pageFrame(p, `<div style="position:relative;flex:1;min-height:0;background:#000;overflow:hidden;border-radius:${Math.max(8, (p.r || 16) - 4)}px"><div id="tvslot820" style="position:absolute;inset:0"></div><div data-act="tv822:ctl" style="position:absolute;inset:0;z-index:1"></div>
    <div id="tvveil820" style="position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;text-align:center;padding:20px"><div style="font-size:52px">🔇🖼️</div><b style="font-size:24px">Image coupée en roulant</b><span style="font-size:17px;opacity:.8">Le son continue. L’image revient à l’arrêt.</span><div style="display:flex;gap:10px;margin-top:10px">${b('tv822:fullx', '↙ Quitter le plein écran')}${b('tv820:pip', '🗗 Petit écran')}</div></div>
@@ -407,9 +487,13 @@
   restoreSimple();
   const gearOn = ['gear', 'hidden', 'lists', 'home'].includes(sec) || V.edit;
   const navBtn = (a, label, on, flex) => `<button data-act="${a}" style="flex:${flex || 1};min-width:0;min-height:64px;padding:6px 8px;border-radius:16px;font-size:22px;font-weight:900;background:${on ? p.acc : p.card2};color:${on ? '#fff' : p.txt};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</button>`;
-  const nav = !L.length ? '' : `<div style="display:flex;gap:10px;align-items:stretch;margin-bottom:12px">${navBtn('tv822:sec:live', '📺 Direct', sec === 'live')}${navBtn('tv822:sec:fav', '★ Favoris', sec === 'fav')}${navBtn('tv822:sec:vod', '🎬 Films', sec === 'vod')}${navBtn('tv822:sec:series', '🍿 Séries', sec === 'series')}${navBtn('tv822:sec:search', '🔎 Rechercher', sec === 'search', .9)}${navBtn('tv822:sec:gear', '⚙', gearOn, .45)}</div>`;
+  /* Direct / Favoris / Films / Séries / Rechercher / ⚙ sont remontés tout en
+     haut, à côté du titre 📺 Télé, en une seule ligne droite (nav830.js) :
+     plus de rangée en dessous, l'espace gagné va au lecteur et aux listes.
+     Repli seulement si la barre du haut n'existe pas. */
+  const nav = !L.length || window.Nav830 ? '' : `<div style="display:flex;gap:10px;align-items:stretch;margin-bottom:12px">${navBtn('tv822:sec:live', '📺 Direct', sec === 'live')}${navBtn('tv822:sec:fav', '★ Favoris', sec === 'fav')}${navBtn('tv822:sec:vod', '🎬 Films', sec === 'vod')}${navBtn('tv822:sec:series', '🍿 Séries', sec === 'series')}${navBtn('tv822:sec:search', '🔎 Rechercher', sec === 'search', .9)}${navBtn('tv822:sec:gear', '⚙', gearOn, .45)}</div>`;
   const body = sec === 'lists' ? listsHtml(p) : sec === 'home' ? homeHtml(p) : sec === 'gear' ? gearHtml(p) : sec === 'fav' ? favHtml(p) : sec === 'search' ? searchHtml(p) : sec === 'hidden' ? hiddenHtml(p) : secHtml(p, sec);
-  return pageFrame(p, `${nav}${sec === 'hidden' || sec === 'gear' || (sec === 'live' && !V.edit && !stateBox(p, sec)) || (['fav', 'search'].includes(sec)) || (['vod', 'series'].includes(sec) && !(IP.T.cur && IP.T.cur.kind && IP.T.cur.kind !== 'live')) ? '' : playerHtml(p)}<div style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div>${sec === 'home' ? `<div style="font-size:12.5px;color:${p.mut};margin-top:6px">🔇 En roulant, l’image se coupe et le son continue ; l’image revient à l’arrêt.</div>` : ''}`);
+  return pageFrame(p, `${nav}${sec === 'hidden' || sec === 'gear' || (sec === 'live' && !V.edit && !stateBox(p, sec)) || (['fav', 'search'].includes(sec)) || (['vod', 'series'].includes(sec) && !(IP.T.cur && IP.T.cur.kind && IP.T.cur.kind !== 'live')) ? '' : playerHtml(p)}<div style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div>${sec === 'home' ? `<div style="font-size:12.5px;color:${p.mut};margin-top:6px">${'🔇 En roulant, l’image se coupe et le son continue ; l’image revient à l’arrêt.'}</div>` : ''}`);
  };
  document.addEventListener('change', ev => { if (ev.target && ev.target.dataset && ev.target.dataset.tv822 === 'cat') { V.cat = ev.target.value; V.n = 120; render(); return; } if (ev.target && ev.target.dataset && ev.target.dataset.tv822 === 'list') { store.set('tvActive822', ev.target.value); reset(); V.cat = ''; V.ser = null; render(); } });
  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'tvq822') { ev.preventDefault(); act('tv822:find'); } });
@@ -432,17 +516,19 @@
   if (typeof a !== 'string' || !a.startsWith('tv822:')) return act0.apply(this, arguments);
   const [, op, x, y] = a.split(':'), rest = a.split(':').slice(2).join(':'), p = P(), R = () => render();
   switch (op) {
-   case 'sec': { if (['live', 'vod', 'series'].includes(V.sec)) V.catBy[V.sec] = V.cat; V.sec = x; V.cat = V.catBy[x] || ''; if (['live', 'vod', 'series'].includes(x)) V.lastType = x; V.ser = null; V.n = 120; if (!['live', 'vod', 'series'].includes(x)) V.edit = false; if (x !== 'lists') V.form = null; persistSimple(); R(); return; }
+   case 'sec': { if (['live', 'vod', 'series'].includes(V.sec)) V.catBy[V.sec] = V.cat; V.sec = x; V.cat = V.catBy[x] || ''; if (['live', 'vod', 'series'].includes(x)) V.lastType = x; V.ser = null; V.n = 120; if (!['live', 'vod', 'series'].includes(x)) V.edit = false; if (x === 'live' && !V.edit) { V.catOpen = false; V._slide = ''; } if (x !== 'lists') V.form = null; persistSimple(); R(); return; }
    case 'organize': V.sec = 'live'; V.edit = true; V.ser = null; R(); return;
    case 'refresh': { const t = ['live', 'vod', 'series'].includes(V.sec) ? V.sec : (V.lastType || 'live'); toast('↻ Actualisation de ta liste…'); load(t, true); if (t !== 'live') load('live', true); return; }
    case 'retry': { const c = V.cur; if (c && c.it) play(c.it, c.ep, c.s); return; }
    case 'nextch': { if (window.TvVolant830) TvVolant830.next(); else { const L = itemsOf('live'), i = L.findIndex(z => IP.T.cur && z.k === IP.T.cur.k822); if (L.length) play(L[(i + 1 + L.length) % L.length]); } return; }
    case 'mic': { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { toast('🎙️ Utilise le micro de ton clavier dans le champ de recherche.'); const el = document.getElementById('tvq822'); if (el) el.focus(); return; } try { const r = new SR(); r.lang = 'fr-FR'; r.onresult = ev => { V.q = ev.results[0][0].transcript || ''; R(); }; r.onerror = () => toast('🎙️ Dictée indisponible : utilise le micro de ton clavier.'); r.start(); toast('🎙️ Parle : nom de la chaîne, du film ou de la série…'); } catch (err) { toast('🎙️ Utilise le micro de ton clavier dans le champ.'); } return; }
    case 'resume': { const r = (LIST.res || [])[+x]; if (r && r.it) play(r.it, r.ep, r.s); return; }
-   case 'cat': V.cat = decodeURIComponent(rest); if (['live', 'vod', 'series'].includes(V.sec)) V.catBy[V.sec] = V.cat; V.n = 120; persistSimple(); R(); return;
+   case 'cat': V.cat = decodeURIComponent(rest); if (['live', 'vod', 'series'].includes(V.sec)) V.catBy[V.sec] = V.cat; V.n = 120; if (V.sec === 'live' && !V.edit) { V._slide = V.catOpen ? '' : 'open'; V._slideAt = Date.now(); V.catOpen = true; } persistSimple(); R(); return;
+   case 'catback': V._slide = V.catOpen ? 'back' : ''; V._slideAt = Date.now(); V.catOpen = false; V.n = 120; R(); return;
+   case 'countries': V.pt = 'live'; V.pcat = ''; V.sec = 'hidden'; V.edit = false; V.n = 120; R(); return;
    case 'more': V.n += 120; R(); return;
    case 'big': V.big = !V.big; R(); return;
-   case 'edit0': V.edit = !V.edit; R(); return;
+   case 'edit0': V.edit = !V.edit; if (!V.edit && V.sec === 'live') { V.catOpen = false; V._slide = ''; } R(); return;
    case 'col': store.set('tvCol829', x === 'cats' ? 'cats' : 'chans'); V.n = 120; R(); return;
    case 'hcat': { const id = decodeURIComponent(a.split(':').slice(3).join(':')), h = p.hid[x] || []; p.hid[x] = h.includes(id) ? h.filter(z => z !== id) : h.concat(id); if (V.cat === id) V.cat = ''; saveP(p); R(); return; }
    case 'pt': V.pt = x; V.pcat = ''; V.n = 120; R(); return;
@@ -471,7 +557,7 @@
    case 'next': { const n = V.nextEp; if (n) play(n.it, n.ep, n.s); return; }
    case 'seek': { const v = IP.video(); if (!v) return; if (x === 'pp') { if (v.paused) v.play().catch(() => {}); else v.pause(); } else safe(() => { v.currentTime = Math.max(0, v.currentTime + +rest); }); return; }
    case 'find': V.q = val('tvq822'); R(); return;
-   case 'use': store.set('tvActive822', x); reset(); V.cat = ''; V.catBy = {}; V.ser = null; V.sec = 'live'; V._auto = false; V.lastK = ''; persistSimple(); R(); return;
+   case 'use': store.set('tvActive822', x); reset(); V.cat = ''; V.catBy = {}; V.ser = null; V.sec = 'live'; V.catOpen = false; V._auto = false; V.lastK = ''; persistSimple(); R(); return;
    case 'add': V.form = { type: 'xtream' }; D.acct = null; D.acctErr = ''; R(); return;
    case 'edit': { const l = lists().find(z => z.id === x); if (l) { V.form = Object.assign({}, l); D.acct = null; D.acctErr = ''; } R(); return; }
    case 'fx': V.form = null; R(); return;
@@ -485,7 +571,7 @@
     if (f.type === 'm3u' && !/^https?:\/\//i.test(f.m3u || '')) { toast('Le lien M3U doit commencer par http:// ou https://'); return; }
     const L = lists(); if (!f.id) { f.id = 'l' + Date.now().toString(36); L.push(f); } else { const i = L.findIndex(z => z.id === f.id); if (i >= 0) L[i] = f; }
     f.name = f.name || (f.type === 'xtream' ? 'Mon IPTV' : 'Ma liste M3U');
-    store.set('tvLists822', L); store.set('tvActive822', f.id); V.form = null; reset(); V.sec = 'live'; V.cat = ''; R(); toast('Liste enregistrée : chargement des chaînes…'); return;
+    store.set('tvLists822', L); store.set('tvActive822', f.id); V.form = null; reset(); V.sec = 'live'; V.cat = ''; V.catOpen = false; R(); toast('Liste enregistrée : chargement des chaînes…'); return;
    }
    case 'del': {
     if (V.del !== x) { V.del = x; setTimeout(() => { if (V.del === x) { V.del = null; R(); } }, 5000); R(); return; }
@@ -496,5 +582,5 @@
  };
  function fixLink() { const f = V.form; if (!f) return; const src = f.type === 'xtream' ? f.srv : f.m3u, r = parseLink(src || ''); if (!r || (f.type === 'xtream' && f.user && f.pass && !/username=/.test(f.srv))) return; if (f.type === 'xtream') { Object.assign(f, r); toast('Lien reconnu : serveur, identifiant et mot de passe remplis.'); } }
  function keep() { const f = V.form; if (!f) return; const g = (id, k) => { if (document.getElementById(id)) f[k] = val(id); }; g('tvn822', 'name'); g('tvs822', 'srv'); g('tvu822', 'user'); g('tvp822', 'pass'); g('tvm822', 'm3u'); g('tve822', 'epg'); }
- window.Tv822 = { V, D, P, persistSimple, gearHtml, parseLink, EP, epgFetch, epgMode, b64, nowOf: ch => { const it = ch && V.cur && V.cur.it && V.cur.k === ch.k822 ? V.cur.it : null; return it ? nowNextL(epgOf(it))[0] : null; }, lists, curList, load, fromM3U, urlOf, api, account, episodes, itemsOf, catsOf, play, colMode, hiddenHtml };
+ window.Tv822 = { V, D, P, persistSimple, gearHtml, parseLink, EP, epgFetch, epgMode, b64, nowOf: ch => { const it = ch && V.cur && V.cur.it && V.cur.k === ch.k822 ? V.cur.it : null; return it ? nowNextL(epgOf(it))[0] : null; }, lists, curList, load, fromM3U, urlOf, api, account, episodes, itemsOf, catsOf, play, colMode, hiddenHtml, countryOf, flagOf, cleanCat, visCats };
 })();

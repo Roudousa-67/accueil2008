@@ -170,6 +170,21 @@ img[data-icon]:not([src]){visibility:hidden}
 #stage.r830-short .j733:has(.st738){height:100%;max-height:100%}
 #stage.r830-short .st738{height:100%;max-height:100%}
 #stage.r830-short .st738-grid{flex:1 1 auto;min-height:0}
+/* ===== Télé IPTV 8.32 : pays à gauche, panneau qui slide, ligne droite en haut =====
+   Direct : pays/catégories rangés à gauche, lecteur agrandi à droite
+   (★ Favoris en premier, drapeau + code). Toucher un pays : le panneau
+   slide vers la gauche et ouvre ses chaînes avec logos ; « ‹ Pays » revient.
+   Direct / Favoris / Films / Séries / Rechercher / ⚙ sont en une seule
+   ligne droite tout en haut, à côté du titre 📺 Télé : boutons toujours
+   grands et touchables, même sur écran bas, sans déborder. */
+@media (prefers-reduced-motion:reduce){[data-tvslide830]{transition:none!important}}
+#stage.r830-short [data-act^="tv822:open:live:"]{min-height:68px!important}
+#stage.r830-short [data-act^="tv822:open:live:"]>span:first-child{width:76px!important;height:52px!important}
+#stage.r830-compact .nav830-bar.tvtop830{gap:6px!important}
+#stage.r830-compact .nav830-bar.tvtop830 button{height:54px!important;min-height:54px!important;font-size:19px!important;padding:4px 5px!important}
+#stage.r830-compact .nav830-bar.tvtop830 .nav830-title{font-size:20px!important}
+#stage.r830-narrow .nav830-bar.tvtop830 button{font-size:17px!important}
+#stage.r830-narrow .nav830-bar.tvtop830 .nav830-title{font-size:18px!important}
 </style>
 </head>
 <body>

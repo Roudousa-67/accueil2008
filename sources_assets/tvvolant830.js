@@ -1,14 +1,18 @@
 /* Point 6 IPTV + commandes au volant.
-   - Sous le lecteur Télé : très gros boutons avec texte
-     ‹ Chaîne · Pause · Chaîne › · Son · Plein écran, et en
+   - En bas du lecteur Télé, par-dessus l'image : une rangée de très gros
+     boutons TRANSPARENTS avec texte ‹ Chaîne · Pause · Chaîne › · Son ·
+     Plein écran (fond sombre translucide, bord blanc, ombre : visibles sur
+     image claire comme sombre, toujours grands et touchables), et en
      secondaires plus petits : Petit écran, Arrêter,
-     Image entière / Image remplie.
-   - Zap dans les favoris, sinon dans la catégorie affichée, avec
-     un gros bandeau nom + programme quelques secondes.
+     Image entière / Image remplie. L'écran de la télé est agrandi, les
+     boutons ne prennent plus de place sous l'image.
+   - Zap dans les favoris, sinon dans la catégorie affichée, avec un gros
+     bandeau nom + programme quelques secondes. Son = couper / remettre
+     (« Son coupé » quand c'est coupé). Pause bascule Pause / Reprendre.
    - Commandes au volant : touches média (MediaTrackNext/Previous,
-     MediaPlayPause…), MediaSession (nexttrack/previoustrack/
-     play/pause) et actions mPrev/mNext/mPlay. Le volume reste
-     au volant / à l'autoradio. */
+     MediaPlayPause…), MediaSession (nexttrack/previoustrack/play/pause)
+     et actions mPrev/mNext/mPlay. Le volume reste au volant / à
+     l'autoradio. */
 (function () {
   'use strict';
   var IP = window.Iptv820, TV = window.Tv822;
@@ -152,7 +156,7 @@
     return false;
   }
 
-  /* ---------- Rangée de très gros boutons sous le lecteur ---------- */
+  /* ---------- Rangée de très gros boutons transparents sur l'image ---------- */
   function accent() {
     return safe(function () { return (window.curP || palette()).acc; }, null) || '#1f6fd1';
   }
@@ -160,14 +164,14 @@
     var c = cur(), vod = isVod(c), acc = accent();
     var stage = document.getElementById('stage');
     var compact = !!(stage && stage.classList.contains('r830-compact'));
-    var bigH = compact ? 56 : 66, bigF = compact ? 17 : 20;
+    var bigH = compact ? 54 : 66, bigF = compact ? 16 : 20;
     var big = function (a, label, main) {
-      return '<button type="button" data-tvctl830-action="' + a + '" style="flex:1;min-width:0;min-height:' + bigH + 'px;padding:6px 4px;border-radius:14px;background:' + (main ? acc : '#1c2331') + ';color:#fff;font-size:' + bigF + 'px;font-weight:900;line-height:1.15">' + label + '</button>';
+      return '<button type="button" data-tvctl830-action="' + a + '" style="flex:1;min-width:0;min-height:' + bigH + 'px;padding:6px 4px;border-radius:14px;background:' + (main ? acc + 'b3' : 'rgba(8,12,18,.48)') + ';border:2px solid rgba(255,255,255,.65);box-shadow:0 2px 10px rgba(0,0,0,.45);text-shadow:0 1px 3px #000;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);color:#fff;font-size:' + bigF + 'px;font-weight:900;line-height:1.15;pointer-events:auto">' + label + '</button>';
     };
     var small = function (a, label) {
-      return '<button type="button" data-tvctl830-action="' + a + '" style="flex:none;min-height:44px;padding:6px 16px;border-radius:999px;background:#1c2331;color:#e5e9f0;border:1px solid #3a465c;font-size:15px;font-weight:700;white-space:nowrap">' + label + '</button>';
+      return '<button type="button" data-tvctl830-action="' + a + '" style="flex:none;min-height:' + (compact ? 38 : 44) + 'px;padding:6px ' + (compact ? 12 : 16) + 'px;border-radius:999px;background:rgba(8,12,18,.48);color:#fff;border:2px solid rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.4);text-shadow:0 1px 3px #000;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font-size:' + (compact ? 13.5 : 15) + 'px;font-weight:800;white-space:nowrap;pointer-events:auto">' + label + '</button>';
     };
-    return '<div data-tvctl830="1" style="margin-top:8px;position:sticky;bottom:0;z-index:5;background:rgba(10,12,16,.94);padding:6px 0 8px;border-radius:14px">' +
+    return '<div data-tvctl830="1" style="position:absolute;left:8px;right:8px;bottom:8px;z-index:6;background:linear-gradient(transparent,rgba(0,0,0,.38));padding:12px 2px 2px;border-radius:14px;pointer-events:none">' +
       '<div style="display:flex;gap:8px">' +
         big('prev', vod ? '‹ 30 s' : '‹ Chaîne', true) +
         big('pause', '⏸ Pause', false) +
@@ -175,12 +179,12 @@
         big('mute', '🔊 Son', false) +
         big('full', '⛶ Plein écran', true) +
       '</div>' +
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">' +
-        '<span style="font-size:13.5px;color:#9aa7ba;font-weight:700">Secondaires :</span>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:' + (compact ? 'nowrap' : 'wrap') + ';margin-top:6px">' +
+        (compact ? '' : '<span style="font-size:13.5px;color:#fff;font-weight:800;text-shadow:0 1px 3px #000">Secondaires :</span>') +
         small('pip', '🗗 Petit écran') +
         small('stop', '■ Arrêter') +
         small('fit', 'Image entière / Image remplie') +
-        '<span style="font-size:13px;color:#9aa7ba">🎛️ Volant : ‹ › zap · ⏯ pause · volume au volant</span>' +
+        (compact ? '' : '<span style="font-size:13px;color:#fff;text-shadow:0 1px 3px #000">🎛️ Volant : ‹ › zap · ⏯ pause · volume au volant</span>') +
       '</div></div>';
   }
   function hideOldButtons(root) {
@@ -215,17 +219,12 @@
     var wrap = document.createElement('div');
     wrap.innerHTML = barHtml();
     var bar = wrap.firstChild;
-    if (isGrid) {
-      /* Lecteur en grille (Films/Séries/Favoris…) : la rangée va sous la grille,
-         les anciens petits boutons de la colonne d'infos sont cachés. */
-      parent.parentNode.insertBefore(bar, parent.nextSibling);
-      hideOldButtons(videoBox.nextElementSibling);
-    } else {
-      /* Grand lecteur Direct : la rangée va juste sous l'image, avant le
-         nom + programme ; les anciens petits boutons sont cachés. */
-      parent.insertBefore(bar, videoBox.nextSibling);
-      hideOldButtons(bar.nextElementSibling);
-    }
+    /* La rangée transparente se pose en bas de l'image, par-dessus :
+       l'écran de la télé garde toute la place gagnée. Les anciens petits
+       boutons du bloc d'infos sont cachés. */
+    videoBox.appendChild(bar);
+    hideOldButtons(videoBox.nextElementSibling);
+    void isGrid;
     sync();
   }
   /* Plein écran : on ajoute Pause et Son (avec texte) à la barre existante,
@@ -239,7 +238,7 @@
       b.setAttribute('data-tvctl830-action', a);
       b.setAttribute('data-tvctl830-full', '1');
       b.textContent = label;
-      b.style.cssText = 'height:56px;padding:0 18px;border-radius:14px;background:#ffffff26;color:#fff;font-size:18px;font-weight:800;white-space:nowrap';
+      b.style.cssText = 'height:56px;padding:0 18px;border-radius:14px;background:rgba(8,12,18,.48);border:2px solid rgba(255,255,255,.65);box-shadow:0 2px 10px rgba(0,0,0,.45);text-shadow:0 1px 3px #000;color:#fff;font-size:18px;font-weight:800;white-space:nowrap';
       return b;
     };
     nx.parentNode.insertBefore(mk('pause', '⏸ Pause'), nx.nextSibling);
@@ -256,9 +255,9 @@
       b.textContent = paused ? '▶ Reprendre' : '⏸ Pause';
     });
     document.querySelectorAll('[data-tvctl830-action="mute"]').forEach(function (b) {
-      if (!b.dataset.tvctl830Bg) b.dataset.tvctl830Bg = b.style.background || '#1c2331';
+      if (!b.dataset.tvctl830Bg) b.dataset.tvctl830Bg = b.style.background || 'rgba(8,12,18,.48)';
       b.textContent = muted ? '🔇 Son coupé' : '🔊 Son';
-      b.style.background = muted ? '#7f1d1d' : b.dataset.tvctl830Bg;
+      b.style.background = muted ? 'rgba(127,29,29,.72)' : b.dataset.tvctl830Bg;
     });
     document.querySelectorAll('[data-tvctl830-action="fit"]').forEach(function (b) {
       b.textContent = fit === 'cover' ? 'Image entière / Image remplie ✓' : 'Image entière ✓ / Image remplie';

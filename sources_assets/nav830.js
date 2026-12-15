@@ -65,6 +65,20 @@
   const a = current(); if (!a) return '';
   const S = subsOf(a), g = a[1];
   const chip = (s, on) => `<button data-act="nav830:sub:${e(a[0])}:${S.indexOf(s)}" style="height:44px;padding:0 14px;border-radius:12px;font-size:15px;font-weight:700;white-space:nowrap;flex:none;background:${on ? p.acc : p.card2};color:${on ? p.onAcc || '#fff' : p.txt}">${e(s[0])}</button>`;
+  /* Télé : une seule ligne droite tout en haut (demande de Roudousa) —
+     ‹ Loisirs · 📺 Télé · Direct · Favoris · Films · Séries · Rechercher · ⚙
+     côte à côte, pour ne pas perdre d'espace en hauteur. La rangée qui était
+     en dessous dans la page Télé est supprimée (tv822.js ne la rend plus) ;
+     l'espace gagné va au lecteur et aux listes. Boutons toujours grands,
+     lisibles et touchables, aucun débordement : ils se partagent la largeur. */
+  if (a[0] === 'tv' && safe(() => !!window.Tv822 && Tv822.lists().length, false)) {
+   const sec = safe(() => Tv822.V.sec, 'live');
+   const gearOn = ['gear', 'hidden', 'lists', 'home'].includes(sec) || safe(() => !!Tv822.V.edit, false);
+   const tb = (act, label, on, flex) => `<button data-act="${act}" style="flex:${flex || 1};min-width:0;height:58px;padding:4px 6px;border-radius:14px;font-size:21px;font-weight:900;background:${on ? p.acc : p.card2};color:${on ? '#fff' : p.txt};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</button>`;
+   return `<div class="nav830-bar tvtop830" data-nav830="tv" style="display:flex;align-items:center;gap:8px;flex:none;min-width:0">
+   <button data-act="nav830:grp:${g}" style="height:58px;padding:0 14px;border-radius:14px;font-size:17px;font-weight:800;flex:none;background:${p.card2};color:${p.txt};white-space:nowrap">‹ ${e(GN[g])}</button>
+   <b class="nav830-title" style="font-size:22px;white-space:nowrap;margin:0 4px 0 2px;flex:none">${a[2]} ${e(a[3])}</b>${tb('tv822:sec:live', '📺 Direct', sec === 'live')}${tb('tv822:sec:fav', '★ Favoris', sec === 'fav')}${tb('tv822:sec:vod', '🎬 Films', sec === 'vod')}${tb('tv822:sec:series', '🍿 Séries', sec === 'series')}${tb('tv822:sec:search', '🔎 Rechercher', sec === 'search', 1.15)}${tb('tv822:sec:gear', '⚙', gearOn, .5)}</div>`;
+  }
   return `<div class="nav830-bar" data-nav830="${e(a[0])}" style="display:flex;align-items:center;gap:8px;flex:none;min-width:0;overflow-x:auto;scrollbar-width:none">
    <button data-act="nav830:grp:${g}" style="height:46px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:800;flex:none;background:${p.card2};color:${p.txt}">‹ ${e(GN[g])}</button>
    <b class="nav830-title" style="font-size:20px;white-space:nowrap;margin:0 8px 0 4px;flex:none">${a[2]} ${e(a[3])}</b>${S.length > 1 ? S.map(s => chip(s, safe(s[2], false))).join('') : ''}</div>${a[0] === 'stations' ? '<style>.j733>.j733-toolbar,.j733 .j733-actions{display:none!important}</style>' : ''}`;

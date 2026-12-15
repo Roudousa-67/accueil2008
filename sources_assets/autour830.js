@@ -30,7 +30,7 @@
  // [clé, emoji, nom, couleur, requêtes Overpass, rayon m, mots qui la déclenchent]
  const CATS = [
   ['eat', '🍽️', 'Manger', '#e8590c', 'nwr[amenity=restaurant];nwr[amenity=fast_food];nwr[amenity=food_court]', 4000, 'manger restaurant resto faim dejeuner diner pizza pizzeria kebab burger tacos sushi brasserie snack friterie creperie halal fastfood asiatique chinois japonais indien libanais couscous poulet italien winstub flammekueche vegetarien vegan'],
-  ['cafe', '☕', 'Boire un verre', '#a16207', 'nwr[amenity=cafe];nwr[amenity=bar];nwr[amenity=pub];nwr[amenity=ice_cream];nwr[amenity=biergarten]', 3000, 'cafe boire verre bar pub glace the biere salon'],
+  ['cafe', '☕', 'Boire un verre', '#a16207', 'nwr[amenity=cafe];nwr[amenity=bar];nwr[amenity=pub];nwr[amenity=ice_cream];nwr[shop=ice_cream];nwr[cuisine~ice_cream];nwr[amenity=biergarten]', 3000, 'cafe boire verre bar pub glace the biere salon'],
   ['visit', '🏰', 'Visiter', '#7c3aed', 'nwr[tourism=museum];nwr[tourism=attraction];nwr[historic=castle];nwr[historic=monument];nwr[tourism=gallery];nwr[tourism=zoo];nwr[tourism=aquarium]', 25000, 'visiter visite musee chateau monument tourisme expo exposition zoo aquarium patrimoine culture'],
   ['parc', '🌳', 'Parc gratuit', '#16a34a', 'nwr[leisure=park];nwr[leisure=garden][access!=private];nwr[leisure=nature_reserve];nwr[leisure=dog_park]', 8000, 'parc jardin balade balader promenade promener nature foret'],
   ['jeux', '🛝', 'Aire de jeux', '#2563eb', 'nwr[leisure=playground];nwr[playground];nwr[leisure=splash_pad];nwr[leisure=indoor_play]', 8000, 'enfant enfants jouer aire jeux toboggan balancoire tourniquet tyrolienne'],
@@ -242,7 +242,7 @@
   // S.cats reste interne : les types de lieux que les mots de la recherche demandent à
   // OpenStreetMap (kebab → Manger, parc → Parc/Jeux), ce n'est pas un filtre affiché.
   catFilter: null, dirtyToutes: false, tout: false, openSections: {}, fsearch: '', drawerScroll: 0, dirtyTypes: false, guideMode: 'driving',
-  dirtyCat: false, token: 0, fitKey: '', googleNote: '', voice: false,
+  dirtyCat: false, token: 0, fitKey: '', googleNote: '', osmNote: '', voice: false,
   center: null, pendingCenter: null, radiusM: 0, follow: true,
   mapStyle: 'plan', night: false, traffic: false, mapCtlOpen: false,
   compare: [], compareOpen: false, waypoint: null, qrFor: null,
@@ -604,7 +604,7 @@
   const token = S.token;
   const radius = Math.round(Math.min(20000, Math.max(3000, Math.max(...S.res.map(x => x.d)) * 1000 + 1000)));
   const parts = cfg.q.split(';').map(s => s + '(around:' + radius + ',' + me.lat.toFixed(4) + ',' + me.lon.toFixed(4) + ');').join('');
-  getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent('[out:json][timeout:20];(' + parts + ');out center tags 300;'), 25000)
+  getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent('[out:json][timeout:20];(' + parts + ');out center tags 300;'), 40000)
    .then(j => {
     if (token !== S.token) return;
     const pts = (j.elements || []).map(el => {
@@ -667,6 +667,69 @@
  }
  function gCount() { const u = gUsage(); u.n += 1; safe(() => store.set('googlePlacesUsage830', u)); return u.n; }
  const PRICE_G = { PRICE_LEVEL_FREE: 0, PRICE_LEVEL_INEXPENSIVE: 1, PRICE_LEVEL_MODERATE: 2, PRICE_LEVEL_EXPENSIVE: 3, PRICE_LEVEL_VERY_EXPENSIVE: 3 };
+ function gInfo(best) {
+  const coh = best.currentOpeningHours || {}, roh = best.regularOpeningHours || {};
+  return {
+   name: best.displayName && best.displayName.text || '',
+   addr: best.formattedAddress || '',
+   rating: best.rating || 0, count: best.userRatingCount || 0,
+   price: PRICE_G[best.priceLevel] || 0,
+   openNow: coh.openNow != null ? coh.openNow : roh.openNow != null ? roh.openNow : null,
+   weekday: (roh.weekdayDescriptions || coh.weekdayDescriptions || []),
+   phone: best.nationalPhoneNumber || '',
+   website: best.websiteUri || '',
+   wheelchairEntrance: best.accessibilityOptions ? (best.accessibilityOptions.wheelchairAccessibleEntrance ?? null) : null,
+   acceptsCards: best.paymentOptions ? (best.paymentOptions.acceptsCreditCards ?? null) : null,
+   allowsDogs: best.allowsDogs ?? null,
+   restroom: best.restroom ?? null,
+   outdoorSeating: best.outdoorSeating ?? null,
+   goodForChildren: best.goodForChildren ?? null,
+   mapsUri: best.googleMapsUri || '',
+   servesBreakfast: best.servesBreakfast ?? null,
+   reservable: best.reservable ?? null,
+   goodForGroups: best.goodForGroups ?? null,
+   menuForChildren: best.menuForChildren ?? null,
+   photo: best.photos && best.photos[0] && best.photos[0].name || ''
+  };
+ }
+ async function googlePlaces(queryText, me) {
+  const key = gKey();
+  if (!key || gUsage().n >= G_CAP) return null;
+  gCount();
+  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+   method: 'POST',
+   headers: {
+    'Content-Type': 'application/json',
+    'X-Goog-Api-Key': key,
+    'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.regularOpeningHours,places.currentOpeningHours,places.nationalPhoneNumber,places.websiteUri,places.photos,places.accessibilityOptions,places.paymentOptions,places.allowsDogs,places.restroom,places.outdoorSeating,places.goodForChildren,places.googleMapsUri,places.servesBreakfast,places.reservable,places.goodForGroups,places.menuForChildren'
+   },
+   body: JSON.stringify({
+    textQuery: queryText || 'lieux',
+    languageCode: 'fr', regionCode: 'FR', maxResultCount: 20,
+    locationBias: { circle: { center: { latitude: me.lat, longitude: me.lon }, radius: 12000 } }
+   })
+  });
+  if (!r.ok) throw Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j && j.places) || [];
+ }
+ // OpenStreetMap injoignable mais clé Google présente : Google seul, jamais bloqué.
+ async function googleOnlyPlaces(cats, q, me) {
+  const places = await googlePlaces(q && plain(q).length > 2 ? q : catBy(cats.find(c => c !== 'mine') || 'lieu')[2], me);
+  if (!places) return null;
+  const cat = cats.find(c => c !== 'mine') || 'lieu';
+  return places.filter(g => g.location && g.location.latitude != null).map((g, i) => {
+   const info = gInfo(g), la = g.location.latitude, lo = g.location.longitude;
+   return {
+    id: 'google' + i + '|' + la.toFixed(5) + '|' + lo.toFixed(5),
+    name: info.name || catBy(cat)[2], lat: la, lon: lo, cat, t: {}, equip: [],
+    d: havKm(me.lat, me.lon, la, lo), oh: '', open: info.openNow, until: '', next: '',
+    addr: info.addr, phone: info.phone, website: info.website,
+    info: 'Lieu Google (OpenStreetMap injoignable pour cette recherche)',
+    g: info, parkingNear: null, transitNear: null, evNear: null
+   };
+  });
+ }
  async function enrichGoogle(list, queryText, token) {
   const key = gKey();
   if (!key) {
@@ -678,25 +741,10 @@
    return;
   }
   const me = origin(); if (!me || !list.length) return;
-  gCount();
   try {
-   const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
-    method: 'POST',
-    headers: {
-     'Content-Type': 'application/json',
-     'X-Goog-Api-Key': key,
-     'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.regularOpeningHours,places.currentOpeningHours,places.nationalPhoneNumber,places.websiteUri,places.photos,places.accessibilityOptions,places.paymentOptions,places.allowsDogs,places.restroom,places.outdoorSeating,places.goodForChildren,places.googleMapsUri,places.servesBreakfast,places.reservable,places.goodForGroups,places.menuForChildren'
-    },
-    body: JSON.stringify({
-     textQuery: queryText || S.label || 'lieux',
-     languageCode: 'fr', regionCode: 'FR', maxResultCount: 20,
-     locationBias: { circle: { center: { latitude: me.lat, longitude: me.lon }, radius: 12000 } }
-    })
-   });
-   if (!r.ok) throw Error('HTTP ' + r.status);
-   const j = await r.json();
+   const places = await googlePlaces(queryText || S.label || 'lieux', me);
+   if (places == null) return;
    if (token !== S.token) return;
-   const places = (j && j.places) || [];
    let matched = 0;
    for (const x of list) {
     let best = null, bestScore = 0;
@@ -713,29 +761,7 @@
     }
     if (best) {
      matched++;
-     const coh = best.currentOpeningHours || {}, roh = best.regularOpeningHours || {};
-     x.g = {
-      name: best.displayName && best.displayName.text || '',
-      addr: best.formattedAddress || '',
-      rating: best.rating || 0, count: best.userRatingCount || 0,
-      price: PRICE_G[best.priceLevel] || 0,
-      openNow: coh.openNow != null ? coh.openNow : roh.openNow != null ? roh.openNow : null,
-      weekday: (roh.weekdayDescriptions || coh.weekdayDescriptions || []),
-      phone: best.nationalPhoneNumber || '',
-      website: best.websiteUri || '',
-      wheelchairEntrance: best.accessibilityOptions ? (best.accessibilityOptions.wheelchairAccessibleEntrance ?? null) : null,
-      acceptsCards: best.paymentOptions ? (best.paymentOptions.acceptsCreditCards ?? null) : null,
-      allowsDogs: best.allowsDogs ?? null,
-      restroom: best.restroom ?? null,
-      outdoorSeating: best.outdoorSeating ?? null,
-      goodForChildren: best.goodForChildren ?? null,
-      mapsUri: best.googleMapsUri || '',
-      servesBreakfast: best.servesBreakfast ?? null,
-      reservable: best.reservable ?? null,
-      goodForGroups: best.goodForGroups ?? null,
-      menuForChildren: best.menuForChildren ?? null,
-      photo: best.photos && best.photos[0] && best.photos[0].name || ''
-     };
+     x.g = gInfo(best);
      if (!x.addr && x.g.addr) x.addr = x.g.addr;
      if (!x.phone && x.g.phone) x.phone = x.g.phone;
      if (!x.website && x.g.website) x.website = x.g.website;
@@ -1030,6 +1056,63 @@
  const withCap = (promise, ms) => Promise.race([promise,
   new Promise((_, rej) => setTimeout(() => rej(Error('délai réseau dépassé')), ms))]);
 
+ // ---------- Repli Nominatim (même OpenStreetMap, autre porte d'entrée) ----------
+ // Quand les serveurs Overpass sont en panne/saturés, Nominatim répond
+ // encore (vérifié le 15/12/2026 : « ice cream » autour de Strasbourg).
+ // Il cherche par mot-clé : on traduit les mots français courants vers le
+ // type OpenStreetMap, sinon on envoie la recherche telle quelle.
+ const NOMI_WORDS = [
+  [/glace|glacier/, 'ice cream'], [/kebab|doner/, 'kebab'], [/pizza/, 'pizza'],
+  [/pharmacie/, 'pharmacy'], [/boulangerie|pain/, 'bakery'], [/supermarche|courses/, 'supermarket'],
+  [/toilettes|\bwc\b/, 'toilets'], [/parking|garer/, 'parking'], [/hotel|dormir/, 'hotel'],
+  [/musee/, 'museum'], [/piscine|nager/, 'swimming pool'], [/cinema/, 'cinema'],
+  [/garage|depanneur/, 'car repair'], [/essence|carburant|station/, 'fuel'],
+  [/recharge|borne/, 'charging station'], [/distributeur|argent/, 'atm'], [/banque/, 'bank'],
+  [/poste|colis/, 'post office'], [/veterinaire|veto/, 'veterinary'], [/laverie/, 'laundry'],
+  [/lavage/, 'car wash'], [/pneu/, 'tyres'], [/cafe/, 'cafe'], [/\bbar\b|biere/, 'bar'],
+  [/restaurant|manger|resto/, 'restaurant'], [/parc|jardin/, 'park'], [/hopital|urgences/, 'hospital'],
+  [/theatre|spectacle/, 'theatre'], [/camping/, 'camp site'], [/velo/, 'bicycle rental']
+ ];
+ const NOMI_CATS = { eat: 'restaurant', cafe: 'cafe', visit: 'museum', parc: 'park', jeux: 'playground', swim: 'swimming pool', sport: 'sports centre', out: 'cinema', sleep: 'hotel', shop: 'supermarket', wc: 'toilets', atm: 'atm', bank: 'bank', fuel: 'fuel', ev: 'charging station', parking: 'parking', relais: 'parking', pharma: 'pharmacy', spectacle: 'theatre', mall: 'shopping mall', magasins: 'shop', urgences: 'hospital', garage: 'car repair', lavage: 'car wash', pneus: 'tyres', laverie: 'laundry', poste: 'post office', eau: 'drinking water', velos: 'bicycle rental', veto: 'veterinary', view: 'viewpoint' };
+ async function nominatimPlaces(cats, q, me) {
+  const w = plain(q);
+  const hit = NOMI_WORDS.find(([re]) => re.test(w));
+  const term = hit ? hit[1] : (q && plain(q).length > 2 ? q : NOMI_CATS[cats.find(c => c !== 'mine')] || '');
+  if (!term) return null;
+  const radiusKm = Math.max(2, Math.min(25, (S.radiusM || 5000) / 1000));
+  const dLat = radiusKm / 111, dLon = radiusKm / (111 * Math.max(.3, Math.cos(rad(me.lat))));
+  const viewbox = [me.lon - dLon, me.lat + dLat, me.lon + dLon, me.lat - dLat].map(v => v.toFixed(5)).join(',');
+  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&addressdetails=1&extratags=1&namedetails=1&bounded=1&accept-language=fr&viewbox=' + viewbox + '&q=' + encodeURIComponent(term);
+  const j = await getJSON(url, 15000);
+  if (!Array.isArray(j)) throw Error('réponse Nominatim illisible');
+  return j.map(r => {
+   const a = r.address || {}, x = r.extratags || {}, nd = r.namedetails || {};
+   const name = nd.name || String(r.display_name || '').split(',')[0].trim();
+   const tags = {
+    name, amenity: r.type || '', opening_hours: x.opening_hours || '',
+    phone: x.phone || x['contact:phone'] || '', website: x.website || x['contact:website'] || '',
+    'addr:housenumber': a.house_number || '', 'addr:street': a.road || '',
+    'addr:postcode': a.postcode || '', 'addr:city': a.city || a.town || a.village || ''
+   };
+   return makePlace({ type: (r.osm_type || 'n')[0], id: r.osm_id, lat: +r.lat, lon: +r.lon, tags }, cats, me);
+  }).filter(Boolean);
+ }
+ // ---------- Cache des derniers résultats (même recherche, même coin) ----------
+ function cacheSave(cats, q, me, list) {
+  safe(() => store.set('am830cache', {
+   at: Date.now(), q: plain(q), cats: cats.join(','), lat: me.lat, lon: me.lon,
+   res: list.slice(0, 60).map(x => ({ ...x, g: x.g || null, parkingNear: null, transitNear: null, evNear: null }))
+  }));
+ }
+ function cacheLoad(cats, q, me) {
+  const c = safe(() => store.get('am830cache', null), null);
+  if (!c || !Array.isArray(c.res) || !c.res.length) return null;
+  if (c.q !== plain(q) || c.cats !== cats.join(',')) return null;
+  if (Date.now() - c.at > 7 * 24 * 3600e3) return null;
+  if (havKm(me.lat, me.lon, c.lat, c.lon) > 3) return null;
+  return { at: c.at, res: c.res.map(x => ({ ...x, d: havKm(me.lat, me.lon, x.lat, x.lon) })) };
+ }
+
  async function search(cats, q, forceRoad) {
   const me = origin();
   const token = ++S.token;
@@ -1043,14 +1126,14 @@
   // sinon c'est sa recherche, sur « Toutes ».
   S.label = (S.catFilter ? catBy(S.catFilter)[1] + ' ' + catBy(S.catFilter)[2] : q ? '« ' + q + ' »' : S.center ? '📍 Autour du point choisi' : '🌍 Tout autour de toi') + (S.center && (q || S.catFilter) ? ' · point choisi' : '');
   if (!me) { S.res = []; S.err = 'Position GPS inconnue pour l’instant. Attends le GPS, puis touche ↻ Actualiser.'; redraw(); return; }
-  S.busy = true; S.err = ''; S.googleNote = '';
+  S.busy = true; S.err = ''; S.googleNote = ''; S.osmNote = '';
   redraw();
   try {
    let list = [];
    if (cats.includes('mine')) list = list.concat(minePlaces(me));
    if (!cats.length || cats.some(c => c !== 'mine')) {
     const url = 'https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(overpassQuery(cats, q, me));
-    const j = await withCap(getJSON(url, 30000), 25000);
+    const j = await withCap(getJSON(url, 45000), 46000);
     if (token !== S.token) return;
     const seen = new Set();
     const raw = (j.elements || []).map(el => makePlace(el, cats, me)).filter(Boolean).filter(x => {
@@ -1067,7 +1150,16 @@
      return true;
     }));
    }
+   if (!list.length && cats.some(c => c !== 'mine')) {
+    const extra = await nominatimPlaces(cats, q, me).catch(() => null);
+    if (token !== S.token) return;
+    if (extra && extra.length) {
+     list = extra;
+     S.osmNote = 'Lieux trouvés via Nominatim (OpenStreetMap), en complément des serveurs Overpass.';
+    }
+   }
    S.res = list.sort((a, b) => a.d - b.d).slice(0, 160);
+   if (S.res.length) cacheSave(cats, q, me, S.res);
    if (!S.radiusM && S.res.length) S.radiusM = Math.round(Math.max(...S.res.map(x => x.d)) * 1000);
    S.fitKey = 's' + token;
    if (!S.res.length) S.err = cats.includes('mine') && cats.length === 1
@@ -1075,8 +1167,36 @@
     : S.tout ? 'Rien trouvé autour de toi pour l’instant. Touche ↻ Actualiser pour réessayer.' : 'Rien trouvé dans le coin pour cette recherche. Essaie un autre mot.';
   } catch (err) {
    if (token !== S.token) return;
-   S.res = [];
-   S.err = 'Recherche impossible pour le moment (réseau OpenStreetMap ?). Vérifie la connexion, puis touche ↻ Actualiser.';
+   // Les serveurs Overpass sont en panne/saturés (vu en 4G le 15/12/2026) :
+   // on ne s'arrête pas là. 1) Nominatim (OpenStreetMap), 2) Google seul si
+   // une clé est enregistrée, 3) derniers résultats gardés pour cette même
+   // recherche dans le même coin. Erreur seulement si tout échoue vraiment.
+   let fallback = await nominatimPlaces(cats, q, me).catch(() => null);
+   if (token !== S.token) return;
+   if (fallback && fallback.length) {
+    S.osmNote = 'Serveurs OpenStreetMap (Overpass) injoignables pour le moment : lieux via Nominatim (OpenStreetMap).';
+   } else if (gKey()) {
+    fallback = await googleOnlyPlaces(cats, q, me).catch(() => null);
+    if (token !== S.token) return;
+    if (fallback && fallback.length) S.osmNote = 'OpenStreetMap injoignable pour le moment : lieux Google seuls (ta clé).';
+   }
+   if (fallback && fallback.length) {
+    S.res = fallback.sort((a, b) => a.d - b.d).slice(0, 160);
+    cacheSave(cats, q, me, S.res);
+   } else {
+    const cached = cacheLoad(cats, q, me);
+    if (cached) {
+     S.res = cached.res.sort((a, b) => a.d - b.d);
+     S.osmNote = 'Réseau OpenStreetMap injoignable : derniers résultats gardés du ' +
+      new Date(cached.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' +
+      new Date(cached.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) +
+      ' pour cette recherche dans ce coin. Touche ↻ Actualiser pour réessayer.';
+    } else {
+     S.res = [];
+     S.err = 'Recherche impossible pour le moment : les serveurs OpenStreetMap (Overpass et Nominatim) ne répondent pas' +
+      (gKey() ? ', et Google non plus' : '') + ', malgré la connexion. Réessaie dans quelques minutes avec ↻ Actualiser.';
+    }
+   }
   }
   S.busy = false;
   redraw();
@@ -1084,7 +1204,7 @@
    fetchRoad(S.res, !!forceRoad);
    ensureNearbyForFilters();
    if (S.F.plus.tplaceslibres) ensurePlacesLibres();
-   if (!S.tout) enrichGoogle(S.res, q && plain(q).length > 2 ? q : S.label.replace(/[^\p{L}\p{N} ,/-]/gu, '').trim(), token);
+   if (!S.tout && !/lieux Google seuls/.test(S.osmNote)) enrichGoogle(S.res, q && plain(q).length > 2 ? q : S.label.replace(/[^\p{L}\p{N} ,/-]/gu, '').trim(), token);
   }
  }
  function go(q) {
@@ -1104,7 +1224,7 @@
   S.token++; // annule toute recherche en cours : ses résultats ne s'afficheront pas
   S.q = ''; S.cats = []; S.label = ''; S.res = null; S.busy = false; S.err = '';
   S.sel = null; S.catFilter = null; S.dirtyCat = false; S.dirtyToutes = false; S.dirtyTypes = false;
-  S.tout = false; S.googleNote = ''; S.fitKey = ''; S.radiusM = 0;
+  S.tout = false; S.googleNote = ''; S.osmNote = ''; S.fitKey = ''; S.radiusM = 0;
   S.center = null; S.pendingCenter = null; S.compare = []; S.compareOpen = false; S.follow = true;
   S.waypoint = null; S.qrFor = null; S.nearbyBusy = {}; S.nearbyDone = {};
   if (!keepDrawer) S.drawer = false;
@@ -1369,7 +1489,7 @@
   }
   return head + bannersHtml() + filterBannerHtml(list) +
    `<div class="am830-list">${list.slice(0, 80).map(x => rowHtml(x, best)).join('')}</div>` +
-   `<p class="am830-src">${e(S.googleNote || 'Lieux OpenStreetMap.')} Distances et temps par la route (OSRM) ; « ≈ » = estimation quand le calcul par la route est indisponible.</p>`;
+   `<p class="am830-src">${e([S.osmNote, S.googleNote].filter(Boolean).join(' ') || 'Lieux OpenStreetMap.')} Distances et temps par la route (OSRM) ; « ≈ » = estimation quand le calcul par la route est indisponible.</p>`;
  }
  // ---------- Fiche lieu ----------
  function hoursCompare(x) {
@@ -1492,7 +1612,7 @@
   S.parkingBusy[x.id] = true;
   try {
    const q = '[out:json][timeout:15];nwr[amenity=parking][access!=private](around:1000,' + x.lat.toFixed(4) + ',' + x.lon.toFixed(4) + ');out center tags 20;';
-   const j = await getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), 20000);
+   const j = await getJSON('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), 40000);
    const list = (j.elements || []).map(el => makePlace(el, ['parking'], { lat: x.lat, lon: x.lon })).filter(Boolean).sort((a, b) => a.d - b.d);
    if (list.length) x.parkingNear = { name: list[0].name, d: list[0].d, free: freeOf(list[0]), lat: list[0].lat, lon: list[0].lon };
   } catch (err) { /* parking inconnu : on le dit dans la fiche, sans inventer */ }
@@ -2441,5 +2561,5 @@
 
 `;
  document.head.appendChild(css);
- window.Autour830 = { S, CATS, PLUS, PLUS_GROUPS, plusState, sundayOf, timeOf, googleUrl, go, searchCat, searchAll, resetIdle, closesSoonMin, idleSuggestions, activeFilters, view, bestOf, score, parseQuery, budgetOf, halalOf, freeOf, gUsage, G_CAP };
+ window.Autour830 = { S, CATS, PLUS, PLUS_GROUPS, plusState, sundayOf, timeOf, googleUrl, go, searchCat, searchAll, resetIdle, closesSoonMin, idleSuggestions, activeFilters, view, bestOf, score, parseQuery, budgetOf, halalOf, freeOf, gUsage, G_CAP, nominatimPlaces, overpassQuery };
 })();

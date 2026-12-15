@@ -1,4 +1,4 @@
-/* Stations — plan validé :
+/* Stations — plan validé par Roudousa :
    proposition 1 : carte géante à gauche (~70 %), stations détaillées à droite.
    SANS Rentabilité, SANS filtre Enseignes, SANS Paiement, SANS Pays.
    Remontée comme les autres pages Route (Autour de moi, Tram et bus, Voyages) :
@@ -114,7 +114,28 @@
  // 1) Logo officiel via Wikidata (propriété P154) servi par Wikimedia Commons.
  // 2) Sinon icône du site officiel (site déclaré dans Wikidata, P856 ; à défaut domaine connu).
  // 3) Sinon initiales aux couleurs de la marque. Jamais de faux logo, jamais de trou vide.
- const brandOf = s => safe(() => window.St761 ? St761.brandOf(s) : null, null) || { key: 'Autres', label: 'Autre station', col: '#5f6b78', short: '⛽' };
+ const brandOf = s => safe(() => window.St761 ? St761.brandOf(s) : null, null) || { key: 'Autres', label: 'Autre station', col: '#5f6b78', short: '⛽', known: false };
+ // Nom montré partout (liste, fiche en grand, bulles) : la vraie enseigne si
+ // elle est connue, sinon le vrai nom de la station, sinon le nom du lieu
+ // (« Station de Lingolsheim ») — jamais un nom inventé.
+ const isGeneric = s => s.genericName === true || /^station( de | du | des | d['’])?/i.test(String(s.name || '').trim()) && !brandOf(s).known && !(s.osmName || (s.tags && s.tags.name));
+ function displayName(s) {
+  const b = brandOf(s);
+  if (b.known) return b.label;
+  const real = String(s.osmName || (s.tags && s.tags.name) || '').trim();
+  if (real) return real;
+  return String(s.name || 'Station').trim();
+ }
+ // Sous-titre honnête quand l'enseigne n'est dans aucune source.
+ function brandNote(s) {
+  const b = brandOf(s);
+  if (b.known) {
+   const real = String(s.osmName || (s.tags && s.tags.name) || s.name || '').trim();
+   return real && real.toLowerCase() !== b.label.toLowerCase() && !isGeneric(s) ? real : '';
+  }
+  const op = String(s.operator || (s.tags && s.tags.operator) || '').trim();
+  return 'Enseigne non renseignée dans les sources' + (op ? ' · exploitant : ' + op : '');
+ }
  const LOGO_SEARCH = { // noms ambigus : on précise la recherche Wikidata
   'JET': 'JET Tankstelle', 'Star': 'Star Tankstelle', 'HEM': 'HEM Tankstelle', 'bft': 'bft Tankstelle',
   'Q1': 'Q1 Tankstelle', 'Sprint': 'Sprint Tankstelle', 'Classic': 'Classic Tankstelle', 'Score': 'Score Tankstelle',
@@ -133,15 +154,23 @@
  };
  const logoCache = new Map(); // clé enseigne -> {at, urls:[...]} (urls vide = aucun logo trouvé)
  const logoPending = new Set();
- function initials(b) {
-  if (b.key === 'Autres' || b.key === 'Indépendante') return '⛽';
-  if (b.short && b.short.length <= 3 && b.short !== '⛽') return b.short;
-  const words = String(b.label || '').replace(/[^A-Za-zÀ-ÿ0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+ function initials(b, s) {
+  if (b.known && b.short && b.short.length <= 3 && b.short !== '⛽') return b.short;
+  // Aucun logo connu : initiales colorées du nom affiché (sans « Station de »),
+  // jamais l'icône générique seule.
+  const base = b.known ? b.label : (s ? displayName(s).replace(/^station\s+(de\s+|du\s+|des\s+|d['’]\s*)/i, '') : b.label);
+  const words = String(base || '').replace(/[^A-Za-zÀ-ÿ0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
   if (!words.length) return '⛽';
   return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
  }
+ // Couleur stable du repli quand l'enseigne est inconnue (même station = même couleur).
+ function fallbackCol(s) {
+  const txt = displayName(s); let h = 0;
+  for (let i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) >>> 0;
+  return `hsl(${h % 360},55%,38%)`;
+ }
  const badgeFg = col => { const n = parseInt(String(col).slice(1), 16); if (!Number.isFinite(n)) return '#fff'; const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (r * .299 + g * .587 + b * .114) > 165 ? '#1d2733' : '#fff'; };
- function logo(s, n) {
+ function logo(s, n, wide) {
   // Carré fixe (bulle de la carte, liste, fiche) : le logo ENTIER tient dans le carré,
   // réduit à ~82 % avec du blanc autour (object-fit:contain strict, voir le CSS plus bas) :
   // jamais zoomé, jamais coupé, jamais déformé — un logo large type TotalEnergies tient
@@ -151,11 +180,12 @@
   // chargement est réellement terminé et vérifié (voir checkLogo) — jamais à l'avance
   // dès qu'une adresse est connue : c'était le bug des cases blanches sur iPhone
   // (initiales masquées, image lente, bloquée ou vide, carré blanc).
-  const b = brandOf(s), h = n || 32;
-  const hit = logoCache.get(b.key);
+  const b = brandOf(s), h = n || 32, w = wide ? Math.round(h * 1.7) : h;
+  const col = b.known ? b.col : fallbackCol(s);
+  const hit = b.known ? logoCache.get(b.key) : null;
   const url = hit && hit.urls.length ? hit.urls[0] : '';
-  return `<span class="st830-logo" title="${e(b.label)}" aria-label="Logo ${e(b.label)}" style="width:${h}px;height:${h}px">
-   <i class="st830-logo-fb" style="background:${e(b.col)};color:${badgeFg(b.col)};font-size:${Math.max(11, Math.round(h * .4))}px">${e(initials(b))}</i>
+  return `<span class="st830-logo${wide ? ' st830-logo-wide' : ''}" title="${e(displayName(s))}" aria-label="Logo ${e(displayName(s))}" style="width:${w}px;height:${h}px">
+   <i class="st830-logo-fb" style="background:${e(col)};color:${badgeFg(col)};font-size:${Math.max(11, Math.round(h * .4))}px">${e(initials(b, s))}</i>
    <img data-st830-logo="${e(b.key)}" data-st830-idx="0" alt="" decoding="async" referrerpolicy="no-referrer" ${url ? `src="${e(url)}"` : ''}></span>`;
  }
  async function fetchJson(url) {
@@ -243,7 +273,7 @@
  }
  function ensureLogos(list) {
   const brands = new Map();
-  for (const s of list || []) { const b = brandOf(s); if (b.key !== 'Autres' && b.key !== 'Indépendante') brands.set(b.key, b); }
+  for (const s of list || []) { const b = brandOf(s); if (b.known && b.key !== 'Indépendante') brands.set(b.key, b); }
   for (const b of brands.values()) {
    const hit = logoCache.get(b.key);
    if (logoPending.has(b.key)) continue;
@@ -325,7 +355,8 @@
   const pay = `Carte : ${s.auto24 ? 'oui, automate CB 24h/24' : s.card === true ? 'oui' : s.card === false ? 'non' : 'non renseigné'} · Espèces : ${s.cash === true ? 'oui' : s.cash === false ? 'non' : 'non renseigné'}${s.dab ? ' · distributeur de billets' : ''}`;
   const sv = safe(() => window.St761 ? St761.services(s) : [], []);
   const gps = defaultGps();
-  return `<div class="st738-card"><div class="st738-card-h"><div><span class="st830-name">${logo(s, 42)}<b>${e(s.name)}</b></span><small>${e(distTxt(s))} · ${e(s.addr || '')}</small></div><button type="button" class="st830-chip" data-act="st738:pick:-1">Fermer</button></div>
+  const note = brandNote(s);
+  return `<div class="st738-card st830-card"><div class="st738-card-h st830-card-h">${logo(s, 76, true)}<div class="st830-card-t"><b class="st830-big">${e(displayName(s))}</b>${note ? `<small class="st830-note">${e(note)}</small>` : ''}<small>${e(distTxt(s))} · ${e(s.addr || '')}</small></div><button type="button" class="st830-chip" data-act="st738:pick:-1">Fermer</button></div>
    <div class="st738-prices">${prices || '<div><small>Prix</small><b>non publiés</b></div>'}${s.adblue === true ? '<div><small>AdBlue</small><b>disponible</b></div>' : ''}</div>
    <p>${e(pay)}${s.hours ? ' · Horaires : ' + e(s.hours) : ''}</p>
    <div class="st738-badges">${tags(s, f.fuel)}</div>
@@ -359,8 +390,8 @@
    const c = priceColor(s, low, high), ct = priceColor(s, low, high, 58);
    const marks = [s.id === nearId ? 'la + proche' : '', s.id === cheapId ? 'la moins chère' : ''].filter(Boolean).join(' · ');
    return `<div class="st830-row${pick && pick.id === s.id ? ' on' : ''}" style="border-left:6px solid ${c}">
-    <button type="button" class="st830-main" data-act="st738:pick:${e(s.id)}" aria-label="Fiche de ${e(s.name)}">
-     <span class="st830-name">${logo(s, 34)}<b>${e(s.name)}</b></span>
+    <button type="button" class="st830-main" data-act="st738:pick:${e(s.id)}" aria-label="Fiche de ${e(displayName(s))}">
+     <span class="st830-name">${logo(s, 40)}<b>${e(displayName(s))}</b></span>
      <small class="st830-dist">${e(distTxt(s))}</small>
      <small class="st830-addr">${s.c === 'DE' ? 'Allemagne · ' : ''}${e(s.addr || '')}</small>
      <span class="st738-badges">${tags(s, f.fuel)}</span>
@@ -420,7 +451,7 @@
    const os = openState(s);
    const icon = L.divIcon({
     className: 'st738-pin', iconSize: null, iconAnchor: [0, 0],
-    html: `<div class="st738-bub st830-bub${on ? ' on' : ''}${s.closed ? ' off' : ''}" style="--c:${c};--fg:${fg}" title="${e(s.name)}${os ? ' · ' + e(os[0]) : ''}">${logo(s, 48)}<b>${e(text)}</b></div>`
+    html: `<div class="st738-bub st830-bub${on ? ' on' : ''}${s.closed ? ' off' : ''}" style="--c:${c};--fg:${fg}" title="${e(displayName(s))}${os ? ' · ' + e(os[0]) : ''}">${logo(s, 48)}<b>${e(text)}</b></div>`
    });
    L.marker([s.lat, s.lon], { icon, zIndexOffset: on ? 1000 : Math.round(-s.dist * 10) })
     .addTo(layer).on('click', () => window.act('st738:pick:' + s.id));
@@ -562,8 +593,16 @@
  .st830-f{display:flex;flex-direction:column;gap:7px;font-size:15px;font-weight:700;color:#dbe2ec}
  .st830-f select{height:58px;border-radius:12px;border:1px solid #ffffff33;background:#1c212b;color:#fff;font:600 18px Inter,sans-serif;padding:0 14px;width:100%}
  .st830-see{margin-top:auto;min-height:60px;border-radius:14px;background:#1e9e4a;color:#fff;font-size:19px;font-weight:800}
+ .st830-card-h{display:flex;align-items:center;gap:14px;min-width:0}
+ .st830-card-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+ .st830-card-t small{color:#4a5562;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .st830-big{font-size:30px;line-height:1.08;font-weight:850;letter-spacing:-.3px;color:#141a22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .st830-note{font-weight:650}
+ .st830-logo-wide{border-radius:12px}
+ #stage.r830-compact .st830-big{font-size:25px}
+ #stage.r830-short .st830-big{font-size:23px}
  .st830-chip{min-height:44px;padding:0 16px;border-radius:11px;background:#e8edf3;color:#1d2733;font-size:15px;font-weight:700}
  .st830-chip.on{background:#1f6fd1;color:#fff}`;
  document.head.appendChild(css);
- window.Stations830 = { isDrawerOpen: () => drawerOpen, distOf, distTxt, openState, priceColor, defaultGps, gpsUrl, logoCache, paintLogos };
+ window.Stations830 = { isDrawerOpen: () => drawerOpen, distOf, distTxt, openState, priceColor, defaultGps, gpsUrl, logoCache, paintLogos, displayName, brandNote, logo };
 })();

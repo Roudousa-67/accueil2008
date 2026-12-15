@@ -153,7 +153,7 @@
   options: null, sel: 0, optMsg: '', wantKind: '', preparing: false,
   timeValue: [0, 10, 20].includes(+safe(() => store.get('voyTimeValue830', 10), 10)) ? +safe(() => store.get('voyTimeValue830', 10), 10) : 10,
   avoidToll: false, voice: false, mapCtl: false, style: 'plan', night: false,
-  savedMsg: '', searchOpen: false, detailOpen: false, view: 'depart',
+  savedMsg: '', searchOpen: false, detailOpen: false, view: 'depart', bigMap: false, cmp: null, cmpOpen: true,
   roundTrip: false, passengers: 1, fulliMsg: '', countries: null
  };
  const pauseEvery = () => +safe(() => store.get('pause818', 120), 120) || 120;
@@ -365,7 +365,7 @@
   }
   // Recherche lancée : le panneau se replie tout seul, la carte et
   // les résultats prennent toute la place.
-  V.searchOpen = false;
+  V.searchOpen = false; V.bigMap = false; // résultats à droite d'abord
   V.preparing = true;
   const pts = [me].concat(chosenSteps(), [V.dest]);
   V.busy = 'Calcul des 3 itinéraires : avec péages, compromis, sans péage…';
@@ -406,6 +406,7 @@
    let start = 0;
    if (V.wantKind) { const k = V.options.findIndex(o => o.kind === V.wantKind); if (k >= 0) start = k; V.wantKind = ''; }
    else if (V.avoidToll) { const k = V.options.findIndex(o => o.kind === 'sans'); if (k >= 0) start = k; }
+   V.cmp = V.options.map((o, i) => i).slice(0, 3);
    selectOption(start, true);
    redraw();
    const rb = document.querySelector('.vy830-route');
@@ -569,8 +570,6 @@
   </div>
   <div class="vy830-subhead">🎫 Vignettes</div>
   ${countries}
-  <div class="vy830-subhead">🌦️ Météo route</div>
-  ${wxAlertHtml() || '<p class="vy830-mut">' + e(V.wxMsg || 'Météo : chargement…') + '</p>'}
   </section>`;
  }
 
@@ -652,7 +651,6 @@
    ${row('Entrée / sortie de péage', e(blocksTxt(o)))}
    ${row('Tronçons', (segs ? segs + ' · ' : '') + n1(freeKm) + ' km gratuits' + (o.hwyKm > 5 ? ' · ' + n1(o.hwyKm) + ' km d’autoroute au total' : ''))}
    ${row('Pauses', (V.stops && V.stops.length ? V.stops.length + ' × 15 min (toutes les ' + dur(pauseEvery()) + ')' : 'aucune'))}
-   ${row('Météo du trajet', wxTxt)}
    ${row('🛣️ Péages (estimation)', n1(o.tollKm || 0) + ' km à péage ≈ <b>' + eur(f.toll) + '</b>')}
    ${row('💶 Total à payer', '≈ <b>' + eur(f.money) + '</b> (péages seuls)')}
    ${V.timeValue ? row('Avec ton heure à ' + V.timeValue + ' €', '≈ ' + eur(f.score)) : ''}
@@ -704,6 +702,79 @@
   if (!o.tollBlocks || !o.tollBlocks.length) return o.tollKm > 1 ? 'Péage sur ' + n1(o.tollKm) + ' km' : 'Jamais d’autoroute à péage';
   return o.tollBlocks.map(b => 'Péage du km ' + Math.round(b.from) + ' au km ' + Math.round(b.to)).join(' · ');
  }
+ // ---------- Comparateur 2 ou 3 routes côte à côte (sans temps) ----------
+ // Kilomètres, prix de l'essence, prix du péage, total. La plus
+ // rentable (total essence + péage le plus bas) en vert, avec
+ // l'économie vs la plus chère des routes comparées. Essence depuis
+ // le dernier plein rentré (prix au litre + consommation entre pleins
+ // quand elle est calculable), sinon estimation étiquetée.
+ function fuelInfo() {
+  const fills = safe(() => (typeof fuelLog === 'function' ? fuelLog() : store.get('fuelLog', [])), []) || [];
+  const last = fills.filter(f => f && f.l > 0 && f.e > 0).slice(-1)[0];
+  let priceL = last ? last.e / last.l : 0;
+  const fromFill = priceL > 0.5 && priceL < 4;
+  if (!fromFill) {
+   // Dernier prix d'essence rentré dans l'app (réglage fuelPrice,
+   // mis à jour à chaque plein). Aucun prix rentré : on le dit,
+   // on n'invente pas de prix.
+   const stored = Number(safe(() => store.get('fuelPrice', 0), 0));
+   priceL = stored > 0.5 && stored < 4 ? stored : 0;
+  }
+  let cons = 0, consFromFills = false;
+  const withKm = fills.filter(f => f && f.l > 0 && f.k > 0);
+  if (withKm.length >= 2) {
+   const a = withKm[withKm.length - 2], b = withKm[withKm.length - 1];
+   if (b.k > a.k) { const c = b.l / (b.k - a.k) * 100; if (c > 2 && c < 25) { cons = c; consFromFills = true; } }
+  }
+  if (!cons) cons = safe(() => (typeof fuelCons === 'function' ? fuelCons() : 0), 0)
+   || Number(String(safe(() => store.get('consFallback', ''), '')).replace(',', '.')) || 6.0;
+  const eurL = priceL.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  const consTxt = (Math.round(cons * 10) / 10).toLocaleString('fr-FR');
+  return {
+   priceL, cons, perKm: priceL ? cons / 100 * priceL : 0, hasPrice: !!priceL,
+   label: !priceL
+    ? 'Essence : aucun prix rentré dans l’app pour l’instant — rentre un plein ou ton prix au litre, et l’essence sera calculée avec. En attendant, totaux = péage seul.'
+    : fromFill
+     ? 'Essence : dernier plein ' + eurL + ' €/L · consommation ' + consTxt + ' L/100 km' + (consFromFills ? ' (entre tes pleins)' : ' (réglée)')
+     : 'Essence : dernier prix rentré dans l’app ' + eurL + ' €/L · consommation ' + consTxt + ' L/100 km (réglée)'
+  };
+ }
+ function comparatorHtml() {
+  if (!V.options || V.options.length < 2) return '';
+  if (!Array.isArray(V.cmp) || V.cmp.length < 2) V.cmp = V.options.map((o, i) => i).slice(0, 3);
+  const chosen = V.cmp.filter(i => V.options[i]).slice(0, 3);
+  const fi = fuelInfo(), rk = ranking();
+  const rows = chosen.map(i => {
+   const o = V.options[i], k = KIND[o.kind] || KIND.rapide;
+   const fuel = o.km * fi.perKm, toll = rk ? rk.costs[i].toll : (o.tollKm || 0) * baseFigures().tollRate;
+   return { i, o, k, fuel, toll, total: fuel + toll };
+  });
+  const best = rows.reduce((a, b) => b.total < a.total ? b : a);
+  const worst = rows.reduce((a, b) => b.total > a.total ? b : a);
+  const saving = worst.total - best.total;
+  const lab = o => o.kind === 'compromis' ? 'Compromis' : (KIND[o.kind] || KIND.rapide).lab;
+  const colorName = o => o.kind === 'rapide' ? 'la bleue' : o.kind === 'compromis' ? 'l’orange' : o.kind === 'sans' ? 'la verte' : lab(o);
+  const cell = (r, val, cls) => `<div class="vy830-cmpcell ${cls || ''}${r.i === best.i ? ' best' : ''}">${val}</div>`;
+  const cmpBtn = `<button type="button" class="vy830-cmpbtn" data-act="voy830:cmptoggle" aria-expanded="${V.cmpOpen}" aria-label="${V.cmpOpen ? 'Fermer le comparateur de routes' : 'Comparer deux ou trois routes côte à côte : kilomètres, essence, péage, total'}">⚖️ Comparer les routes<small>2 ou 3 routes côte à côte ${V.cmpOpen ? '⌃' : '⌄'}</small></button>`;
+  if (!V.cmpOpen) return cmpBtn;
+  return cmpBtn + `<section class="vy830-sec vy830-cmpsec" id="vy830cmp"><div class="vy830-sechead"><h3>⚖️ Comparer côte à côte</h3><small>2 ou 3 routes</small></div>
+  <div class="vy830-row vy830-cmpchips" role="group" aria-label="Choisir les routes à comparer, deux ou trois">
+   ${V.options.map((o, i) => { const k = KIND[o.kind] || KIND.rapide, on = chosen.includes(i);
+     return `<button type="button" class="vy830-chip vy830-cmpchip${on ? ' on' : ''}" style="--vy-route:${k.col}" data-act="voy830:cmp:${i}" aria-pressed="${on}" aria-label="${on ? 'Retirer' : 'Ajouter'} la route ${e(lab(o))} ${on ? 'du' : 'au'} comparateur"><span class="vy830-optdot" style="background:${k.col}"></span>${e(lab(o))}</button>`; }).join('')}
+  </div>
+  <div class="vy830-cmp" style="grid-template-columns:minmax(86px,.8fr) repeat(${rows.length},minmax(0,1fr))" role="table" aria-label="Comparaison des routes : kilomètres, essence, péage, total">
+   <div class="vy830-cmpcell head"></div>
+   ${rows.map(r => cell(r, `<span class="vy830-cmpsw" style="background:${r.k.col}"></span><b>${e(lab(r.o))}</b>${r.i === best.i ? '<span class="vy830-cmpwin">🏆 La plus rentable</span>' : ''}`, 'head')).join('')}
+   <div class="vy830-cmpcell rowlab">Kilomètres</div>${rows.map(r => cell(r, `<b>${Math.round(r.o.km)} km</b>`)).join('')}
+   <div class="vy830-cmpcell rowlab">⏱️ Durée</div>${rows.map(r => cell(r, dur(r.o.min))).join('')}
+   <div class="vy830-cmpcell rowlab">⛽ Essence</div>${rows.map(r => cell(r, fi.hasPrice ? `≈ ${eur(r.fuel)}` : '<small>prix non rentré</small>')).join('')}
+   <div class="vy830-cmpcell rowlab">🛣️ Péage</div>${rows.map(r => cell(r, `≈ ${eur(r.toll)}`)).join('')}
+   <div class="vy830-cmpcell rowlab total">${fi.hasPrice ? 'Total' : 'Total (péage seul)'}</div>${rows.map(r => cell(r, `<b>≈ ${eur(r.total)}</b>`, 'total')).join('')}
+  </div>
+  <p class="vy830-cmpverdict">🏆 <b>La plus rentable : ${e(colorName(best.o))}</b> (${e(lab(best.o))}) · ≈ ${eur(best.total)}${saving > 0.005 ? ' · <b>économie ≈ ' + eur(saving) + '</b> vs la plus chère comparée (' + e(colorName(worst.o)) + ')' : ''}</p>
+  <p class="vy830-mut">${e(fi.label)}${fi.hasPrice ? ' · prix au km ≈ ' + fi.perKm.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' €/km.' : ''} Péages estimés.</p>
+  </section>`;
+ }
  function compareHtml() {
   const rk = ranking();
   if (!rk || V.options.length < 2) return V.optMsg ? `<p class="vy830-mut">${e(V.optMsg)}</p>` : '';
@@ -744,7 +815,7 @@
     </span>
     <span class="vy830-optsmall">🛣️ ${e(blocksTxt(o))}${segs ? '<br>' + segs : ''}</span>
     ${o.kind === 'compromis' ? mixteNote(rk) : ''}
-    <span class="vy830-optfoot"><span>${e(delta)}</span><b>${i === V.sel ? 'Détail ci-dessous ↓' : 'Voir le détail ›'}</b></span>
+    <span class="vy830-optfoot"><span>${e(delta)}</span><b>Voir en grand sur la carte ›</b></span>
    </button>`;
   }).join('');
   const win = V.options[rk.rentable], winCost = rk.costs[rk.rentable];
@@ -777,6 +848,7 @@
   const tollSub = V.r.tollKm > 1 ? n1(V.r.tollKm) + ' km à péage × ' + String(f.tollRate).replace('.', ',') + ' €/km'
     : 'Aucun péage sur cet itinéraire';
   return `<div class="vy830-route"><span class="vy830-routeic" aria-hidden="true">🏁</span><span class="vy830-routetxt"><small>Ton trajet</small><b>→ ${e(V.dest.name)}</b>${chosenSteps().length ? `<span>par ${chosenSteps().map(s => e(s.name.split(',')[0])).join(' · ')}</span>` : ''}</span></div>
+  ${comparatorHtml()}
   ${compareHtml()}
   <section class="vy830-sec"><div class="vy830-sechead"><h3>🧭 Itinéraire choisi</h3><span class="vy830-optdot" style="background:${(KIND[V.r.kind] || KIND.rapide).col}"></span><b class="vy830-sectag" style="color:${(KIND[V.r.kind] || KIND.rapide).txt}">${e((KIND[V.r.kind] || KIND.rapide).lab)}</b></div>
   <div class="vy830-kpis">
@@ -797,10 +869,6 @@
      <small>Après ${dur(s.at)} de route · ${s.aire ? '' : 'aire de repos/service à repérer sur place'}${s.wc ? ' · 🚻 ' + s.wc + ' toilettes' : ''}${s.aire ? ' · 🅿️ ' + e(s.aire.name) + ' (' + n1(s.aire.d) + ' km)' : ''}</small></span>
      <button type="button" class="vy830-chip" data-act="voy830:pause:${i}">Y aller</button></div>`;
   }).join('') : `<p class="vy830-mut">Pas de pause obligatoire.</p>`}</section>
-  <section class="vy830-sec"><div class="vy830-sechead"><h3>🌦️ Météo</h3></div>
-  ${V.wx && V.wx.length ? `<div class="vy830-wx">${V.wx.map(w =>
-    `<div class="vy830-wxcell"><small>${e(w.lab)} · ${hm(w.at)}</small><b>${w.ic} ${w.t}°</b><span>${e(w.tx)}${w.pp != null ? ' · pluie ' + w.pp + ' %' : ''}</span></div>`).join('')}</div>`
-   : `<p class="vy830-mut">${e(V.wxMsg || 'Météo : chargement…')}</p>`}</section>
   <section class="vy830-sec vy830-actions"><div class="vy830-sechead"><h3>🚗 Prêt à partir ?</h3></div>
   <button type="button" class="vy830-guide" data-act="voy830:guide">🧭 Guide-moi là-bas</button>
   <button type="button" class="vy830-save" data-act="voy830:save">💾 Garder dans Mes voyages</button>
@@ -943,6 +1011,34 @@
   </div>`;
  }
 
+ // ---------- Mode carte en grand (choix de Roudousa, 2026-12-15) ----------
+ // Rechercher → résultats à DROITE. Toucher un résultat → carte en
+ // GRAND, panneau de droite fermé, et en bas les trois routes en très
+ // grand (couleur du tracé, km, temps, prix). Gros bouton Retour bien
+ // visible pour revenir aux résultats et choisir une autre route ou
+ // une autre destination (🔎 Rechercher reste en haut).
+ function bigRoutesHtml() {
+  // Seulement la route CHOISIE en très grand, dans sa couleur :
+  // kilomètres et prix de péage, sans le temps (choix de Roudousa).
+  // Pour changer : toucher une autre couleur de tracé sur la carte
+  // (même après zoom), ou Retour pour revenir aux résultats.
+  const o = V.options[V.sel] || V.r; if (!o) return '';
+  const k = KIND[o.kind] || KIND.rapide;
+  const rk = safe(() => ranking(), null);
+  const c = rk ? rk.costs[V.sel] : safe(() => routeCost(o), null);
+  const lab = o.kind === 'compromis' ? 'Compromis' : k.lab;
+  const cheapest = rk && V.sel === rk.moinsCher;
+  return `<div class="vy830-bigbar" role="group" aria-label="Route choisie en grand : ${e(lab)}, ${Math.round(o.km)} kilomètres, péages estimés ${c ? eur(c.money) : ''}. Touche une autre couleur sur la carte pour changer de route, Retour pour revenir aux résultats">
+   <button type="button" class="vy830-bigback" data-act="voy830:bigback" aria-label="Retour aux résultats pour choisir une autre route ou une autre destination">‹ Retour<small>résultats</small></button>
+   <button type="button" class="vy830-bigcmp" data-act="voy830:cmpopen" aria-label="Comparer deux ou trois routes côte à côte : kilomètres, essence, péage, total">⚖️ Comparer<small>2 ou 3 routes</small></button>
+   <div class="vy830-bigroute on" style="--vy-route:${k.col};--vy-route-txt:${k.txt}">
+    <span class="vy830-bigsw" aria-hidden="true"></span>
+    <span class="vy830-biglab">${k.ic} ${e(lab)}${cheapest ? ' <em>le moins cher</em>' : ''}<small class="vy830-bighint">Touche une autre couleur sur la carte pour changer</small></span>
+    <span class="vy830-bignums"><b>${Math.round(o.km)} km</b><span>${dur(o.min)}</span>${c ? '<b class="vy830-bigprice">≈ ' + eur(c.money) + '</b><span class="vy830-bigsub">péages estimés</span>' : ''}</span>
+   </div>
+  </div>`;
+ }
+
  // ---------- Page : une seule ligne en haut, carte géante, panneau ----------
  let lastP = null;
  function page(p, view) {
@@ -957,9 +1053,10 @@
     ${searchToggleHtml()}
     <div class="vy830-tabs" role="group" aria-label="Deux catégories Voyages : Prix de péage, Mon compte télépéage Fulli">${chip('depart', '🛣️ Prix de péage')}${chip('compte', '🎫 Mon compte télépéage Fulli')}</div>
    </div>
-   <div class="vy830-grid">
+   <div class="vy830-grid${V.bigMap && view === 'depart' && V.options && V.options.length ? ' big' : ''}">
     <div class="vy830-mapwrap${V.night ? ' night' : ''}${V.style === 'sat' ? ' sat' : ''}"><div id="vy830map" class="vy830-map"></div>${V.busy ? '<div class="vy830-busyoverlay" role="status">⏳ Calcul des itinéraires…</div>' : ''}
-     ${V.options && V.options.length > 1 ? `<div class="vy830-legend">${V.options.map((o, i) => {
+     ${V.bigMap && view === 'depart' && V.options && V.options.length ? bigRoutesHtml() : ''}
+     ${!V.bigMap && V.options && V.options.length > 1 ? `<div class="vy830-legend">${V.options.map((o, i) => {
        const c = safe(() => routeCost(o), null);
        const kc = (KIND[o.kind] || KIND.rapide).col;
        // Échantillon comme sur la carte : plein pour le choisi, tirets pour les autres.
@@ -976,7 +1073,7 @@
       </div>
      </div>
     </div>
-    <div class="vy830-side">${view === 'mes' ? mesSide() : view === 'compte' ? compteSide() : departSide()}</div>
+    ${V.bigMap && view === 'depart' && V.options && V.options.length ? '' : `<div class="vy830-side">${view === 'mes' ? mesSide() : view === 'compte' ? compteSide() : departSide()}</div>`}
    </div>
    ${view === 'depart' ? searchPanelHtml() : ''}
   </div>`;
@@ -1038,8 +1135,8 @@
    Leaf.polyline(ll, { color: '#ffffff', weight: 8.2, opacity: .95, dashArray: pat.dash, dashOffset: pat.off, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(layer);
    Leaf.polyline(ll, { color: col, weight: 5.2, opacity: 1, dashArray: pat.dash, dashOffset: pat.off, lineJoin: 'round', lineCap: 'round' })
     .addTo(layer)
-    .bindTooltip((KIND[o.kind] || KIND.rapide).lab + ' : ' + n1(o.km) + ' km, ' + dur(o.min) + ' — touche pour le détail')
-    .on('click', () => selectOption(i));
+    .bindTooltip((KIND[o.kind] || KIND.rapide).lab + ' : ' + n1(o.km) + ' km — touche pour ouvrir cette route en grand')
+    .on('click', () => { V.bigMap = true; drawnKey = ''; selectOption(i); });
   });
   if (V.r && V.r.pts && V.r.pts.length > 1) {
    const latlngs = V.r.pts.map(c => [c[1], c[0]]);
@@ -1047,15 +1144,30 @@
    Leaf.polyline(latlngs, { color: '#ffffff', weight: 9.8, opacity: .95, lineJoin: 'round', lineCap: 'round', interactive: false }).addTo(layer);
    Leaf.polyline(latlngs, { color: (KIND[V.r.kind] || KIND.rapide).col, weight: 7, opacity: 1, lineJoin: 'round', lineCap: 'round' })
     .addTo(layer)
-    .bindTooltip((KIND[V.r.kind] || KIND.rapide).lab + ' : ' + n1(V.r.km) + ' km, ' + dur(V.r.min) + ' — itinéraire choisi')
-    .on('click', () => scrollSideTo('vy830detail'));
+    .bindTooltip((KIND[V.r.kind] || KIND.rapide).lab + ' : ' + n1(V.r.km) + ' km — route choisie')
+    .on('click', () => { if (!V.bigMap) { V.bigMap = true; drawnKey = ''; redraw(); } });
    routes.forEach(o => { if (o.pts) thin(o.pts).forEach((ll, i) => { if (i % 12 === 0) bounds.push(ll); }); });
    bounds.push(latlngs[latlngs.length - 1]);
   }
   chosenSteps().forEach((s, i) => { Leaf.marker([s.lat, s.lon], { icon: pin(String(i + 1), 'step') }).addTo(layer).bindTooltip('Étape ' + (i + 1) + ' : ' + s.name); bounds.push([s.lat, s.lon]); });
   (V.stops || []).forEach((s, i) => Leaf.marker([s.lat, s.lon], { icon: pin('☕', 'pause') }).addTo(layer).bindTooltip('Pause ' + (i + 1) + ' après ' + dur(s.at)));
   if (V.dest) { Leaf.marker([V.dest.lat, V.dest.lon], { icon: pin('🏁', 'dest') }).addTo(layer).bindTooltip(V.dest.name); bounds.push([V.dest.lat, V.dest.lon]); }
-  if (bounds.length > 1) map.fitBounds(bounds, { padding: [52, 52], animate: true });
+  // Zones tactiles LARGES et invisibles par-dessus chaque tracé : au
+  // doigt, même après zoom, toucher une couleur choisit cette route
+  // et l'ouvre en grand directement. Les autres couleurs passent
+  // au-dessus de la choisie là où les tracés se recouvrent.
+  const hitOrder = routes.map((o, i) => i).sort((a, b) => (a === V.sel ? -1 : 0) - (b === V.sel ? -1 : 0));
+  for (const i of hitOrder) {
+   const o = routes[i]; if (!o.pts || o.pts.length < 2) continue;
+   Leaf.polyline(thin(o.pts), { color: '#ffffff', weight: 28, opacity: .01, lineJoin: 'round', lineCap: 'round' })
+    .addTo(layer)
+    .bindTooltip((KIND[o.kind] || KIND.rapide).lab + ' : ' + n1(o.km) + ' km — touche pour ouvrir cette route en grand')
+    .on('click', () => { V.bigMap = true; drawnKey = ''; selectOption(i); });
+  }
+  // Cadrage seulement quand la destination, les routes ou le mode
+  // changent : toucher une autre couleur après un zoom garde le zoom.
+  const fitKeyVoy = JSON.stringify([V.dest, routes.map(o => o.kind + Math.round(o.km)), V.bigMap]);
+  if (bounds.length > 1 && fitKeyVoy !== draw._fit) { draw._fit = fitKeyVoy; map.fitBounds(bounds, { padding: [52, 52], animate: true }); }
   else if (me && !mapView) map.setView([me.lat, me.lon], 12);
  }
  function mountMap() {
@@ -1180,18 +1292,30 @@
   if (typeof a !== 'string' || !a.startsWith('voy830:')) return act0.apply(this, arguments);
   const parts = a.split(':'), op = parts[1], x = parts[2], y = parts[3];
   if (op === 'view') {
-   keepForm();
+   keepForm(); V.bigMap = false; drawnKey = '';
    if (x === 'mes') { safe(() => { tab = 'trips'; tripSub = 'voyages'; }); }
    else { AP.S.sub = x === 'compte' ? 'compte' : 'depart'; safe(() => { tab = 'outils'; }); }
    safe(() => render()); return;
   }
   if (op === 'searchtoggle') {
-   keepForm();
+   keepForm(); if (V.bigMap) { V.bigMap = false; drawnKey = ''; }
    if (V.view !== 'depart') { AP.S.sub = 'depart'; safe(() => { tab = 'outils'; }); V.searchOpen = true; safe(() => render()); return; }
    V.searchOpen = !V.searchOpen; redraw(); return;
   }
   if (op === 'prepare') { prepare(); return; }
-  if (op === 'option') { keepForm(); selectOption(+x); return; }
+  if (op === 'option') { keepForm(); V.bigMap = true; drawnKey = ''; selectOption(+x); return; }
+  if (op === 'cmptoggle') { keepForm(); V.cmpOpen = !V.cmpOpen; redraw(); if (V.cmpOpen) scrollSideTo('vy830cmp', 8); return; }
+  if (op === 'cmpopen') { V.bigMap = false; V.cmpOpen = true; drawnKey = ''; redraw(); scrollSideTo('vy830cmp', 8); return; }
+  if (op === 'cmp') {
+   keepForm();
+   if (!Array.isArray(V.cmp) || V.cmp.length < 2) V.cmp = (V.options || []).map((o, i) => i).slice(0, 3);
+   const i = +x, at = V.cmp.indexOf(i);
+   if (at >= 0) { if (V.cmp.length > 2) V.cmp.splice(at, 1); else safe(() => toast('⚖️ Garde au moins 2 routes à comparer.')); }
+   else if (V.cmp.length < 3) V.cmp.push(i);
+   V.cmp.sort((a, b) => a - b);
+   redraw(); return;
+  }
+  if (op === 'bigback') { V.bigMap = false; drawnKey = ''; redraw(); scrollSideTo('vy830compare', 8); return; }
   if (op === 'timevalue') { keepForm(); V.timeValue = +x; safe(() => store.set('voyTimeValue830', V.timeValue)); redraw(); return; }
   if (op === 'retry') { V.msg = ''; prepare(); return; }
   if (op === 'fulli') { openFulli(); return; }
@@ -1205,7 +1329,7 @@
    redraw(); return;
   }
   if (op === 'voice') { startVoice(); return; }
-  if (op === 'clear') { V.searchOpen = true; V.q = ''; V.dest = null; V.msg = ''; V.cands = null; V.r = null; V.options = null; V.sel = 0; V.optMsg = ''; V.stops = null; V.wx = null; V.countries = null; drawnKey = ''; redraw(); focusSearch(); return; }
+  if (op === 'clear') { V.searchOpen = true; V.q = ''; V.dest = null; V.msg = ''; V.cands = null; V.r = null; V.options = null; V.sel = 0; V.optMsg = ''; V.stops = null; V.wx = null; V.countries = null; V.bigMap = false; drawnKey = ''; redraw(); focusSearch(); return; }
   if (op === 'to') { const c = V.cands && V.cands[+x]; if (c) { V.dest = c; V.q = c.name.split(',')[0]; V.cands = null; drawnKey = ''; redraw(); prepare(); } return; }
   if (op === 'stepadd') { keepForm(); if (V.steps.length < 4) V.steps.push({ q: '', name: '', lat: null, lon: null }); redraw(); return; }
   if (op === 'stepdel') { keepForm(); V.steps.splice(+x, 1); V.stepCands = {}; drawnKey = ''; redraw(); return; }
@@ -1824,7 +1948,60 @@
  @keyframes vy830in{from{transform:translateX(-40px);opacity:.4}to{transform:none;opacity:1}}
  @media (prefers-reduced-motion:reduce){.vy830-drawer{animation:none}.vy830-searchchev{transition:none}.vy830-searchtoggle:active{transform:none}}
  #stage.r830-compact .vy830-searchtoggle{width:132px;height:42px;padding:0 8px;font-size:14.5px}
+ /* ===== Carte en grand + trois routes en bas (2026-12-15) ===== */
+ .vy830-grid.big{grid-template-columns:minmax(0,1fr)!important}
+ .vy830-bigbar{position:absolute;left:10px;right:10px;bottom:10px;z-index:660;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;padding:10px;border-radius:18px;background:#0b1220e8;border:1.5px solid #c9a22788;box-shadow:0 10px 28px #000b;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+ .vy830-bigback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:104px;min-height:92px;padding:10px 14px;border-radius:14px;background:#e8c34a;color:#141005;font-family:inherit;font-size:21px;font-weight:900;line-height:1.05;cursor:pointer;border:0}
+ .vy830-bigback small{font-size:12.5px;font-weight:750;opacity:.75}
+ .vy830-bigback:active{transform:scale(.98)}
+ .vy830-bigroute{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-height:92px;padding:10px 14px;border-radius:14px;background:#16203a;color:#f5eeda;font-family:inherit;text-align:left;cursor:pointer;border:2.5px solid transparent;min-width:0}
+ .vy830-bigroute.on{border-color:#fff;background:#1d2c50;box-shadow:inset 0 0 0 2px var(--vy-route)}
+ .vy830-bigsw{display:block;height:8px;border-radius:4px;background:var(--vy-route);box-shadow:0 0 0 1.5px #ffffffcc}
+ .vy830-biglab{font-size:17px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .vy830-biglab em{font-style:normal;font-size:12.5px;font-weight:800;color:#4ade80}
+ .vy830-bignums{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+ .vy830-bignums b{font-size:38px;font-weight:900;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+ .vy830-bignums span{font-size:19px;font-weight:750;opacity:.92;white-space:nowrap}
+ .vy830-bignums .vy830-bigprice{color:var(--vy-route-txt,#ffd95e)}
+ #stage.r830-compact .vy830-bigbar{left:8px;right:8px;bottom:8px;gap:8px;padding:8px}
+ #stage.r830-compact .vy830-bigback{min-width:88px;min-height:80px;font-size:18px;padding:8px 10px}
+ #stage.r830-compact .vy830-bigroute{min-height:80px;padding:8px 10px}
+ #stage.r830-compact .vy830-biglab{font-size:15px}
+ #stage.r830-compact .vy830-bignums{gap:8px}
+ #stage.r830-compact .vy830-bignums b{font-size:30px}
+ #stage.r830-compact .vy830-bignums span{font-size:16px}
+ #stage.r830-narrow .vy830-bigbar{gap:6px;padding:7px}
+ .vy830-bighint{display:block;font-size:12.5px;font-weight:650;opacity:.75;white-space:normal}
+ .vy830-bigsub{font-size:13px!important;font-weight:650;opacity:.75}
+ #stage.r830-narrow .vy830-bigback{min-width:70px;font-size:16px}
+ #stage.r830-narrow .vy830-bignums b{font-size:20px}
+ #stage.r830-narrow .vy830-bignums span{font-size:14px}
+ #stage.r830-narrow .vy830-biglab{font-size:13px}
+ @media (prefers-reduced-motion:reduce){.vy830-bigback:active{transform:none}}
+ /* Comparateur côte à côte : la plus rentable en vert */
+ .vy830-cmpbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:60px;margin:2px 0 10px;border-radius:15px;background:#2563eb;color:#fff;font-family:inherit;font-size:20px;font-weight:900;cursor:pointer;border:0;box-shadow:0 6px 18px #2563eb55}
+ .vy830-cmpbtn small{font-size:13px;font-weight:750;opacity:.85}
+ .vy830-cmpbtn:active{transform:scale(.99)}
+ .vy830-bigcmp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:104px;min-height:92px;padding:10px 14px;border-radius:14px;background:#2563eb;color:#fff;font-family:inherit;font-size:19px;font-weight:900;line-height:1.05;cursor:pointer;border:0}
+ .vy830-bigcmp small{font-size:12.5px;font-weight:750;opacity:.85}
+ #stage.r830-compact .vy830-bigcmp{min-width:88px;min-height:80px;font-size:16.5px;padding:8px 10px}
+ .vy830-cmpchips{gap:8px;flex-wrap:wrap}
+ .vy830-cmpchip{display:inline-flex;align-items:center;gap:7px;min-height:44px}
+ .vy830-cmp{display:grid;gap:6px;margin-top:10px}
+ .vy830-cmpcell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:8px 6px;border-radius:12px;background:#00000038;border:1.5px solid #ffffff22;color:#f5eeda;font-size:17px;font-weight:750;text-align:center;min-width:0}
+ .vy830-cmpcell b{font-size:20px;font-weight:900;white-space:nowrap}
+ .vy830-cmpcell.head{background:#ffffff14}
+ .vy830-cmpcell.head b{font-size:16.5px;white-space:normal;line-height:1.15}
+ .vy830-cmpcell.rowlab{align-items:flex-start;font-size:14.5px;font-weight:800;color:#b8b09a}
+ .vy830-cmpcell.total b{font-size:23px}
+ .vy830-cmpcell.best{border-color:#ffffffcc}
+ .vy830-cmpsw{display:block;width:100%;height:7px;border-radius:4px;box-shadow:0 0 0 1.5px #ffffffcc}
+ .vy830-cmpwin{font-size:12.5px;font-weight:900;color:#f5eeda;line-height:1.2}
+ .vy830-cmpverdict{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#ffffff14;border:1.5px solid #ffffff33;color:#f5eeda;font-size:16.5px;line-height:1.35}
+ #stage.r830-compact .vy830-cmpcell{min-height:46px;font-size:15px;padding:6px 4px}
+ #stage.r830-compact .vy830-cmpcell b{font-size:17px}
+ #stage.r830-compact .vy830-cmpcell.total b{font-size:19px}
  `;
  document.head.appendChild(css);
- window.Voyages830 = { V, page, prepare, figures, ranking, routeCost, selectOption, saved, FULLI_URL, baseFigures };
+ window.Voyages830 = { V, page, prepare, figures, ranking, routeCost, selectOption, saved, FULLI_URL, baseFigures, fuelInfo, comparatorHtml, map: () => map };
 })();

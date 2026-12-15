@@ -111,17 +111,42 @@
   [/markant/i, 'Markant', '#e2001a', 'MARKANT'], [/edeka/i, 'Edeka', '#004b8d', 'EDEKA'], [/globus/i, 'Globus', '#e2001a', 'GLOBUS'],
   [/raiffeisen/i, 'Raiffeisen', '#00843d', 'RAIFFEISEN'], [/tamoil/i, 'Tamoil', '#e2001a', 'TAMOIL'], [/\bhoyer\b/i, 'Hoyer', '#00843d', 'HOYER'],
   [/tank ?& ?rast|serways/i, 'Tank & Rast', '#004b8d', 'SERWAYS'], [/mundorf/i, 'Mundorf', '#0057a8', 'MUNDORF'],
+  [/q8 ?easy|\bq8\b/i, 'Q8', '#e2001a', 'Q8'], [/texaco/i, 'Texaco', '#e2001a', 'TEXACO'],
+  [/\bgulf\b/i, 'Gulf', '#004b8d', 'GULF'], [/tango/i, 'Tango', '#e2001a', 'TANGO'],
+  [/monoprix|monop'?\b/i, 'Monoprix', '#e2001a', 'MONOPRIX'], [/franprix/i, 'Franprix', '#e2001a', 'FRANPRIX'],
+  [/leader price/i, 'Leader Price', '#e2001a', 'LEADER PRICE'], [/colruyt/i, 'Colruyt', '#e2001a', 'COLRUYT'],
+  [/\baldi\b/i, 'Aldi', '#004b8d', 'ALDI'], [/\blidl\b/i, 'Lidl', '#0057a8', 'LIDL'],
+  [/\bnorma\b/i, 'Norma', '#e2001a', 'NORMA'], [/\bpenny\b/i, 'Penny', '#e2001a', 'PENNY'],
+  [/\brewe\b/i, 'Rewe', '#cc071e', 'REWE'], [/kaufland/i, 'Kaufland', '#e2001a', 'KAUFLAND'],
+  [/\boil\s*!|\boil\b/i, 'OIL!', '#e2001a', 'OIL!'], [/greenline/i, 'Greenline', '#00843d', 'GREENLINE'],
+  [/\bbaywa\b/i, 'BayWa', '#00843d', 'BAYWA'], [/allguth/i, 'Allguth', '#0057a8', 'ALLGUTH'],
+  [/\bran\b/i, 'RAN', '#e2001a', 'RAN'], [/l[uü]hmann/i, 'Lühmann', '#0057a8', 'LÜHMANN'],
+  [/\bspar\b|\bvival\b|\bproxi\b/i, 'Spar', '#00843d', 'SPAR'],
   [/markenfrei|freie tankstelle/i, 'Indépendante', '#6b7685', '⛽'],
  ];
  const KNOWN_BRANDS = [...new Set(BR.map(b => b[1]))].sort((a, b) => a.localeCompare(b, 'fr'));
  function brandOf(s) {
-  const rawBrand = String((s.tags && s.tags.brand) || '').trim();
-  const txt = [s.name, rawBrand, s.tags && s.tags.operator, s.tags && s.tags.name].filter(Boolean).join(' ');
-  const b = BR.find(x => x[0].test(txt));
-  if (b) return { key: b[1], label: b[1], col: b[2], short: b[3] };
-  // Enseigne nommée dans OpenStreetMap mais hors catalogue : elle garde son nom, dans le menu aussi.
-  if (rawBrand) { const lab = rawBrand.slice(0, 28); return { key: lab, label: lab, col: '#5f6b78', short: lab.toUpperCase().slice(0, 14) }; }
-  return { key: 'Autres', label: 'Autre station', col: '#5f6b78', short: '⛽' };
+  // Reconnaissance par ordre de fiabilité, sans rien inventer :
+  // 1) enseigne déclarée (brand OSM / flux allemand), 2) exploitant
+  // (operator), 3) nom de la station. Chercher d'abord dans l'enseigne
+  // évite les faux positifs du nom (rue Leclerc, « Station de … »).
+  const t = s.tags || {};
+  const fields = [
+   ['enseigne', s.brand || t.brand],
+   ['exploitant', s.operator || t.operator],
+   ['nom', s.osmName || t.name || t.official_name || s.name]
+  ];
+  for (const [src, val] of fields) {
+   const txt = String(val || '').trim(); if (!txt) continue;
+   const b = BR.find(x => x[0].test(txt));
+   if (b) return { key: b[1], label: b[1], col: b[2], short: b[3], known: true, source: src };
+  }
+  // Enseigne nommée dans les sources mais hors catalogue : elle garde son
+  // vrai nom (et son logo sera cherché), dans le menu aussi.
+  const rawBrand = String(s.brand || t.brand || '').trim();
+  if (rawBrand) { const lab = rawBrand.slice(0, 28); return { key: lab, label: lab, col: '#5f6b78', short: lab.toUpperCase().slice(0, 14), known: true, source: 'enseigne' }; }
+  // Rien de connu : enseigne inconnue, dite honnêtement par l'écran.
+  return { key: 'Autres', label: 'Autre station', col: '#5f6b78', short: '⛽', known: false, source: '' };
  }
  const escA = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const badgeFg = col => { const n = parseInt(col.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (r * .299 + g * .587 + b * .114) > 165 ? '#1d2733' : '#fff'; };

@@ -40,14 +40,19 @@
   const services = list(r.services_service).length ? list(r.services_service) : list(r.services);
   const out = list(r.carburants_indisponibles).concat(list(r.carburants_rupture_temporaire));
   const auto = /^oui$/i.test(String(r.horaires_automate_24_24 || '').trim()) || services.some(x => /automate.*24/i.test(x));
-  return { c: 'FR', id: 'fr' + (r.id || lat.toFixed(5) + lon.toFixed(5)), name: String(r.enseigne || r.nom || '').trim(), city: r.ville || '', addr: [r.adresse, r.ville].filter(Boolean).join(', '), lat, lon, prices, maj, services, out,
+  // Le flux officiel ne publie ni enseigne ni nom (champs vides) : le vrai nom
+  // vient d'OpenStreetMap dans merge(). On garde les champs séparés pour ne
+  // jamais confondre enseigne, nom de la station et exploitant.
+  return { c: 'FR', id: 'fr' + (r.id || lat.toFixed(5) + lon.toFixed(5)), name: String(r.nom || r.enseigne || '').trim(), brand: String(r.enseigne || '').trim(), operator: '', osmName: '', city: r.ville || '', addr: [r.adresse, r.ville].filter(Boolean).join(', '), lat, lon, prices, maj, services, out,
    auto24: auto, card: auto ? true : null, cash: null, adblue: services.some(x => /adblue/i.test(x)) ? true : null, dab: services.some(x => /\bDAB\b|billets/i.test(x)), highway: String(r.pop || '').toUpperCase() === 'A' };
  }
  async function fetchFR(lat, lon, rad, extraWhere) {
   const geo = `within_distance(geom, geom'POINT(${lon.toFixed(5)} ${lat.toFixed(5)})', ${rad}km)` + (extraWhere ? ' AND ' + extraWhere : ''), out = [];
   // 100 résultats au plus par page : plusieurs pages pour ne plus perdre les stations proches.
   for (let off = 0; off < 300; off += 100) {
-   const j = await getJSON(`${FR_BASE}?where=${encodeURIComponent(geo)}&limit=100&offset=${off}`);
+   let j;
+   try { j = await getJSON(`${FR_BASE}?where=${encodeURIComponent(geo)}&limit=100&offset=${off}`, 20000); }
+   catch (e) { await new Promise(r => setTimeout(r, 1200)); j = await getJSON(`${FR_BASE}?where=${encodeURIComponent(geo)}&limit=100&offset=${off}`, 20000); }
    if (j && (j.error_code || j.errorcode)) throw Error(String(j.message || j.error_code || 'requête refusée').slice(0, 90));
    const recs = (j && j.results) || [];
    for (const r of recs) { const s = frStation(r); if (s) out.push(s); }
@@ -58,7 +63,7 @@
  function deStation(t) {
   const prices = {};
   for (const [k, , , dk] of FUELS) if (dk) { const v = Number(t[dk]); if (v > 0) prices[k] = v; }
-  return { c: 'DE', id: 'de' + t.id, name: String(t.brand || t.name || 'Tankstelle').trim(), city: t.place || '', addr: [[t.street, t.houseNumber].filter(Boolean).join(' '), t.place].filter(Boolean).join(', '), lat: +t.lat, lon: +t.lng, prices, maj: {}, services: [], out: [],
+  return { c: 'DE', id: 'de' + t.id, name: String(t.name || t.brand || '').trim(), brand: String(t.brand || '').trim(), operator: String(t.operator || '').trim(), osmName: '', city: t.place || '', addr: [[t.street, t.houseNumber].filter(Boolean).join(' '), t.place].filter(Boolean).join(', '), lat: +t.lat, lon: +t.lng, prices, maj: {}, services: [], out: [],
    closed: t.isOpen === false ? true : t.isOpen === true ? false : null, auto24: null, card: null, cash: null, adblue: null, highway: /\bBAB\b|autobahn|\bA ?\d{1,3}\b/i.test(String(t.street || '') + ' ' + String(t.name || '')) };
  }
  async function fetchDE(lat, lon, rad, key) {
@@ -68,7 +73,28 @@
  }
  async function fetchOSM(lat, lon, rad) {
   const q = `[out:json][timeout:25];nwr["amenity"="fuel"](around:${Math.round(rad * 1000)},${lat.toFixed(5)},${lon.toFixed(5)});out tags center;`;
-  const j = await getJSON(OVERPASS + encodeURIComponent(q));
+  let j;
+  try {
+   j = await getJSON(OVERPASS + encodeURIComponent(q), 18000); // budget partagé entre miroirs (osm761), puis repli Nominatim
+  } catch (err) {
+   // Serveurs Overpass en panne/saturés (vu le 15/12/2026 : stations
+   // sans nom ni logo) : Nominatim (même OpenStreetMap) donne les
+   // stations avec leur enseigne. Sans ça, aucun nom n'est possible :
+   // le flux officiel français ne publie pas l'enseigne.
+   const dLat = rad / 111, dLon = rad / (111 * Math.max(.3, Math.cos(lat * Math.PI / 180)));
+   const viewbox = [lon - dLon, lat + dLat, lon + dLon, lat - dLat].map(v => v.toFixed(5)).join(',');
+   const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=50&addressdetails=1&extratags=1&namedetails=1&bounded=1&accept-language=fr&viewbox=' + viewbox + '&q=fuel';
+   const list = await getJSON(url, 20000);
+   if (!Array.isArray(list)) throw err;
+   return list.map(r => {
+    const nd = r.namedetails || {}, x = r.extratags || {}, a = r.address || {};
+    return { lat: +r.lat, lon: +r.lon, tags: {
+     amenity: 'fuel', name: nd.name || '', brand: nd.brand || '',
+     operator: x.operator || '', opening_hours: x.opening_hours || '',
+     'addr:street': a.road || '', 'addr:housenumber': a.house_number || '', 'addr:city': a.city || a.town || a.village || ''
+    } };
+   }).filter(o => Number.isFinite(o.lat) && Number.isFinite(o.lon));
+  }
   return ((j && j.elements) || []).map(e => {
    const la = Number.isFinite(e.lat) ? e.lat : e.center && e.center.lat, lo = Number.isFinite(e.lon) ? e.lon : e.center && e.center.lon;
    return Number.isFinite(la) && Number.isFinite(lo) ? { lat: la, lon: lo, tags: e.tags || {} } : null;
@@ -82,24 +108,48 @@
    cash: CASH.some(yes) ? true : has(CASH).length && has(CASH).every(no) ? false : null,
    card: CARD.some(yes) ? true : has(CARD).length && has(CARD).every(no) ? false : null,
    adblue: t['fuel:adblue'] === 'yes' ? true : t['fuel:adblue'] === 'no' ? false : null,
-   brand: String(t.brand || t.name || t.operator || '').trim(), hours: String(t.opening_hours || '')
+   // Séparés exprès : brand = enseigne, name = nom de la station, operator = exploitant.
+   brand: String(t.brand || '').trim(), name: String(t.name || t.official_name || '').trim(),
+   operator: String(t.operator || '').trim(), hours: String(t.opening_hours || '')
   };
  }
  // Les positions du flux officiel et d'OpenStreetMap diffèrent souvent de quelques dizaines de mètres.
  function merge(stations, osm) {
-  const used = new Set();
-  for (const s of stations) {
-   let best = -1, bd = .15;
-   for (let i = 0; i < osm.length; i++) { const d = hav(s.lat, s.lon, osm[i].lat, osm[i].lon); if (d < bd) { bd = d; best = i; } }
-   if (best < 0) continue;
-   used.add(best); const o = osmInfo(osm[best].tags);
-   s.osm = true; s.tags = osm[best].tags; if (!s.name && o.brand) s.name = o.brand;
+  // Positions du flux officiel souvent arrondies (~100 m) et centre OSM au
+  // milieu du terrain : 150 m ratait beaucoup de stations (nom générique
+  // « Station de … » et icône générique vus sur l'autoradio). Appariement
+  // global au plus proche, jusqu'à 350 m, en préférant à distance comparable
+  // la station OSM qui porte une enseigne ou un nom. Une station OSM ne sert
+  // qu'une fois, attribuée d'abord à la station de prix la plus proche.
+  const pairs = [];
+  stations.forEach((s, si) => osm.forEach((o, oi) => {
+   const d = hav(s.lat, s.lon, o.lat, o.lon); if (d >= .35) return;
+   const t = o.tags || {}, named = (t.brand || t.name || t.operator) ? 0 : .12;
+   pairs.push({ si, oi, score: d + named });
+  }));
+  pairs.sort((a, b) => a.score - b.score);
+  const used = new Set(), done = new Set();
+  for (const pr of pairs) {
+   if (done.has(pr.si) || used.has(pr.oi)) continue;
+   done.add(pr.si); used.add(pr.oi);
+   const s = stations[pr.si], o = osmInfo(osm[pr.oi].tags);
+   s.osm = true; s.tags = osm[pr.oi].tags;
+   if (!s.brand && o.brand) s.brand = o.brand;
+   if (!s.operator && o.operator) s.operator = o.operator;
+   if (!s.osmName && o.name) s.osmName = o.name;
+   if (!s.name) s.name = o.name || o.brand || '';
    if (s.cash == null) s.cash = o.cash; if (s.card == null) s.card = o.card; if (s.adblue == null) s.adblue = o.adblue; s.hours = o.hours;
   }
   const extra = osm.filter((o, i) => !used.has(i)).map(o => { const x = osmInfo(o.tags);
-   return { c: 'OSM', tags: o.tags, id: 'osm' + o.lat.toFixed(5) + o.lon.toFixed(5), name: x.brand, city: o.tags['addr:city'] || '', addr: [[o.tags['addr:street'], o.tags['addr:housenumber']].filter(Boolean).join(' '), o.tags['addr:city']].filter(Boolean).join(', '), lat: o.lat, lon: o.lon, prices: {}, maj: {}, services: [], out: [], auto24: null, card: x.card, cash: x.cash, adblue: x.adblue, highway: false, osm: true, hours: x.hours }; });
+   return { c: 'OSM', tags: o.tags, id: 'osm' + o.lat.toFixed(5) + o.lon.toFixed(5), name: x.name || x.brand || '', brand: x.brand, operator: x.operator, osmName: x.name, city: o.tags['addr:city'] || '', addr: [[o.tags['addr:street'], o.tags['addr:housenumber']].filter(Boolean).join(' '), o.tags['addr:city']].filter(Boolean).join(', '), lat: o.lat, lon: o.lon, prices: {}, maj: {}, services: [], out: [], auto24: null, card: x.card, cash: x.cash, adblue: x.adblue, highway: false, osm: true, hours: x.hours }; });
   const all = stations.concat(extra);
-  for (const s of all) if (!s.name) s.name = s.city ? 'Station de ' + title(s.city) : 'Station';
+  for (const s of all) {
+   if (!s.name && s.brand) s.name = s.brand;
+   // Aucune enseigne ni aucun nom dans les sources : on garde le nom du lieu,
+   // marqué générique pour que l'écran le dise honnêtement au lieu d'inventer.
+   s.genericName = !s.name;
+   if (!s.name) s.name = s.city ? 'Station de ' + title(s.city) : 'Station';
+  }
   return all;
  }
 
