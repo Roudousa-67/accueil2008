@@ -15,17 +15,22 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
+ // jsdom n'implémente pas play()/pause() : même bouchon que v825, sinon
+ // « Not implemented: HTMLMediaElement's pause() » compte comme erreur JS.
+ run("HTMLMediaElement.prototype.play=function(){this.__p=true;Object.defineProperty(this,'paused',{configurable:true,get(){return !this.__p}});return Promise.resolve();};HTMLMediaElement.prototype.pause=function(){this.__p=false;};HTMLMediaElement.prototype.load=function(){};");
  assert.equal(run('APP_VERSION'), '8.33', 'version');
  // --- Loisirs : seulement Télé, Radios, Jeux, Dashcam
  run("act('tab:fun')");
  let o = scr();
  for (const n of ['Télé', 'Radios', 'Jeux', 'Dashcam']) assert.ok(o.includes('>' + n + '<') || o.includes(n), 'tuile ' + n);
  for (const n of ['Livres audio', 'Sorties du week-end', 'Webcams']) assert.ok(!o.includes(n), 'plus de tuile ' + n);
- assert.deepEqual(run("Nav830.appsOf('fun').map(a=>a[0])"), ['tv', 'radio', 'jeux', 'dashcam'], 'Loisirs exact');
+ // JSON : les tableaux jsdom n'ont pas le même prototype que ceux de Node,
+ // deepStrictEqual les rejetterait même à valeurs égales (comme v830).
+ assert.deepEqual(JSON.parse(run("JSON.stringify(Nav830.appsOf('fun').map(a=>a[0]))")), ['tv', 'radio', 'jeux', 'dashcam'], 'Loisirs exact');
  assert.ok(o.includes('France et Turquie seulement'), 'radios FR/TR sur la tuile');
  // --- Radios : annuaire France + Turquie seulement
- assert.deepEqual(run("Applis818.COUNTRIES.map(c=>c[0])"), ['FR', 'TR'], 'pays radios');
- assert.deepEqual(run("Radio820.WORLD.map(c=>c[0])"), ['FR', 'TR'], 'carte radios');
+ assert.deepEqual(JSON.parse(run("JSON.stringify(Applis818.COUNTRIES.map(c=>c[0]))")), ['FR', 'TR'], 'pays radios');
+ assert.deepEqual(JSON.parse(run("JSON.stringify(Radio820.WORLD.map(c=>c[0]))")), ['FR', 'TR'], 'carte radios');
  // --- Dashcam : avant grand / arrière petit, boutons validés
  run("act('nav830:open:dashcam')");
  o = scr(); ok('dashcam');
@@ -55,7 +60,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  // --- Fiche montage validée : seconde en très grand, Début/Fin, plaque, Garder
  run("act('dc833:tomontage')");
  o = scr(); ok('montage');
- for (const n of ['Fiche montage', 'data-dc833big', 'Début ici', 'Fin ici', 'PLAQUE LUE', 'AB-123-CD', 'Garder ce moment', 'Entourer la plaque'])
+ for (const n of ['Fiche montage', 'data-dc833big', 'Début ici', 'Fin ici', 'PLAQUE LUE', 'AB-123-CD', 'Garder ce moment', 'dc833:draw', '⬚ Entourer'])
   assert.ok(o.includes(n), 'montage : ' + n);
  // --- aucun exemple / simulation / secret dans le code livré
  const src = fs.readFileSync(__dirname + '/../sources_assets/dashcam833.js', 'utf8');

@@ -6,7 +6,7 @@ const {make}=require('./regression.cjs');
 const extra=eval(fs.readFileSync(__dirname+'/v761.cjs','utf8').match(/const extra=(\[.*?\]);/)[1]);
 extra.splice(extra.indexOf('games761.js')+1,0,'settings764.js','settings765.js','decor766.js','view3d793.js');
 extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','resume799.js','musique799.js','signaux799.js','jeux800-data.js','jeux800.js','phares800.js','nouveau805.js','voyage805.js','distant805.js','design806.js','forme807.js','menage809.js','raccourcis811.js','barre813.js','ameliorations816.js','trajets817.js','applis818.js','stats818.js','divers818.js',
- 'outils820.js','jeux820-data.js','jeux820.js','radio820.js','iptv820.js','trajets820.js','reglages820.js','accueil820.js','cts829.js','tram829.js','lignes821.js','tv822.js','radio825.js','tvclavier825.js','activites826.js','jeux826.js','nav830.js');
+ 'outils820.js','jeux820-data.js','jeux820.js','radio820.js','iptv820.js','trajets820.js','reglages820.js','accueil820.js','cts829.js','tram829.js','lignes821.js','tv822.js','radio825.js','tvclavier825.js','activites826.js','jeux826.js','nav830.js','dashcam833.js'); // 8.33 : Dashcam déclarée dans dashcam833.js, Loisirs = Télé/Radios/Jeux/Dashcam
 (async()=>{
  const t=make({canvas:true,extraScripts:extra}),{run}=t;
  const ok=m=>assert.equal(t.errors.length,0,(m||'')+'\n'+t.errors.join('\n'));
