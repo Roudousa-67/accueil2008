@@ -131,7 +131,7 @@
 
  // ---------- 37 (+ 8.19). Radios : annuaire facile, logos, ajout à la main ----------
  const RB = ['de1.api.radio-browser.info', 'nl1.api.radio-browser.info', 'at1.api.radio-browser.info'];
- const COUNTRIES = [['', '🌍', 'Monde'], ['FR', '🇫🇷', 'France'], ['MA', '🇲🇦', 'Maroc'], ['DZ', '🇩🇿', 'Algérie'], ['TN', '🇹🇳', 'Tunisie'], ['BE', '🇧🇪', 'Belgique'], ['CH', '🇨🇭', 'Suisse'], ['DE', '🇩🇪', 'Allemagne'], ['ES', '🇪🇸', 'Espagne'], ['IT', '🇮🇹', 'Italie'], ['PT', '🇵🇹', 'Portugal'], ['GB', '🇬🇧', 'Royaume-Uni'], ['US', '🇺🇸', 'États-Unis'], ['TR', '🇹🇷', 'Turquie'], ['SN', '🇸🇳', 'Sénégal'], ['CI', '🇨🇮', 'Côte d’Ivoire'], ['CA', '🇨🇦', 'Canada'], ['NL', '🇳🇱', 'Pays-Bas']];
+ const COUNTRIES = [['FR', '🇫🇷', 'France'], ['TR', '🇹🇷', 'Turquie']];   // 8.33 : radios de France et de Turquie seulement, pas le monde entier
  const GENRES = [['', 'Tous', 0], ['pop', 'Pop', 0], ['hip-hop', 'Rap', 0], ['rnb', 'RnB', 1], ['rock', 'Rock', 0], ['dance', 'Dance', 0], ['electronic', 'Électro', 0], ['jazz', 'Jazz', 0], ['classical', 'Classique', 0], ['news', 'Infos', 0], ['talk', 'Débats', 0], ['oldies', 'Oldies', 0], ['80s', 'Années 80', 1], ['reggae', 'Reggae', 0], ['arabic', 'Arabe', 0], ['rai', 'Raï', 1], ['chaabi', 'Chaâbi', 1], ['african', 'Afrique', 0], ['latin', 'Latino', 0], ['sport', 'Sport', 0], ['kids', 'Enfants', 0]];
  const OKCODEC = /^(MP3|AAC|AAC\+|OGG|OPUS)$/i;
  const R = { q: '', cc: 'FR', g: '', res: null, busy: false, off: 0, more: false, view: '', hidden: 0, add: { n: '', u: '', l: '' }, msg: '' };
@@ -171,6 +171,7 @@
  }
  function radioPage(p) {
   const F = favs(), isFav = u => F.some(f => f.url === u), last = store.get('radioLast818', []);
+  if (!COUNTRIES.some(c => c[0] === R.cc)) { R.cc = 'FR'; R.res = null; }
   if (!R.view) R.view = F.length ? 'mine' : 'annu';
   if (R.view === 'annu' && !R.res && !R.busy) setTimeout(() => radioSearch(true), 0);
   const tile = (r, i, list, extra) => `<div style="${card(p, 'display:flex;align-items:center;gap:12px;padding:10px 12px')}"><button data-act="rd818:play:${list}:${i}" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;color:${p.txt};min-height:56px">${logo(r, 52)}<span style="min-width:0"><b style="font-size:18px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${AU.item && AU.item.url === r.url ? '🔊 ' : ''}${e(r.name)}</b><span style="font-size:14px;color:${p.mut};display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(r.tags || '')}</span></span></button>${extra || ''}<button data-act="rd818:fav:${list}:${i}" aria-label="Favori" style="width:48px;height:48px;flex:none;border-radius:50%;background:${p.card2};font-size:22px;color:${isFav(r.url) ? '#F5C542' : p.mut}">${isFav(r.url) ? '★' : '☆'}</button></div>`;
@@ -447,8 +448,7 @@
 
  // ======================= Page et navigation =======================
  const APPS = [['papiers', '🪪', 'Papiers de la voiture', 'papiers818', () => { const L = papers(), s = L.map(x => days(x.date)).filter(d => d != null && d <= 30).length; return L.length ? L.length + ' papier' + (L.length > 1 ? 's' : '') + (s ? ' · ' + s + ' à renouveler' : '') : 'Assurance, CT, carte grise…'; }],
-  ['radio', '📻', 'Radios', 'radio818', () => AU.kind === 'radio' && AU.item ? '🔊 ' + AU.item.name : 'Annuaire du monde entier, logos, ajout à la main'],
-  ['livres', '📖', 'Livres audio', 'livres818', () => AU.kind === 'book' && AU.item ? '🔊 ' + AU.item.name : 'Gratuits, reprise automatique'],
+  ['radio', '📻', 'Radios', 'radio818', () => AU.kind === 'radio' && AU.item ? '🔊 ' + AU.item.name : 'France et Turquie seulement, logos, ajout à la main'],
   ['depart', '🛣️', 'Prix de péage', 'depart818', () => D.r && D.to ? '→ ' + D.to.name.split(',')[0] : 'Pauses, carburant, péages'],
   ['wifi', '📶', 'Wi-Fi passagers', 'wifi818', () => store.get('wifi818', {}).ssid ? 'QR prêt' : 'Un QR à scanner'],
   ['autour', '📍', 'Autour de moi', 'autour818', () => 'Toilettes, commerces ouverts, aires, piscines, marchés…']];

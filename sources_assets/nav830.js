@@ -29,11 +29,9 @@
   ['notice', 'car', '📘', 'Notice de la 2008', 'Le manuel en PDF', [['Notice', 'asub818:notice', () => inApp('notice')]], () => enabled('notice')],
   ['schema', 'car', '🚗', 'Schéma de la voiture', 'Historique par partie', [['Schéma', 'asub818:schema', () => inApp('schema')]], () => enabled('schema')],
   ['tv', 'fun', '📺', 'Télé', 'Ton IPTV : direct, films, séries', [['Télé', 'tab:tv', () => T('tv')]], () => TABS0.some(t => t[0] === 'tv')],
-  ['radio', 'fun', '📻', 'Radios', 'Annuaire du monde entier, favoris', [['Radios', 'asub818:radio', () => inApp('radio')]], () => enabled('radio')],
-  ['livres', 'fun', '📖', 'Livres audio', 'Gratuits, reprise automatique', [['Livres audio', 'asub818:livres', () => inApp('livres')]], () => enabled('livres')],
+  ['radio', 'fun', '📻', 'Radios', 'France et Turquie seulement, favoris', [['Radios', 'asub818:radio', () => inApp('radio')]], () => enabled('radio')],
   ['jeux', 'fun', '🎮', 'Jeux', 'Quiz, plaques, blind test, téléphones', [['Jeux', 'tab:games', () => T('games')]], () => TABS0.some(t => t[0] === 'games')],
-  ['webcams', 'fun', '📷', 'Webcams', 'Cols, stations, villes', [['Webcams', 'asub818:webcams', () => inApp('webcams')]], () => enabled('webcams')],
-  ['sorties', 'fun', '🎪', 'Sorties du week-end', 'Concerts, marchés, brocantes', [['Sorties', 'asub818:sorties', () => inApp('sorties')]], () => enabled('sorties')],
+  ['dashcam', 'fun', '🎥', 'Dashcam', 'Avant / arrière, Wi-Fi, vidéos de la carte', [['Dashcam', 'asub818:dashcam', () => inApp('dashcam')]], () => enabled('dashcam')],
   ['notes', 'tools', '📝', 'Notes', 'Écrites ici ou sur le téléphone', [['Notes', 'asub818:notes', () => inApp('notes')]], () => enabled('notes')],
   ['courses', 'tools', '🛒', 'Liste de courses', '', [['Courses', 'asub818:courses', () => inApp('courses')]], () => enabled('courses')],
   ['wifi', 'tools', '📶', 'Wi-Fi passagers', 'Un QR à scanner', [['Wi-Fi', 'asub818:wifi', () => inApp('wifi')]], () => enabled('wifi')],
@@ -44,7 +42,7 @@
  const TABS0 = TABS.slice();
  // Applis ajoutées plus tard par d'autres fichiers : rangées toutes seules dans Outils.
  const known = () => new Set(A.flatMap(a => subsOf(a).map(s => String(s[1]).replace(/^asub818:/, ''))));
- function extra() { const K = known(); return safe(() => AP().subs(), []).filter(([k]) => !K.has(k) && k !== 'tv' && k !== 'activites').map(([k, n]) => ['x_' + k, 'tools', '🧩', n, '', [[n, 'asub818:' + k, () => inApp(k)]]]); }
+ function extra() { const K = known(); return safe(() => AP().subs(), []).filter(([k]) => !K.has(k) && !['tv', 'activites', 'livres', 'webcams', 'sorties'].includes(k)).map(([k, n]) => ['x_' + k, 'tools', '🧩', n, '', [[n, 'asub818:' + k, () => inApp(k)]]]); }
  function subsOf(a) {
   if (a[5] === 'svc') return safe(() => svcSubs.map(([k, l]) => [l, 'ssub:' + k, () => T('service') && svcSub === k]), [['Entretien', 'tab:service', () => T('service')]]);
   if (a[5] === 'trips') return safe(() => tripSubs.filter(([k]) => !tripOther.includes(k)).map(([k, l]) => [l, 'tsub:' + k, () => (T('trips') && ts() === k) || (k === 'eco' && T('eco'))]), [['Trajets', 'tsub:hist', () => T('trips')]]);

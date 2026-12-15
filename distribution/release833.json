@@ -1,0 +1,6 @@
+{
+  "version": "8.33",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.33/Accueil2008GT_v8.33.apk",
+  "sha256": "",
+  "notes": "Version 8.33 : Loisirs simplifié — seulement Télé, Radios, Jeux et Dashcam. Livres audio et Sorties du week-end enlevés de Loisirs, Webcams remplacées par la Dashcam, radios limitées à la France et à la Turquie seulement (annuaire, carte et radios qui ressemblent ; favoris conservés). Dashcam : caméra avant en grand et arrière en petit (toucher la petite pour inverser), connexion Wi-Fi (nom et mot de passe rentrés une fois, état de connexion, avertissement sans Internet pendant le transfert), vidéos de la carte SD par date avant/arrière (Regarder, Montage, Télécharger, Partager), lecteur très fluide au doigt (glisser, ±10 s, pause, image par image, ralenti ×0,5 et ×0,25) et fiche montage : seconde exacte en très grand, recherche au doigt, Début ici / Fin ici, plaque entourée et lue en grand, Garder ce moment exporte seulement le morceau choisi puis Partager. Structure générique HTTP/RTSP configurable : la vraie connexion dépend de la marque et du modèle de la dashcam, aucune connexion réelle promise sans elle."
+}

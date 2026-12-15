@@ -106,8 +106,8 @@
  function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('script ' + src)); document.head.appendChild(s); }); }
  async function pdfjs() {
   if (pdfLib) return pdfLib;
-  if (!window.pdfjsLib) await loadScript('lib/pdf.min.js');
-  pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js'; return pdfLib;
+  if (!window.pdfjsLib) await loadScript('assets/lib/pdf.min.js');
+  pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = 'assets/lib/pdf.worker.min.js'; return pdfLib;
  }
  function bytesOf(name) {
   const u = safe(() => Transfer738.dataUrl(name), ''); if (!u) return null;
@@ -360,8 +360,7 @@
  AP.addApp('garanties', '🛡️', 'Garanties', 'garanties820', () => { const s = warr().filter(x => { const d = days(x.end); return d != null && d >= 0 && d <= 30; }).length; return warr().length ? warr().length + ' garantie' + (warr().length > 1 ? 's' : '') + (s ? ' · ' + s + ' bientôt finie' + (s > 1 ? 's' : '') : '') : 'Voiture, pneus, batterie…'; }, warrPage);
  AP.addApp('trains', '🚆', 'Prochains trains', 'trains820', () => { const g = store.get('gare820', null); return g ? g.name : 'Ta gare favorite'; }, trainsPage);
  AP.addApp('vol', '✈️', 'Suivi d’un vol', 'vol820', () => store.get('vol820', '') || 'Aller chercher quelqu’un', flightPage);
- AP.addApp('webcams', '📷', 'Webcams', 'webcams820', () => myCams().length ? myCams().length + ' webcam(s)' : 'Cols, stations, villes', camsPage);
- AP.addApp('sorties', '🎪', 'Sorties du week-end', 'sorties820', () => 'Concerts, marchés, brocantes', outPage);
+ // 8.33 : Webcams remplacées par la Dashcam (Loisirs) et Sorties du week-end retirées : plus déclarées comme applis.
  AP.addApp('debit', '📶', 'Test de débit 4G', 'debit820', () => SP.res ? '⬇ ' + n1(SP.res.down) + ' Mbit/s' : 'En 10 secondes', speedPage);
  AP.addApp('schema', '🚗', 'Schéma de la voiture', 'schema820', () => 'Historique par partie', schemaPage);
 

@@ -10,7 +10,7 @@
  const LIST = [
   ['titre820', 'Titre en cours à la radio', 'Sur FIP, France Inter et les autres radios de Radio France : le morceau qui passe (clé gratuite Radio France).'],
   ['region820', 'Radio de la région', 'Quand tu changes de région, l’appli propose la radio locale (ici Alsace, ici Lorraine…).'],
-  ['carte820', 'Radios du monde sur une carte', 'Une carte : touche un pays, écoute ses radios.'],
+  ['carte820', 'Radios sur une carte', 'Une carte : touche la France ou la Turquie, écoute ses radios.'],
   ['glisse820', 'Glisser pour changer de radio', 'Glisse sur la carte Musique de l’accueil pour passer à la radio favorite suivante.'],
   ['trafic820', 'Radio trafic 107.7', 'Sur l’autoroute, un appui pour écouter la radio d’info trafic.'],
   ['partage820', 'Partager une radio', 'Le QR d’une radio : un passager l’écoute sur son téléphone.'],
@@ -76,7 +76,7 @@
   if (TF.busy) return; TF.busy = true; redraw();
   const out = [];
   for (const q of ['107.7', 'Radio Vinci Autoroutes', 'Autoroute Info', 'Sanef']) {
-   try { const j = await AP.rbGet('/json/stations/search?limit=10&hidebroken=true&order=clickcount&reverse=true&name=' + encodeURIComponent(q)); (Array.isArray(j) ? j : []).filter(okStream).filter(s => /107[.,]7|vinci|autoroute|sanef|aprr/i.test(s.name || '')).forEach(s => { const r = AP.station(s); if (!out.some(x => x.url === r.url)) out.push(r); }); } catch (err) { /* suivant */ }
+   try { const j = await AP.rbGet('/json/stations/search?limit=10&hidebroken=true&order=clickcount&reverse=true&countrycode=FR&name=' + encodeURIComponent(q)); (Array.isArray(j) ? j : []).filter(okStream).filter(s => /107[.,]7|vinci|autoroute|sanef|aprr/i.test(s.name || '')).forEach(s => { const r = AP.station(s); if (!out.some(x => x.url === r.url)) out.push(r); }); } catch (err) { /* suivant */ }
   }
   TF.res = out.slice(0, 6); TF.busy = false; redraw();
  }
@@ -88,7 +88,7 @@
   if (!AU.item || SIM.url === AU.item.url) return; SIM.url = AU.item.url; SIM.res = null;
   const tag = String(AU.item.tags || '').replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').split(/[,\s]+/).map(x => x.trim()).filter(x => x.length > 2 && !/^radio$/i.test(x))[0];
   if (!tag) { SIM.res = []; return; }
-  try { const j = await AP.rbGet('/json/stations/search?limit=20&hidebroken=true&order=clickcount&reverse=true&tag=' + encodeURIComponent(tag.toLowerCase())); SIM.res = (Array.isArray(j) ? j : []).filter(okStream).map(AP.station).filter(r => r.url !== AU.item.url && r.name).slice(0, 5); SIM.tag = tag; }
+  try { SIM.res = []; for (const cc of ['FR', 'TR']) { const j = await AP.rbGet('/json/stations/search?limit=20&hidebroken=true&order=clickcount&reverse=true&countrycode=' + cc + '&tag=' + encodeURIComponent(tag.toLowerCase())); SIM.res = SIM.res.concat((Array.isArray(j) ? j : []).filter(okStream).map(AP.station).filter(r => r.url !== AU.item.url && r.name && !SIM.res.some(z => z.url === r.url))); if (SIM.res.length >= 5) break; } SIM.res = SIM.res.slice(0, 5); SIM.tag = tag; }
   catch (err) { SIM.res = []; }
   redraw();
  }
@@ -103,11 +103,11 @@
  }
 
  // ======================= 416. Carte des radios du monde =======================
- const WORLD = [['FR', 'France', 46.6, 2.4], ['MA', 'Maroc', 31.8, -7.1], ['DZ', 'Algérie', 28, 2.6], ['TN', 'Tunisie', 34, 9.5], ['BE', 'Belgique', 50.6, 4.6], ['CH', 'Suisse', 46.8, 8.2], ['DE', 'Allemagne', 51.1, 10.4], ['LU', 'Luxembourg', 49.8, 6.1], ['NL', 'Pays-Bas', 52.2, 5.3], ['GB', 'Royaume-Uni', 54, -2.5], ['IE', 'Irlande', 53.2, -8], ['ES', 'Espagne', 40.2, -3.6], ['PT', 'Portugal', 39.6, -8], ['IT', 'Italie', 42.8, 12.6], ['AT', 'Autriche', 47.6, 14.1], ['PL', 'Pologne', 52.1, 19.4], ['CZ', 'Tchéquie', 49.8, 15.5], ['GR', 'Grèce', 39.1, 22], ['TR', 'Turquie', 39, 35.2], ['SE', 'Suède', 62.2, 15.6], ['NO', 'Norvège', 61.4, 9], ['FI', 'Finlande', 63.2, 26.3], ['DK', 'Danemark', 56, 9.5], ['RO', 'Roumanie', 45.9, 25], ['HU', 'Hongrie', 47.2, 19.4], ['HR', 'Croatie', 45.1, 15.4], ['RS', 'Serbie', 44, 20.8], ['UA', 'Ukraine', 49, 31.4], ['RU', 'Russie', 56, 38], ['EG', 'Égypte', 26.8, 30.8], ['SN', 'Sénégal', 14.5, -14.4], ['CI', 'Côte d’Ivoire', 7.5, -5.5], ['ML', 'Mali', 17.6, -3.9], ['CM', 'Cameroun', 5.7, 12.7], ['CD', 'RD Congo', -2.9, 23.6], ['NG', 'Nigéria', 9.1, 8.7], ['ZA', 'Afrique du Sud', -29, 25], ['LB', 'Liban', 33.9, 35.9], ['SA', 'Arabie saoudite', 24, 45], ['AE', 'Émirats', 24, 54], ['IN', 'Inde', 22, 79], ['CN', 'Chine', 35, 104], ['JP', 'Japon', 36.2, 138.3], ['KR', 'Corée du Sud', 36.4, 127.8], ['AU', 'Australie', -25.3, 133.8], ['US', 'États-Unis', 39.8, -98.6], ['CA', 'Canada', 56, -96], ['MX', 'Mexique', 23.6, -102.5], ['BR', 'Brésil', -10.3, -53.2], ['AR', 'Argentine', -34.6, -64], ['CO', 'Colombie', 4.1, -72.9], ['CU', 'Cuba', 21.5, -79.5], ['JM', 'Jamaïque', 18.1, -77.3], ['GP', 'Guadeloupe', 16.2, -61.6], ['MQ', 'Martinique', 14.6, -61], ['RE', 'La Réunion', -21.1, 55.5], ['PF', 'Polynésie', -17.6, -149.4]];
+ const WORLD = [['FR', 'France', 46.6, 2.4], ['TR', 'Turquie', 39, 35.2]];   // 8.33 : France et Turquie seulement
  let wmap = null;
  function mapHtml(p) { return `<div style="font-size:15px;color:${p.mut};margin:10px 0 8px">Touche un pays : ses radios les plus écoutées s’affichent dans l’annuaire.</div><div id="wmap820" style="height:440px;border-radius:16px;overflow:hidden;background:#aad3df"></div>`; }
  function mapMount() {
-  const el = document.getElementById('wmap820'); if (!el) return; if (typeof L === 'undefined') { (typeof L !== 'undefined' ? Promise.resolve() : (window.Perf725 ? Perf725.script('lib/leaflet.js') : Promise.reject())).then(mapMount, () => {}); return; }
+  const el = document.getElementById('wmap820'); if (!el) return; if (typeof L === 'undefined') { (typeof L !== 'undefined' ? Promise.resolve() : (window.Perf725 ? Perf725.script('assets/lib/leaflet.js') : Promise.reject())).then(mapMount, () => {}); return; }
   if (wmap && wmap.getContainer() === el) return; if (wmap) safe(() => wmap.remove());
   wmap = L.map(el, { zoomControl: true, attributionControl: true, worldCopyJump: true }).setView([30, 10], 2);
   if (window.Maps738) safe(() => Maps738.tiles(wmap, { traffic: false })); else L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(wmap);
@@ -126,7 +126,7 @@
   const quick = [];
   if (on('region820') && (RG.res || []).length) quick.push(...RG.res.slice(0, 2).map((r, i) => chip(p, 'rd820:reg:' + i, '📍 ' + e(r.name), AU.item && AU.item.url === r.url)));
   if (on('trafic820')) quick.push(chip(p, 'rd820:traffic', '🚧 Radio trafic 107.7', false));
-  if (on('carte820')) quick.push(chip(p, 'rd820:map', R.view === 'map820' ? '✕ Fermer la carte' : '🗺️ Carte du monde', R.view === 'map820'));
+  if (on('carte820')) quick.push(chip(p, 'rd820:map', R.view === 'map820' ? '✕ Fermer la carte' : '🗺️ Carte France / Turquie', R.view === 'map820'));
   if (quick.length) parts.push(`<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">${quick.join('')}</div>`);
   if (TF.res && on('trafic820')) parts.push(`<div style="${card(p, 'margin-bottom:10px')}"><b>Radios trafic trouvées</b> <span style="color:${p.mut};font-size:14px">(choisis celle de ton réseau : Sanef à l’est et au nord, APRR, Vinci…)</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${TF.busy ? 'Recherche…' : TF.res.length ? TF.res.map((r, i) => chip(p, 'rd820:tf:' + i, '▶ ' + e(r.name))).join('') : 'Aucun flux trouvé dans l’annuaire. Le 107.7 reste sur la radio FM du poste.'}</div></div>`);
   return parts.join('');
