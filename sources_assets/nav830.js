@@ -85,7 +85,13 @@
   const g = tab, L = appsOf(g);
   const tile = a => `<button class="nav830-tile" data-act="nav830:open:${e(a[0])}" style="background:${p.card};border-radius:${Math.max(12, p.r || 16)}px;padding:18px 18px 16px;text-align:left;color:${p.txt};min-height:150px;display:flex;flex-direction:column;justify-content:space-between;min-width:0"><span class="nav830-tile-ic" style="font-size:42px;line-height:1">${a[2]}</span><span style="min-width:0"><b class="nav830-tile-name" style="display:block;font-size:21px;line-height:1.2">${e(a[3])}</b><span class="nav830-tile-sub" style="display:block;color:${p.mut};font-size:14px;line-height:1.3;margin-top:3px">${e(a[4] || '')}</span></span></button>`;
   const player = safe(() => AP().playerBar(p), '');
-  return pageFrame(p, `<div class="scroll nav830-scroll" style="overflow:auto;min-height:0;padding:2px 2px 16px">${g === 'fun' ? player : ''}<div class="nav830-tiles" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${L.map(tile).join('')}</div></div>`);
+  /* 8.34 : Loisirs tient sur UNE seule ligne en haut — Télé, Radios, Jeux
+     et Dashcam alignées, même hauteur, même sur écran étroit (avant, le
+     passage en 3 colonnes faisait tomber Dashcam seule en dessous et
+     perdait toute une rangée d'espace). La classe nav830-tiles-fun force
+     les 4 colonnes dans le CSS de l'index, par-dessus la règle étroite. */
+  const fun = g === 'fun';
+  return pageFrame(p, `<div class="scroll nav830-scroll" style="overflow:auto;min-height:0;padding:2px 2px 16px">${fun ? player : ''}<div class="nav830-tiles${fun ? ' nav830-tiles-fun' : ''}" data-nav830-group="${e(g)}" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start">${L.map(tile).join('')}</div></div>`);
  }
  // Onglets : on remplace la liste (les anciens onglets restent ouvrables par leurs actions)
  TABS.splice(0, TABS.length, ['home', 'Accueil'], ...G);

@@ -3,15 +3,28 @@ package fr.gtline.accueil2008;
 import android.app.Activity;
 import android.app.Application;
 import android.app.ActivityManager;
+import android.app.UiModeManager;
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.content.pm.PackageManager;
+import android.graphics.Point;
 import android.graphics.Rect;
+import android.util.DisplayMetrics;
+import android.view.Display;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -19,6 +32,8 @@ import android.widget.FrameLayout;
 import java.util.HashMap;
 import java.util.Map;
 import java.lang.reflect.Method;
+
+import org.json.JSONObject;
 
 /**
  * Branche le cadre GPS (GpsDock) sur l'écran d'accueil SANS modifier MainActivity.
@@ -33,6 +48,13 @@ public final class GpsDockInit extends ContentProvider {
     private final Map<Activity, GpsDock> docks = new HashMap<>();
     private final Map<Activity, AppFiles721> fileServices = new HashMap<>();
     private final Map<Activity, LocalTransfer738> transfers = new HashMap<>();
+    private static final Map<Activity, Boolean> immersiveWatched834 = new HashMap<>();
+    // 8.34 diagnostic autoradio : dernier essai de plein écran, pour dire
+    // honnêtement s'il a été appliqué ou refusé par le poste. Aucune
+    // donnée personnelle n'est conservée ici.
+    private static volatile boolean immersiveRequested835 = false;
+    private static volatile String immersiveError835 = "";
+    private static volatile long immersiveAttempt835 = 0L;
 
     @Override
     public boolean onCreate() {
@@ -45,16 +67,23 @@ public final class GpsDockInit extends ContentProvider {
                     @Override public void run() { attach(a); }
                 });
             }
-            @Override public void onActivityStarted(Activity a) { }
+            @Override public void onActivityStarted(Activity a) { immersive(a); }
             @Override public void onActivityResumed(final Activity a) {
+                immersive(a); // 8.34 : tout de suite, pas seulement après un délai
                 a.getWindow().getDecorView().postDelayed(new Runnable() {
                     @Override public void run() { immersive(a); lifecycle(a,false); }
                 }, 350);
+                // 8.34 : certains postes (et le retour d'Android Auto) remontent
+                // la barre du haut une seconde après le retour : on réapplique.
+                a.getWindow().getDecorView().postDelayed(new Runnable() {
+                    @Override public void run() { immersive(a); }
+                }, 1200);
             }
             @Override public void onActivityPaused(Activity a) { lifecycle(a,true); }
             @Override public void onActivityStopped(Activity a) { lifecycle(a,true); }
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
             @Override public void onActivityDestroyed(Activity a) {
+                immersiveWatched834.remove(a);
                 GpsDock d = docks.remove(a);
                 if (d != null) d.release();
                 AppFiles721 files=fileServices.remove(a); if(files!=null)files.release();
@@ -85,10 +114,12 @@ public final class GpsDockInit extends ContentProvider {
         GpsDock dock = new GpsDock(a, root);
         docks.put(a, dock);
         web.addJavascriptInterface(new Js(a, dock, web, root), "GpsDock");
+        installDiagnosticAlias835(web); // Android.diagnostic835() -> GpsDock.diagnostic835()
         AppFiles721 files=new AppFiles721(a);fileServices.put(a,files);web.addJavascriptInterface(files,"AppFiles721");
         // 7.38 : réception des tickets et fichiers du téléphone, sur le réseau local.
         LocalTransfer738 transfer=new LocalTransfer738(a,web,a.getFilesDir());transfers.put(a,transfer);web.addJavascriptInterface(transfer,"Transfer738Native");
         web.addJavascriptInterface(new Display743(a),"Display743Native"); // 7.43 : Rechercher l'affichage
+        immersive(a); // 8.34 : forcer le masquage des barres dès le lancement
         // Le JavaScript décide quand ouvrir : pas de lancement concurrent au démarrage.
     }
 
@@ -217,6 +248,45 @@ public final class GpsDockInit extends ContentProvider {
             activity.runOnUiThread(new Runnable() { @Override public void run() { immersive(activity); } });
         }
 
+        /** 8.34 : réglage « Cacher la barre du haut », activé par défaut. */
+        @JavascriptInterface public boolean immersive834() {
+            return activity.getSharedPreferences("a08", 0).getBoolean("immersive", true);
+        }
+
+        /** 8.34 : ouvrir les réglages système plein écran / affichage de l'autoradio,
+         *  pour les postes qui forcent leurs barres malgré le mode immersif. */
+        @JavascriptInterface public boolean openFullscreenSettings834() {
+            final String[] actions = {
+                "android.settings.DISPLAY_SETTINGS",
+                "android.settings.SETTINGS"
+            };
+            for (final String action : actions) {
+                try {
+                    android.content.Intent intent = new android.content.Intent(action);
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                    return true;
+                } catch (Throwable refused) { /* essayer le réglage suivant */ }
+            }
+            return false;
+        }
+
+        @JavascriptInterface public boolean setImmersive834(final boolean on) {
+            activity.getSharedPreferences("a08", 0).edit().putBoolean("immersive", on).apply();
+            activity.runOnUiThread(new Runnable() {
+                @Override public void run() { if (on) immersive(activity); else showBars834(activity); }
+            });
+            return on;
+        }
+
+        /** 8.34 : diagnostic autoradio complet, en JSON, sans donnée
+         *  personnelle. Aussi exposé en Android.diagnostic835() par
+         *  l'alias posé dans la page (le pont principal Android, qui
+         *  sert au reste de l'application, n'est jamais remplacé). */
+        @JavascriptInterface public String diagnostic835() {
+            return diagnosticAutoradio835(activity);
+        }
+
         /** Redimensionne une tâche existante quand le firmware a accordé les permissions.
          * Sinon retourne false : le JS utilisera launchIn, sans prétendre avoir déplacé la tâche. */
         @JavascriptInterface public boolean gpsResize(String pkg, int left, int top, int right, int bottom) {
@@ -269,13 +339,354 @@ public final class GpsDockInit extends ContentProvider {
         }
     }
 
-    private static void immersive(Activity a) {
+    /**
+     * 8.34 : cacher la barre du haut (heure, icônes) et celle du bas, et
+     * remonter l'application tout en haut, en plein écran sans limites.
+     * Mode immersif collant : un glissement depuis le bord remontre les
+     * barres un instant, puis elles se recachent toutes seules. On
+     * réapplique au démarrage, au retour dans l'application, quand la
+     * fenêtre reprend le focus et quand le système remontre ses barres,
+     * parce que certains autoradios (et le retour d'Android Auto) les
+     * réaffichent après coup. Réglage « Cacher la barre du haut » activé
+     * par défaut (préférence "immersive", défaut true). Certains autoradios forcent quand même leurs barres : le bouton « Ouvrir les réglages plein écran » ouvre alors les réglages système.
+     * Limite honnête : si la barre appartient à Android Auto projeté par
+     * le téléphone, elle n'appartient pas à cette fenêtre et l'application
+     * de l'autoradio ne peut pas toujours la cacher.
+     */
+    private static void immersive(final Activity a) {
         if (!a.getClass().getName().endsWith(".MainActivity")) return;
-        if (!a.getSharedPreferences("a08", 0).getBoolean("immersive", true)) return;
-        a.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        immersiveRequested835 = a.getSharedPreferences("a08", 0).getBoolean("immersive", true);
+        if (!immersiveRequested835) return;
+        immersiveAttempt835 = System.currentTimeMillis();
+        try {
+            Window w = a.getWindow();
+            View decor = w.getDecorView();
+            // Fenêtre plein écran sans limites : le contenu monte jusqu'en
+            // haut de l'écran, sous l'endroit où était la barre système.
+            w.clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
+            w.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                w.setStatusBarColor(0); w.setNavigationBarColor(0);
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                try { // encoche / bord arrondi : dessiner jusqu'au bord court
+                    WindowManager.LayoutParams attrs = w.getAttributes();
+                    attrs.getClass().getField("layoutInDisplayCutoutMode").setInt(attrs, 1);
+                    w.setAttributes(attrs);
+                } catch (Throwable ignored) { }
+            }
+            decorFits834(w, false); // Android 11+ : contenu bord à bord
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            insetsController834(decor, true); // Android 11+ : cacher les barres système
+            watchImmersive834(a, decor);
+            immersiveError835 = "";
+        } catch (Throwable refused) {
+            // Un poste qui refuse ne doit jamais empêcher l'application de
+            // démarrer ; le refus est gardé pour le diagnostic autoradio.
+            immersiveError835 = refused.getClass().getName()
+                    + (refused.getMessage() != null ? " : " + refused.getMessage() : "");
+        }
+    }
+
+    /** Réappliquer tout seul : focus retrouvé, ou barres remontrées par le système. */
+    private static void watchImmersive834(final Activity a, final View decor) {
+        if (immersiveWatched834.containsKey(a)) return;
+        immersiveWatched834.put(a, Boolean.TRUE);
+        try {
+            decor.getViewTreeObserver().addOnWindowFocusChangeListener(
+                    new ViewTreeObserver.OnWindowFocusChangeListener() {
+                        @Override public void onWindowFocusChanged(boolean hasFocus) {
+                            if (hasFocus) immersive(a);
+                        }
+                    });
+        } catch (Throwable ignored) { }
+        try {
+            decor.setOnSystemUiVisibilityChangeListener(new View.OnSystemUiVisibilityChangeListener() {
+                @Override public void onSystemUiVisibilityChange(int visibility) {
+                    if ((visibility & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0
+                            && a.getSharedPreferences("a08", 0).getBoolean("immersive", true)) {
+                        decor.postDelayed(new Runnable() {
+                            @Override public void run() { immersive(a); }
+                        }, 400);
+                    }
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
+
+    /** Réglage désactivé : rendre les barres système et la fenêtre normale. */
+    private static void showBars834(Activity a) {
+        try {
+            Window w = a.getWindow();
+            w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+            decorFits834(w, true);
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            insetsController834(w.getDecorView(), false);
+        } catch (Throwable ignored) { }
+    }
+
+    /** Android 11+ seulement, par réflexion pour rester compatible avec les anciens postes. */
+    private static void decorFits834(Window w, boolean fits) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        try {
+            Method m = w.getClass().getMethod("setDecorFitsSystemWindows", boolean.class);
+            m.invoke(w, fits);
+        } catch (Throwable ignored) { }
+    }
+
+    /** Android 11+ : WindowInsetsController, barres transitoires au glissement puis recachées. */
+    private static void insetsController834(View decor, boolean hide) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        try {
+            Object controller = decor.getClass().getMethod("getWindowInsetsController").invoke(decor);
+            if (controller == null) return;
+            Class<?> type = Class.forName("android.view.WindowInsets$Type");
+            int bars = ((Integer) type.getMethod("systemBars").invoke(null)).intValue();
+            if (hide) {
+                try { // BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE = 2
+                    controller.getClass().getMethod("setSystemBarsBehavior", int.class).invoke(controller, 2);
+                } catch (Throwable ignored) { }
+                controller.getClass().getMethod("hide", int.class).invoke(controller, bars);
+            } else {
+                controller.getClass().getMethod("show", int.class).invoke(controller, bars);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * 8.34 : expose aussi le diagnostic en Android.diagnostic835(), en
+     * posant un simple alias dans la page vers GpsDock.diagnostic835().
+     * On ne remplace jamais l'objet Android principal (il sert au reste
+     * de l'application) ; barre834.js repose le même alias au chargement
+     * de la page et avant chaque collecte, donc l'alias survit aux
+     * rechargements. Si le poste refuse l'alias, GpsDock.diagnostic835()
+     * reste le chemin principal et suffit au rapport.
+     */
+    private static void installDiagnosticAlias835(final WebView web) {
+        final String script = "(function(){try{"
+                + "if(window.Android&&window.GpsDock&&window.GpsDock.diagnostic835&&!window.Android.diagnostic835){"
+                + "window.Android.diagnostic835=function(){return window.GpsDock.diagnostic835();};}"
+                + "}catch(e){}})();";
+        for (final long delay : new long[]{900L, 3000L}) {
+            try {
+                web.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        try { web.evaluateJavascript(script, null); } catch (Throwable ignored) { }
+                    }
+                }, delay);
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private static void put835(JSONObject json, String key, Object value) {
+        try { if (value != null) json.put(key, value); } catch (Throwable ignored) { }
+    }
+
+    private static int barHeight835(Resources res, String name) {
+        try {
+            int id = res.getIdentifier(name, "dimen", "android");
+            return id > 0 ? res.getDimensionPixelSize(id) : 0;
+        } catch (Throwable ignored) { return 0; }
+    }
+
+    /** Visibilité réelle d'une barre (Android 11+, par réflexion).
+     *  null si le poste ne sait pas le dire : on retombe alors sur les insets. */
+    private static Boolean barVisible835(View decor, String typeMethod) {
+        if (Build.VERSION.SDK_INT < 30) return null;
+        try {
+            Object insets = decor.getClass().getMethod("getRootWindowInsets").invoke(decor);
+            if (insets == null) return null;
+            Class<?> type = Class.forName("android.view.WindowInsets$Type");
+            int mask = ((Integer) type.getMethod(typeMethod).invoke(null)).intValue();
+            Object visible = insets.getClass().getMethod("isVisible", int.class).invoke(insets, mask);
+            return visible instanceof Boolean ? (Boolean) visible : null;
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private static boolean packagePresent835(PackageManager pm, String pkg) {
+        try { pm.getPackageInfo(pkg, 0); return true; }
+        catch (Throwable absent) { return false; }
+    }
+
+    /**
+     * 8.34 : diagnostic autoradio complet, renvoyé en JSON au JavaScript
+     * (GpsDock.diagnostic835() et Android.diagnostic835()).
+     * Marque/modèle, fabricant, ROM/build, version Android et niveau API,
+     * résolution et densité réelles, insets et hauteurs des barres,
+     * barres visibles ou non, mode immersif demandé/appliqué/refusé,
+     * Android Auto projeté ou natif si détectable, capacités plein écran.
+     * Aucune donnée personnelle : pas de numéro de série, pas
+     * d'identifiant d'appareil, pas de position, pas de compte, pas de
+     * mot de passe. Chaque mesure qui échoue est simplement absente du
+     * JSON : le rapport écrit alors « non détectable ici », sans inventer.
+     */
+    private static String diagnosticAutoradio835(Activity a) {
+        JSONObject json = new JSONObject();
+        try {
+            // --- Poste et ROM ---
+            put835(json, "brand", Build.BRAND);
+            put835(json, "manufacturer", Build.MANUFACTURER);
+            put835(json, "model", Build.MODEL);
+            put835(json, "device", Build.DEVICE);
+            put835(json, "product", Build.PRODUCT);
+            put835(json, "board", Build.BOARD);
+            put835(json, "hardware", Build.HARDWARE);
+            put835(json, "rom", Build.DISPLAY);
+            put835(json, "buildDisplay", Build.DISPLAY);
+            put835(json, "buildId", Build.ID);
+            put835(json, "buildIncremental", Build.VERSION.INCREMENTAL);
+            put835(json, "buildType", Build.TYPE);
+            put835(json, "buildTags", Build.TAGS);
+            put835(json, "fingerprint", Build.FINGERPRINT);
+            // --- Android et application ---
+            put835(json, "androidVersion", Build.VERSION.RELEASE);
+            put835(json, "sdkInt", Integer.valueOf(Build.VERSION.SDK_INT));
+            try {
+                PackageInfo info = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+                put835(json, "appVersion", info.versionName + " (code " + info.versionCode + ")");
+            } catch (Throwable ignored) { }
+            // --- Écran réel (pas seulement la zone laissée à l'application) ---
+            DisplayMetrics metrics = new DisplayMetrics();
+            Point realSize = new Point();
+            try {
+                Display display = a.getWindowManager().getDefaultDisplay();
+                display.getRealMetrics(metrics);
+                display.getRealSize(realSize);
+                put835(json, "widthPx", Integer.valueOf(realSize.x));
+                put835(json, "heightPx", Integer.valueOf(realSize.y));
+                put835(json, "resolutionPx", realSize.x + " × " + realSize.y + " px (réelle, fournie par le poste)");
+                put835(json, "density", Double.valueOf(metrics.density));
+                put835(json, "densityDpi", Integer.valueOf(metrics.densityDpi));
+                put835(json, "scaledDensity", Double.valueOf(metrics.scaledDensity));
+                put835(json, "xdpi", Double.valueOf(metrics.xdpi));
+                put835(json, "ydpi", Double.valueOf(metrics.ydpi));
+                put835(json, "refreshRateHz", Double.valueOf(display.getRefreshRate()));
+                put835(json, "displayRotation", Integer.valueOf(display.getRotation()));
+            } catch (Throwable ignored) { }
+            int orientation = a.getResources().getConfiguration().orientation;
+            put835(json, "orientation", orientation == Configuration.ORIENTATION_LANDSCAPE ? "paysage"
+                    : orientation == Configuration.ORIENTATION_PORTRAIT ? "portrait" : "inconnue");
+            // --- Fenêtre, insets et hauteurs des barres ---
+            Window window = a.getWindow();
+            View decor = window.getDecorView();
+            put835(json, "windowWidthPx", Integer.valueOf(decor.getWidth()));
+            put835(json, "windowHeightPx", Integer.valueOf(decor.getHeight()));
+            put835(json, "windowFlags", Integer.valueOf(window.getAttributes().flags));
+            put835(json, "systemUiVisibility", Integer.valueOf(decor.getSystemUiVisibility()));
+            int insetTop = 0, insetBottom = 0, insetLeft = 0, insetRight = 0;
+            boolean insetsKnown = false;
+            try {
+                WindowInsets insets = decor.getRootWindowInsets();
+                if (insets != null) {
+                    insetsKnown = true;
+                    insetTop = insets.getSystemWindowInsetTop();
+                    insetBottom = insets.getSystemWindowInsetBottom();
+                    insetLeft = insets.getSystemWindowInsetLeft();
+                    insetRight = insets.getSystemWindowInsetRight();
+                    JSONObject insetsJson = new JSONObject();
+                    put835(insetsJson, "top", Integer.valueOf(insetTop));
+                    put835(insetsJson, "bottom", Integer.valueOf(insetBottom));
+                    put835(insetsJson, "left", Integer.valueOf(insetLeft));
+                    put835(insetsJson, "right", Integer.valueOf(insetRight));
+                    put835(insetsJson, "stableTop", Integer.valueOf(insets.getStableInsetTop()));
+                    put835(insetsJson, "stableBottom", Integer.valueOf(insets.getStableInsetBottom()));
+                    put835(insetsJson, "stableLeft", Integer.valueOf(insets.getStableInsetLeft()));
+                    put835(insetsJson, "stableRight", Integer.valueOf(insets.getStableInsetRight()));
+                    put835(json, "insets", insetsJson);
+                    put835(json, "insetTopPx", Integer.valueOf(insetTop));
+                    put835(json, "insetBottomPx", Integer.valueOf(insetBottom));
+                    put835(json, "insetLeftPx", Integer.valueOf(insetLeft));
+                    put835(json, "insetRightPx", Integer.valueOf(insetRight));
+                }
+            } catch (Throwable ignored) { }
+            int statusHeight = barHeight835(a.getResources(), "status_bar_height");
+            int navigationHeight = barHeight835(a.getResources(), "navigation_bar_height");
+            put835(json, "statusBarHeightPx", Integer.valueOf(statusHeight > 0 ? statusHeight : insetTop));
+            put835(json, "navigationBarHeightPx", Integer.valueOf(navigationHeight > 0 ? navigationHeight : insetBottom));
+            Boolean statusVisible = barVisible835(decor, "statusBars");
+            if (statusVisible == null && insetsKnown) statusVisible = Boolean.valueOf(insetTop > 0);
+            Boolean navigationVisible = barVisible835(decor, "navigationBars");
+            if (navigationVisible == null && insetsKnown) navigationVisible = Boolean.valueOf(insetBottom > 0);
+            put835(json, "statusBarVisible", statusVisible);
+            put835(json, "navigationBarVisible", navigationVisible);
+            Boolean systemBarsVisible = null;
+            if (statusVisible != null || navigationVisible != null) {
+                systemBarsVisible = Boolean.valueOf(
+                        (statusVisible != null && statusVisible.booleanValue())
+                        || (navigationVisible != null && navigationVisible.booleanValue()));
+            }
+            put835(json, "systemBarsVisible", systemBarsVisible);
+            // --- Mode immersif : demandé, appliqué ou refusé ---
+            boolean requested = a.getSharedPreferences("a08", 0).getBoolean("immersive", true);
+            boolean error = immersiveError835 != null && immersiveError835.length() > 0;
+            put835(json, "immersiveRequested", Boolean.valueOf(requested));
+            put835(json, "immersiveAttempted", Boolean.valueOf(immersiveAttempt835 > 0L));
+            put835(json, "immersiveApplied", Boolean.valueOf(requested && !error
+                    && systemBarsVisible != null && !systemBarsVisible.booleanValue()));
+            put835(json, "immersiveRefused", Boolean.valueOf(requested
+                    && (error || (systemBarsVisible != null && systemBarsVisible.booleanValue()))));
+            put835(json, "immersiveError", error ? immersiveError835 : "");
+            put835(json, "immersiveDetail", !requested
+                    ? "option « Cacher les barres Android » désactivée au moment du diagnostic"
+                    : error ? "le poste a levé une erreur quand l'application a demandé le plein écran"
+                    : systemBarsVisible == null
+                        ? "demande envoyée, mais le poste ne dit pas si les barres sont visibles"
+                        : systemBarsVisible.booleanValue()
+                            ? "barres encore visibles au moment du diagnostic malgré la demande "
+                              + "(poste qui les force, ou glissement depuis le bord juste avant la mesure)"
+                            : "barres cachées au moment du diagnostic : le plein écran est appliqué");
+            // --- Android Auto : natif au poste, projeté, ou inconnu ---
+            PackageManager pm = a.getPackageManager();
+            boolean automotive = false;
+            try { automotive = pm.hasSystemFeature("android.hardware.type.automotive"); }
+            catch (Throwable ignored) { }
+            boolean carUiMode = false;
+            try {
+                UiModeManager uiMode = (UiModeManager) a.getSystemService(Context.UI_MODE_SERVICE);
+                carUiMode = uiMode != null
+                        && uiMode.getCurrentModeType() == Configuration.UI_MODE_TYPE_CAR;
+            } catch (Throwable ignored) { }
+            boolean androidAutoPackage = packagePresent835(pm, "com.google.android.projection.gearhead");
+            put835(json, "automotiveFeature", Boolean.valueOf(automotive));
+            put835(json, "carUiMode", Boolean.valueOf(carUiMode));
+            put835(json, "androidAutoPackagePresent", Boolean.valueOf(androidAutoPackage));
+            if (automotive) {
+                put835(json, "androidAuto", "natif (Android Automotive du poste)");
+                put835(json, "androidAutoDetail",
+                        "le poste déclare la fonction Android Automotive : ses barres sont celles du poste");
+            } else if (carUiMode) {
+                put835(json, "androidAuto", "natif probable (mode voiture du poste)");
+                put835(json, "androidAutoDetail",
+                        "mode voiture actif, mais Android Automotive non déclaré par le poste");
+            } else {
+                put835(json, "androidAuto", "inconnu (projeté par le téléphone ou natif : non tranché par le poste)");
+                put835(json, "androidAutoDetail",
+                        "ni Android Automotive ni mode voiture détectés ; si la barre vient d'Android Auto "
+                        + "projeté par le téléphone, l'application du poste ne peut pas le confirmer ni la cacher. "
+                        + "Paquet Android Auto visible depuis l'application : " + (androidAutoPackage ? "oui" : "non")
+                        + " (Android peut masquer les autres applications, donc « non » ne prouve pas son absence)");
+            }
+            // --- Capacités plein écran du poste ---
+            int sdk = Build.VERSION.SDK_INT;
+            put835(json, "fullscreenCapable", Boolean.valueOf(sdk >= 19));
+            put835(json, "fullscreenCapabilities",
+                    "immersif collant (SYSTEM_UI_FLAG_IMMERSIVE_STICKY) : " + (sdk >= 19 ? "oui" : "non")
+                    + " ; WindowInsetsController : " + (sdk >= 30 ? "oui" : "non (Android 11+ requis)")
+                    + " ; setDecorFitsSystemWindows : " + (sdk >= 30 ? "oui" : "non (Android 11+ requis)")
+                    + " ; dessin jusqu'à l'encoche (layoutInDisplayCutoutMode) : " + (sdk >= 28 ? "oui" : "non")
+                    + " ; fenêtre sans limites (FLAG_LAYOUT_NO_LIMITS) : oui"
+                    + " ; réglages système d'affichage ouvrables depuis l'application : oui");
+        } catch (Throwable ignored) {
+            // Le diagnostic ne doit jamais faire planter l'application :
+            // on renvoie ce qui a pu être mesuré, le reste est dit absent.
+        }
+        return json.toString();
     }
 
     // --- méthodes obligatoires d'un ContentProvider (inutilisées) ---

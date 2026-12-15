@@ -106,6 +106,14 @@ img[data-icon]:not([src]){visibility:hidden}
 .nav830-tile{height:150px;max-height:150px}
 #stage.r830-large .nav830-tiles{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important}
 #stage.r830-narrow .nav830-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+/* 8.34 : Loisirs = 4 tuiles sur une seule ligne en haut (Télé, Radios,
+   Jeux, Dashcam alignées, même hauteur), même sur écran étroit ou grand :
+   Dashcam ne tombe plus seule en dessous, plus d'espace perdu. */
+#stage .nav830-tiles-fun{grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:start}
+#stage.r830-narrow .nav830-tiles-fun{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+#stage.r830-large .nav830-tiles-fun{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+#stage.r830-narrow .nav830-tiles-fun .nav830-tile-name{font-size:17px!important}
+#stage.r830-narrow .nav830-tiles-fun .nav830-tile-sub{font-size:12px!important;line-height:1.25!important}
 #stage.r830-compact .nav830-tile{height:118px;max-height:118px;min-height:0!important;padding:14px!important}
 #stage.r830-compact .nav830-tile-ic{font-size:34px!important}
 #stage.r830-compact .nav830-tile-name{font-size:18px!important}
@@ -341,6 +349,7 @@ img[data-icon]:not([src]){visibility:hidden}
 <script src="voyages830.js"></script>
 <script src="entretien830.js"></script>
 <script src="dashcam833.js"></script>
+<script src="barre834.js"></script>
 <style>
 /* Bouton Retour discret :
    pas sur l'écran principal de l'Accueil ; sur Route, Voiture, Loisirs,

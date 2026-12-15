@@ -1,9 +1,22 @@
-"""Construit la version normale 7.28 depuis la 7.26, puis la signe avec la clé d’origine."""
+"""Construit la version demandée depuis la base 7.26, puis la signe avec la clé d’origine.
+
+La version n'est pas codée en dur ici : le workflow de publication la lit
+dans sources_assets/v4.js (APP_VERSION) et la passe avec --version, pour
+n'avoir plus rien à retoucher à chaque nouvelle version.
+"""
 from pathlib import Path
 import argparse,hashlib,json,os,re,shutil,struct,subprocess,sys,tempfile,zipfile
 
 ROOT=Path(__file__).resolve().parent.parent
 BASE_SHA='b101e50c1e1c0f295ea1b8471f1ee8aa87a9b0a6b2b73abadc7f841f2330f109'
+def version_code(version):
+    """versionCode déduit de la version, suite historique vérifiée :
+    7.28 -> 98, 7.66 -> 136, 8.00 -> 170, puis +1 à chaque version."""
+    m=re.fullmatch(r'(\d+)\.(\d{2})',version or '')
+    if not m:raise ValueError('Version illisible : %r (format majeur.mineur sur 2 chiffres).'%version)
+    major,minor=int(m.group(1)),int(m.group(2))
+    if (major,minor)<(7,28):raise ValueError('Version antérieure à la base de publication 7.28.')
+    return major * 100 + minor - 630
 def run(args,env=None):
     if str(args[0]).endswith('.py'):args=[sys.executable,*args]
     r=subprocess.run(list(map(str,args)),capture_output=True,text=True,env=env)
@@ -60,8 +73,10 @@ def main():
     p.add_argument('--prepare-only',action='store_true',help='Produit uniquement un paquet non signé, non destiné à l’installation.')
     p.add_argument('--keystore',type=Path);p.add_argument('--apksigner');p.add_argument('--output',type=Path,required=True)
     p.add_argument('--native-dex',type=Path,help='Pont GPS compilé et vérifié, remplaçant uniquement classes3.dex.')
-    p.add_argument('--version',choices=('7.28','7.29','7.30','7.31','7.32','7.33','7.34','7.35','7.36','7.37','7.38','7.39','7.40','7.41','7.42','7.43','7.44','7.45','7.46','7.47','7.48','7.49','7.50','7.51','7.52','7.53','7.54','7.55','7.56','7.57','7.58','7.59','7.60','7.61','7.62','7.63','7.64','7.65','7.66','7.79','7.80','7.81','7.82','7.83','7.84','7.85','7.86','7.87','7.88','7.89','7.90','7.91','7.92','7.93','7.94','7.95','7.96','7.97','7.98','7.99','8.00','8.01','8.02','8.03','8.04','8.05','8.06','8.07','8.08','8.09','8.10','8.11','8.12','8.13','8.14','8.15','8.16','8.17','8.18','8.19','8.20','8.21','8.22','8.23','8.24','8.25','8.26','8.27','8.28','8.29','8.30','8.31','8.32','8.33'),default='7.28')
-    a=p.parse_args();version=a.version;code={'7.28':98,'7.29':99,'7.30':100,'7.31':101,'7.32':102,'7.33':103,'7.34':104,'7.35':105,'7.36':106,'7.37':107,'7.38':108,'7.39':109,'7.40':110,'7.41':111,'7.42':112,'7.43':113,'7.44':114,'7.45':115,'7.46':116,'7.47':117,'7.48':118,'7.49':119,'7.50':120,'7.51':121,'7.52':122,'7.53':123,'7.54':124,'7.55':125,'7.56':126,'7.57':127,'7.58':128,'7.59':129,'7.60':130,'7.61':131,'7.62':132,'7.63':133,'7.64':134,'7.65':135,'7.66':136,'7.79':149,'7.80':150,'7.81':151,'7.82':152,'7.83':153,'7.84':154,'7.85':155,'7.86':156,'7.87':157,'7.88':158,'7.89':159,'7.90':160,'7.91':161,'7.92':162,'7.93':163,'7.94':164,'7.95':165,'7.96':166,'7.97':167,'7.98':168,'7.99':169,'8.00':170,'8.01':171,'8.02':172,'8.03':173,'8.04':174,'8.05':175,'8.06':176,'8.07':177,'8.08':178,'8.09':179,'8.10':180,'8.11':181,'8.12':182,'8.13':183,'8.14':184,'8.15':185,'8.16':186,'8.17':187,'8.18':188,'8.19':189,'8.20':190,'8.21':191,'8.22':192,'8.23':193,'8.24':194,'8.25':195,'8.26':196,'8.27':197,'8.28':198,'8.29':199,'8.30':200,'8.31':201,'8.32':202,'8.33':203}[version]
+    p.add_argument('--version',default='7.28',help='Version à construire, lue depuis APP_VERSION par le workflow (aucune liste à mettre à jour).')
+    a=p.parse_args();version=a.version
+    try:code=version_code(version)
+    except ValueError as e:p.error(str(e))
     base=ROOT/'distribution/Accueil2008GT_v7.26.apk';source=ROOT/'sources_assets'
     assert digest(base)==BASE_SHA,'Base 7.26 différente de la version vérifiée.'
     assert not a.output.exists(),'Choisir un fichier de sortie inexistant.'
