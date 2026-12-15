@@ -138,13 +138,27 @@ jobs:
 
           # Un fichier de release d'une version future poussé avant les
           # sources ne doit pas faire échouer le run : on attend les sources.
+          # Seuls les fichiers au schéma releaseXYY.json sont examinés.
+          # Les anciens fichiers hors schéma (ex. distribution/release.json,
+          # archive de la 7.34 au nom historique) sont ignorés proprement
+          # avec un avertissement : ils ne doivent jamais bloquer une
+          # publication. Les garde-fous restent stricts pour le fichier de
+          # la version courante et pour toute version future au bon schéma
+          # (contenu cohérent avec le nom, lien APK et notes vérifiés).
           dist = root / 'distribution'
           if dist.is_dir():
               for path in sorted(dist.glob('release*.json')):
+                  name_match = re.fullmatch(r'release(\d+)(\d{2})\.json', path.name)
+                  if not name_match:
+                      print(f'::warning::{path} ignoré : nom hors schéma '
+                            'releaseXYY.json (ancien fichier d\'archive).')
+                      continue
+                  omaj, omin = int(name_match.group(1)), int(name_match.group(2))
+                  if (omaj, omin) < (major, minor):
+                      continue  # Archive d'une version déjà passée : rien à décider.
                   data = load_json(path)
                   other = str(data.get('version', ''))
-                  omaj, omin = parse_version(other)
-                  if path.name != f'release{omaj}{omin:02d}.json':
+                  if parse_version(other) != (omaj, omin):
                       raise SystemExit(f'{path} incohérent : il annonce la version {other}.')
                   if (omaj, omin) > (major, minor):
                       mode = 'skip'
