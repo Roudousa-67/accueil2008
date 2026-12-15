@@ -1,6 +1,6 @@
 {
-  "version": "8.30",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.30/Accueil2008GT_v8.30.apk",
-  "sha256": "19a57c4bb3ec1a60ff7bd39d48aac1f681e88f2b52c4378b47a93a93506c4f77",
-  "notes": "Nouveau rangement : 5 onglets (Accueil, Route, Voiture, Loisirs, Outils) avec des mini-applis ; appuis fiables même quand l’écran se redessine ; carte des stations toujours affichée ; Télé : plein écran en touchant l’image, petit écran déplaçable sur l’accueil, page Personnaliser (catégories, ordre des chaînes, chaînes retirées) ; cartes Tram et Activités qui ne plantent plus."
+  "version": "8.31",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.31/Accueil2008GT_v8.31.apk",
+  "sha256": "899a937a0a8b82db418d2cd598b670978bcf2e016e099992a747090aa2ca19e8",
+  "notes": "Version 8.31 : Télé IPTV refaite pour rouler — 4 très grands boutons Direct, Favoris, Films, Séries, plus Rechercher et les réglages ; ouverture directe sur la dernière chaîne ; catégories à gauche avec Favoris en premier ; grandes lignes de chaînes ; lecteur beaucoup plus grand avec Maintenant et Ensuite ; très grands boutons Chaîne, Pause, Son et Plein écran, utilisables aussi avec les commandes au volant ; Films et Séries avec Reprendre en très grand et 4 grandes affiches maximum ; petit écran vraiment petit, boutons transparents qui s'enlèvent après 2,5 secondes, agrandir et déplacer au doigt, taille et place mémorisées ; chaîne en panne affichée en très gros avec Réessayer et Chaîne suivante. Stations, Autour de moi, Tram et bus, Voyages (péages) et Entretien simplifié, avec Rechercher et Filtres à gauche partout et un seul bouton Retour discret. Pour mettre à jour depuis l'autoradio : Paramètres → Mises à jour, avec Internet."
 }
