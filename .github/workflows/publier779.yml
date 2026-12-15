@@ -1,0 +1,430 @@
+name: Construire et publier APK (automatique)
+# Publication automatique, sans numéro de version en dur dans ce fichier.
+# La version à publier est lue dans sources_assets/v4.js (APP_VERSION).
+# Le versionCode, le tag, le nom de l'APK, le fichier distribution/release*.json
+# et les notes de release en sont déduits. Pour publier une nouvelle version,
+# il suffit de pousser le code complet avec la nouvelle APP_VERSION et son
+# entrée de journal : ce workflow n'a plus à être retouché à chaque version.
+# Si ce workflow est poussé avant les sources (APP_VERSION encore ancienne et
+# déjà publiée), ou si la version est déjà en ligne, le run se termine
+# proprement sans rien republier et sans échouer : le push des sources
+# déclenchera ensuite la vraie publication.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publier779.yml'
+      - 'sources_assets/**'
+      - 'module_GPS_java/**'
+      - 'outils/**'
+      - 'tests/**'
+      - 'distribution/**'
+      - 'version.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publication-stable
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire la version dans les sources et décider quoi publier
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'META_PY'
+          import json, os, pathlib, re, subprocess, sys
+
+          root = pathlib.Path('.')
+          repo = os.environ.get('GITHUB_REPOSITORY', 'Roudousa-67/accueil2008')
+          runner_temp = pathlib.Path(os.environ.get('RUNNER_TEMP', '/tmp'))
+
+          def parse_version(text):
+              m = re.fullmatch(r'(\d+)\.(\d{2})', (text or '').strip())
+              if not m:
+                  raise SystemExit(f'Version illisible : {text!r} (format attendu : majeur.mineur sur 2 chiffres)')
+              return int(m.group(1)), int(m.group(2))
+
+          def version_code(major, minor):
+              # Suite historique vérifiée : 7.28 -> 98, 7.66 -> 136,
+              # 8.00 -> 170, puis +1 à chaque version suivante.
+              if (major, minor) < (7, 28):
+                  raise SystemExit('Version antérieure à la base de publication 7.28 : refusée.')
+              return major * 100 + minor - 630
+
+          def load_json(path):
+              try:
+                  return json.loads(path.read_text(encoding='utf-8'))
+              except Exception as exc:
+                  raise SystemExit(f'{path} illisible : {exc}')
+
+          def parse_js_string(text, i):
+              # Lit une chaîne JavaScript entre apostrophes à partir de i.
+              assert text[i] == "'", 'chaîne JS attendue'
+              i += 1
+              out = []
+              while i < len(text):
+                  c = text[i]
+                  if c == '\\':
+                      n = text[i + 1]
+                      out.append({'n': '\n', 'r': '\r', 't': '\t'}.get(n, n))
+                      i += 2
+                  elif c == "'":
+                      return ''.join(out), i + 1
+                  else:
+                      out.append(c)
+                      i += 1
+              raise SystemExit('Chaîne JavaScript non terminée dans v4.js')
+
+          def changelog_notes(v4, version):
+              # Première entrée du journal : ['X.YY','Mois Année',['point', ...]]
+              start = v4.find('const CHANGELOG = [')
+              if start < 0:
+                  raise SystemExit('CHANGELOG introuvable dans sources_assets/v4.js')
+              i = v4.find('[', start)
+              i = v4.find('[', i + 1)
+              if i < 0:
+                  raise SystemExit('Première entrée du CHANGELOG introuvable')
+              i += 1
+              while v4[i] in ' \t\r\n':
+                  i += 1
+              top, i = parse_js_string(v4, i)
+              if parse_version(top) > parse_version(version):
+                  return top, None
+              if top != version:
+                  raise SystemExit(
+                      f'Journal incohérent : première entrée {top}, APP_VERSION {version}. '
+                      'Ajouter l\'entrée de journal de la nouvelle version avant de publier.')
+              # Sauter la date, puis lire la liste des points.
+              i = v4.find(',', i) + 1
+              while v4[i] in ' \t\r\n':
+                  i += 1
+              _date, i = parse_js_string(v4, i)
+              i = v4.find('[', i) + 1
+              bullets = []
+              while True:
+                  while v4[i] in ' \t\r\n,':
+                      i += 1
+                  if v4[i] == ']':
+                      break
+                  bullet, i = parse_js_string(v4, i)
+                  if bullet.strip():
+                      bullets.append(bullet.strip())
+              if not bullets:
+                  raise SystemExit(f'Journal {version} vide : notes de release impossibles à déduire.')
+              return top, f"Version {version} : " + ' '.join(bullets)
+
+          v4_path = root / 'sources_assets' / 'v4.js'
+          v4 = v4_path.read_text(encoding='utf-8')
+          m = re.search(r"^const APP_VERSION = '(\d+\.\d{2})';", v4, re.M)
+          if not m:
+              raise SystemExit('APP_VERSION introuvable dans sources_assets/v4.js')
+          version = m.group(1)
+          major, minor = parse_version(version)
+          code = version_code(major, minor)
+          tag = f'v{version}'
+          apk_name = f'Accueil2008GT_v{version}.apk'
+          release_file = f'distribution/release{major}{minor:02d}.json'
+          apk_url = f'https://github.com/{repo}/releases/download/{tag}/{apk_name}'
+
+          mode = 'build'
+          reason = 'nouvelle version à construire et publier'
+          notes = None
+
+          # Un fichier de release d'une version future poussé avant les
+          # sources ne doit pas faire échouer le run : on attend les sources.
+          dist = root / 'distribution'
+          if dist.is_dir():
+              for path in sorted(dist.glob('release*.json')):
+                  data = load_json(path)
+                  other = str(data.get('version', ''))
+                  omaj, omin = parse_version(other)
+                  if path.name != f'release{omaj}{omin:02d}.json':
+                      raise SystemExit(f'{path} incohérent : il annonce la version {other}.')
+                  if (omaj, omin) > (major, minor):
+                      mode = 'skip'
+                      reason = (f'{path} annonce déjà {other} mais APP_VERSION vaut encore '
+                                f'{version} : sources pas encore poussées, rien à publier pour l\'instant')
+                  elif other == version:
+                      if str(data.get('apk', '')) != apk_url:
+                          raise SystemExit(f'{path} : lien APK incohérent, attendu {apk_url}')
+                      notes = str(data.get('notes', '')).strip()
+                      if not notes:
+                          raise SystemExit(f'{path} : notes de release vides.')
+
+          announced = None
+          version_json = root / 'version.json'
+          if version_json.is_file():
+              announced = load_json(version_json)
+              announced_version = str(announced.get('version', ''))
+              if parse_version(announced_version) > (major, minor) and mode != 'skip':
+                  mode = 'skip'
+                  reason = (f'version.json annonce déjà {announced_version}, plus récente que '
+                            f'APP_VERSION {version} : rien à republier')
+
+          if notes is None:
+              top, notes = changelog_notes(v4, version)
+              if notes is None and mode != 'skip':
+                  mode = 'skip'
+                  reason = (f'le journal annonce déjà {top} mais APP_VERSION vaut encore '
+                            f'{version} : sources pas encore poussées, rien à publier pour l\'instant')
+                  notes = f'Version {version}'
+
+          release_draft = 'false'
+          release_prerelease = 'false'
+          if mode != 'skip':
+              proc = subprocess.run(
+                  ['gh', 'release', 'view', tag, '--json', 'tagName,isDraft,isPrerelease,assets'],
+                  capture_output=True, text=True)
+              if proc.returncode == 0:
+                  release = json.loads(proc.stdout)
+                  release_draft = str(bool(release.get('isDraft'))).lower()
+                  release_prerelease = str(bool(release.get('isPrerelease'))).lower()
+                  asset_names = [a.get('name') for a in release.get('assets', [])]
+                  if apk_name in asset_names:
+                      # APK déjà en ligne : ne jamais l'écraser. Il ne reste
+                      # qu'à vérifier / réparer l'annonce version.json.
+                      dl = subprocess.run(
+                          ['gh', 'release', 'download', tag, '--pattern', apk_name,
+                           '--dir', str(runner_temp), '--clobber'],
+                          capture_output=True, text=True)
+                      if dl.returncode != 0:
+                          raise SystemExit(f'Téléchargement de l\'APK déjà publié impossible : {dl.stderr.strip()}')
+                      import hashlib
+                      sha = hashlib.sha256((runner_temp / apk_name).read_bytes()).hexdigest()
+                      if (announced and str(announced.get('version', '')) == version
+                              and str(announced.get('sha256', '')).lower() == sha
+                              and release_draft == 'false' and release_prerelease == 'false'):
+                          mode = 'skip'
+                          reason = f'version {version} déjà publiée et annoncée (empreinte vérifiée) : rien à refaire'
+                      else:
+                          mode = 'recover'
+                          reason = (f'APK {version} déjà en ligne : vérification puis annonce '
+                                    'version.json, sans reconstruire ni écraser')
+                  else:
+                      reason = f'release {tag} existante sans APK : construction puis ajout du fichier'
+              elif 'not found' in (proc.stderr + proc.stdout).lower() or '404' in (proc.stderr + proc.stdout):
+                  pass  # Pas encore de release : construction normale.
+              else:
+                  raise SystemExit(f'Lecture de la release {tag} impossible : {proc.stderr.strip()}')
+
+          runner_temp.mkdir(parents=True, exist_ok=True)
+          (runner_temp / 'release-notes.txt').write_text((notes or f'Version {version}') + '\n', encoding='utf-8')
+          outputs = {
+              'version': version,
+              'version_code': str(code),
+              'tag': tag,
+              'apk_name': apk_name,
+              'release_file': release_file,
+              'mode': mode,
+              'reason': reason,
+              'release_draft': release_draft,
+              'release_prerelease': release_prerelease,
+          }
+          out_path = os.environ.get('GITHUB_OUTPUT')
+          if out_path:
+              with open(out_path, 'a', encoding='utf-8') as fh:
+                  for key, value in outputs.items():
+                      fh.write(f'{key}={value}\n')
+          summary = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary:
+              with open(summary, 'a', encoding='utf-8') as fh:
+                  fh.write(f'## Publication automatique {version}\n\n')
+                  fh.write(f'- versionCode déduit : {code}\n- tag : {tag}\n- APK : {apk_name}\n')
+                  fh.write(f'- décision : **{mode}** — {reason}\n')
+          print(f'Version lue dans les sources : {version} (versionCode {code}, tag {tag})')
+          print(f'Décision : {mode} — {reason}')
+          META_PY
+      - name: Rien à publier pour l'instant
+        if: steps.meta.outputs.mode == 'skip'
+        run: echo "::notice::${{ steps.meta.outputs.reason }}"
+      - uses: actions/setup-node@v4
+        if: steps.meta.outputs.mode == 'build'
+        with:
+          node-version: '24'
+      - run: npm ci --prefix tests --ignore-scripts
+        if: steps.meta.outputs.mode == 'build'
+      - run: npm test --prefix tests
+        if: steps.meta.outputs.mode == 'build'
+      - name: Rendre les aperçus du moteur avec GPS simulé
+        if: steps.meta.outputs.mode == 'build'
+        run: DETAILS792_OUT="$RUNNER_TEMP/details792" node tests/render792.cjs
+      - name: Exiger la clé d'origine dans les secrets GitHub
+        if: steps.meta.outputs.mode == 'build'
+        env:
+          ACCUEIL_KEYSTORE_BASE64: ${{ secrets.ACCUEIL_KEYSTORE_BASE64 }}
+          ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os,base64,pathlib
+          if not os.getenv('ACCUEIL_KEYSTORE_BASE64') or not os.getenv('ACCUEIL_SIGNING_PASSWORD'):
+              raise SystemExit('Secrets de signature absents : publication annulée sans générer de nouvelle clé.')
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'accueil-original.p12'
+          p.write_bytes(base64.b64decode(os.environ['ACCUEIL_KEYSTORE_BASE64'],validate=True))
+          p.chmod(0o600)
+          PY
+      - uses: actions/setup-java@v4
+        if: steps.meta.outputs.mode != 'skip'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compiler le pont Android (GPS, fichiers, serveur de transfert)
+        if: steps.meta.outputs.mode == 'build'
+        run: |
+          set -euo pipefail
+          # Le pont est recompilé à chaque version depuis les sources Java.
+          PLATFORM=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          DEX_COMPILER=$(find "$ANDROID_HOME/build-tools" -name d8 -type f | sort -V | tail -1)
+          test -n "$PLATFORM" && test -n "$DEX_COMPILER"
+          mkdir -p "$RUNNER_TEMP/pont/classes" "$RUNNER_TEMP/pont/dex"
+          javac --release 8 -encoding UTF-8 -cp "$PLATFORM" -d "$RUNNER_TEMP/pont/classes" module_GPS_java/java/fr/gtline/accueil2008/*.java
+          jar --create --file "$RUNNER_TEMP/pont/pont.jar" -C "$RUNNER_TEMP/pont/classes" .
+          "$DEX_COMPILER" --release --min-api 24 --lib "$PLATFORM" --output "$RUNNER_TEMP/pont/dex" "$RUNNER_TEMP/pont/pont.jar"
+          mv "$RUNNER_TEMP/pont/dex/classes.dex" "$RUNNER_TEMP/pont/classes3.dex"
+          sha256sum "$RUNNER_TEMP/pont/classes3.dex"
+      - name: Garde-fou du pont Android — seul GpsDockInit diffère de la 7.66
+        if: steps.meta.outputs.mode == 'build'
+        run: |
+          set -euo pipefail
+          # Le pont recompilé ci-dessus est celui qui part dans l'APK :
+          # on ne restaure jamais le classes3.dex de la 7.66, qui écraserait
+          # le plein écran immersif et le diagnostic autoradio. Garde-fou :
+          # par rapport au tag v7.66, le seul fichier natif autorisé à
+          # différer est GpsDockInit.java (masque Waze et reste du pont
+          # inchangés). Tout autre changement natif doit être validé avant
+          # d'être ajouté ici.
+          git fetch --depth=1 origin tag v7.66
+          changed=$(git diff --name-only v7.66 -- module_GPS_java)
+          echo "Fichiers natifs différents de la 7.66 : $changed"
+          test "$changed" = "module_GPS_java/java/fr/gtline/accueil2008/GpsDockInit.java"
+          test -s "$RUNNER_TEMP/pont/classes3.dex"
+      - name: Construire et signer l'APK de la version lue dans les sources
+        if: steps.meta.outputs.mode == 'build'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          ACCUEIL_SIGNING_PASSWORD: ${{ secrets.ACCUEIL_SIGNING_PASSWORD }}
+          ACCUEIL_KEY_PASSWORD: ${{ secrets.ACCUEIL_KEY_PASSWORD }}
+          MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Clé publique Mapbox écrite seulement dans l'APK (jamais dans le dépôt).
+          if [ -n "${MAPBOX_TOKEN:-}" ]; then printf 'window.MAPBOX_KEY794=%s;\n' "$(python3 -c 'import json,os;print(json.dumps(os.environ["MAPBOX_TOKEN"].strip()))')" > sources_assets/mbxkey794.js; else echo 'window.MAPBOX_KEY794="";' > sources_assets/mbxkey794.js; echo "::warning::Secret MAPBOX_TOKEN absent : Mapbox 3D passera sur la 3D OpenStreetMap"; fi
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          test -n "$signer"
+          python3 outils/preparer_apk728.py --version "$VERSION" --native-dex "$RUNNER_TEMP/pont/classes3.dex" --keystore "$RUNNER_TEMP/accueil-original.p12" --apksigner "$signer" --output "$RUNNER_TEMP/$APK_NAME"
+          git checkout -- sources_assets/mbxkey794.js   # la clé reste seulement dans l'APK, le dépôt redevient propre pour l'annonce
+      - name: Récupérer l'APK déjà en ligne (annonce à réparer, sans reconstruire)
+        if: steps.meta.outputs.mode == 'recover'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          if [ ! -s "$RUNNER_TEMP/$APK_NAME" ]; then
+            gh release download "$TAG" --pattern "$APK_NAME" --dir "$RUNNER_TEMP"
+          fi
+          test -s "$RUNNER_TEMP/$APK_NAME"
+      - name: Vérifier les métadonnées et la signature d'origine
+        if: steps.meta.outputs.mode != 'skip'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/$APK_NAME"
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)"
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          test -n "$aapt" && test -n "$signer"
+          "$aapt" dump badging "$apk" | grep -F "package: name='fr.gtline.accueil2008' versionCode='$VERSION_CODE' versionName='$VERSION'"
+          "$aapt" dump permissions "$apk" | grep -F "android.permission.REQUEST_DELETE_PACKAGES"
+          cert() { "$signer" verify --print-certs "$1" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u; }
+          test "$(cert "$apk")" = "$(cert distribution/Accueil2008GT_v7.26.apk)"
+          sha256sum "$apk"
+      - name: Publier le vrai APK (sans jamais écraser une release existante)
+        if: steps.meta.outputs.mode == 'build'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/$APK_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+            if printf '%s\n' "$assets" | grep -Fxq "$APK_NAME"; then
+              echo "La release contient déjà cet APK : comparaison au lieu de l'écraser."
+              mkdir -p "$RUNNER_TEMP/check"
+              gh release download "$TAG" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/check" --clobber
+              cmp "$apk" "$RUNNER_TEMP/check/$APK_NAME"
+            else
+              uploads=("$apk")
+              for png in "$RUNNER_TEMP/details792/"*.png; do
+                [ -e "$png" ] || continue
+                printf '%s\n' "$assets" | grep -Fxq "$(basename "$png")" || uploads+=("$png")
+              done
+              gh release upload "$TAG" "${uploads[@]}"
+            fi
+            gh release edit "$TAG" --draft=false --prerelease=false >/dev/null
+          else
+            gh release create "$TAG" "$apk" "$RUNNER_TEMP/details792/"*.png --target "$GITHUB_SHA" --title "Accueil 2008 GT $VERSION" --notes-file "$RUNNER_TEMP/release-notes.txt"
+          fi
+          mkdir -p "$RUNNER_TEMP/check"
+          gh release download "$TAG" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/check" --clobber
+          cmp "$apk" "$RUNNER_TEMP/check/$APK_NAME"
+      - name: Rendre la release récupérée visible si besoin
+        if: steps.meta.outputs.mode == 'recover' && (steps.meta.outputs.release_draft == 'true' || steps.meta.outputs.release_prerelease == 'true')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false --prerelease=false
+      - name: Annoncer uniquement le fichier réellement téléchargeable
+        if: steps.meta.outputs.mode != 'skip'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          RELEASE_FILE: ${{ steps.meta.outputs.release_file }}
+        run: |
+          set -euo pipefail
+          python3 - <<'ANNOUNCE_PY'
+          import hashlib, json, os, pathlib
+          version = os.environ['VERSION']
+          tag = os.environ['TAG']
+          apk_name = os.environ['APK_NAME']
+          release_file = pathlib.Path(os.environ['RELEASE_FILE'])
+          repo = os.environ.get('GITHUB_REPOSITORY', 'Roudousa-67/accueil2008')
+          apk = pathlib.Path(os.environ['RUNNER_TEMP']) / apk_name
+          notes = (pathlib.Path(os.environ['RUNNER_TEMP']) / 'release-notes.txt').read_text(encoding='utf-8').strip()
+          data = {
+              'version': version,
+              'apk': f'https://github.com/{repo}/releases/download/{tag}/{apk_name}',
+              'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
+              'notes': notes,
+          }
+          release_file.parent.mkdir(parents=True, exist_ok=True)
+          for name in (pathlib.Path('version.json'), release_file):
+              name.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          print(f"Annonce {version} : {data['apk']} sha256={data['sha256']}")
+          ANNOUNCE_PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add version.json "$RELEASE_FILE"
+          if git diff --cached --quiet; then
+            echo 'Annonce déjà à jour : aucun commit nécessaire.'
+          else
+            git commit -m "Annoncer APK $VERSION signé et téléchargé avec empreinte vérifiée"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Effacer la copie temporaire de la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/accueil-original.p12"
