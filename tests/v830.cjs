@@ -40,7 +40,7 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
   return {get_live_categories:[{category_id:1,category_name:'France'},{category_id:2,category_name:'Sport'}],get_live_streams:[{stream_id:1,name:'TF1',category_id:1},{stream_id:2,name:'beIN 1',category_id:2},{stream_id:3,name:'M6',category_id:1},{stream_id:4,name:'France 2',category_id:1}]}[a]||[];};
   window.fetch=async()=>{throw new Error('x');};store.set('tvLists822',[{id:'l1',name:'T',type:'xtream',srv:'http://x.test',user:'u',pass:'pw'}]);act('tab:fun');act('nav830:open:tv');`);
  await run("Tv822.load('live')"); run("act('tv822:sec:gear')"); ok('personnaliser');
- o=scr(); assert.ok(o.includes('Personnaliser'),'page Personnaliser'); run("act('tv822:sec:hidden');"); o=scr(); assert.ok(o.includes('tv822:pi:top:') && o.includes('tv822:prm:'),'ordre et retrait dans Personnaliser');
+ o=scr(); assert.ok(o.includes('Réglages de la Télé') && o.includes('Pays : masquer / ranger'),'page Réglages de la Télé (8.32)'); run("act('tv822:sec:hidden');"); o=scr(); assert.ok(o.includes('tv822:pi:top:') && o.includes('tv822:prm:'),'ordre et retrait dans Pays : masquer / ranger');
  run("act('tv822:pcat:1');act('tv822:pi:top:2')"); assert.equal(run("Tv822.P().cord.live['1'][0]"),'live:4','France 2 en haut');
  run("Tv822.V.cat='1';"); assert.equal(run("Tv822.itemsOf('live')[0].name"),'France 2','ordre appliqué à la liste');
  run("Tv822.V.cat='';"); assert.equal(run("Tv822.itemsOf('live').map(x=>x.name).join(',')"),'France 2,TF1,M6,beIN 1','tout : catégories puis ordre perso');

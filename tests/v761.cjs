@@ -10,8 +10,8 @@ const extra=['traffic730.js','decors726.js','driver728.js','near728.js','v728.js
  // OpenStreetMap : si le serveur principal échoue, un miroir répond
  run("window.__h761=[];http=async u=>{__h761.push(u);return u.includes('overpass-api.de')?{ok:false,b:'busy'}:{ok:true,b:'{\"elements\":[{\"id\":1}]}'}};");
  const om=await run("getJSON('https://overpass-api.de/api/interpreter?data=x').then(j=>j.elements.length)");
- assert.equal(om,1,'miroir Overpass utilisé');assert(run("__h761[1].includes('kumi.systems')"),'deuxième serveur essayé');
- await run("getJSON('https://overpass-api.de/api/interpreter?data=y')");assert(run("__h761[2].includes('kumi.systems')"),'le miroir qui marche est gardé');
+ assert.equal(om,1,'miroir Overpass utilisé');assert(run("__h761[1].includes('overpass.private.coffee')"),'deuxième serveur essayé (8.32 : private.coffee avant kumi, en panne)');
+ await run("getJSON('https://overpass-api.de/api/interpreter?data=y')");assert(run("__h761[2].includes('overpass.private.coffee')"),'le miroir qui marche est gardé');
  run("window.__req761=[];getJSON=async u=>{__req761.push(u);return {elements:[]}};");
  const A=src=>run(`JSON.stringify((V740.Alerts.list.find(a=>a.source==='${src}')||{}).text||'')`);
  const at=(lat,lon,brg=0,spd=15)=>run(`loc={lat:${lat},lon:${lon},spd:${spd},acc:5,brg:${brg},alt:0,ts:Date.now()};curSpeed=()=>({v:${spd*3.6},src:'test'});`);
