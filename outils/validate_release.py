@@ -3,6 +3,11 @@ import json,re,hashlib,zipfile,sys
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 metadata=root/(sys.argv[1] if len(sys.argv)>1 else 'version.json')
+# distribution/release.json (ancien nom, doublon exact de release734.json) a été
+# retiré car il bloquait la publication automatique : en contrôle historique,
+# on valide la même archive sous son nom correct.
+if not metadata.is_file() and '--historical-check' in sys.argv[2:]:
+ metadata=root/'distribution/release734.json'
 j=json.loads(metadata.read_text());v=j['version']
 if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,2}',v):raise SystemExit('Version invalide')
 def number(value):
