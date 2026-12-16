@@ -1,0 +1,6 @@
+{
+  "version": "8.35",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.35/Accueil2008GT_v8.35.apk",
+  "sha256": "e9ef7e6cbc7693e955700d46f2a1febfe2ca6650ef1968652ce467a37dc46846",
+  "notes": "Version 8.35 : Lecteur de l’accueil : le texte sous le nom de la radio ne clignote plus (deux morceaux de code écrivaient chacun le leur). Titre du morceau affiché pour toutes les radios qui l’envoient (comme sur un autoradio), plus seulement Radio France. Sinon le style de la radio reste affiché."
+}
