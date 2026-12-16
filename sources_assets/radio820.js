@@ -39,19 +39,66 @@
  const RFENUM = { fip: 'FIP', franceinter: 'FRANCEINTER', franceinfo: 'FRANCEINFO', franceculture: 'FRANCECULTURE', francemusique: 'FRANCEMUSIQUE', mouv: 'MOUV', fiprock: 'FIP_ROCK', fipjazz: 'FIP_JAZZ', fipgroove: 'FIP_GROOVE', fipelectro: 'FIP_ELECTRO' };
  const NOW = { url: '', t: '', at: 0, busy: false };
  const rfSlug = u => { const m = String(u || '').match(/radiofrance\.fr\/([a-z]+)-(?:midfi|hifi|lofi)/); return m && RFENUM[m[1]] ? m[1] : ''; };
- async function nowPlaying() {
-  const key = store.get('rfKey820', ''); if (!on('titre820') || !key || !radioOn()) return;
-  const slug = rfSlug(AU.item.url); if (!slug || NOW.busy || (NOW.url === AU.item.url && Date.now() - NOW.at < 30000)) return;
-  NOW.busy = true;
+ // 8.31 : titre en cours pour toutes les radios (pas seulement Radio France).
+ // 1) API Radio France si la clé est là ; 2) titre glissé dans le flux (ICY, comme les autoradios) ;
+ // 3) page d'état du serveur Icecast (status-json.xsl) ou Shoutcast (currentsong).
+ const clean = t => String(t || '').replace(/\0+$/, '').replace(/\s+/g, ' ').trim().replace(/^[-–—\s]+|[-–—\s]+$/g, '').slice(0, 120);
+ const junk = (t, it) => !t || /^(-|unknown|n\/?a|untitled|sans titre)$/i.test(t) || (it && t.toLowerCase() === String(it.name || '').toLowerCase());
+ function decode(bytes) { try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { return new TextDecoder('iso-8859-1').decode(bytes); } }
+ function icyParse(txt) { const m = String(txt).match(/StreamTitle='((?:[^']|'(?!;))*)';/); return m ? m[1] : ''; }
+ async function icyTitle(url) {   // lit seulement le début du flux (≈ 16 à 40 Ko) puis coupe
+  const c = new AbortController(), to = setTimeout(() => c.abort(), 9000);
   try {
-   const q = `{ live(station: ${RFENUM[slug]}) { song { track { title mainArtists } } show { episode { title } } } }`;
-   const j = await getJSON('https://openapi.radiofrance.fr/v1/graphql?x-token=' + encodeURIComponent(key) + '&query=' + encodeURIComponent(q), 12000);
-   const L = j && j.data && j.data.live, tr = L && L.song && L.song.track, ep = L && L.show && L.show.episode;
-   NOW.t = tr ? [tr.title, (tr.mainArtists || []).join(', ')].filter(Boolean).join(' — ') : ep && ep.title ? ep.title : '';
-  } catch (err) { NOW.t = ''; }
-  NOW.url = AU.item.url; NOW.at = Date.now(); NOW.busy = false; redraw(); paintBar();
+   const r = await fetch(url, { headers: { 'Icy-MetaData': '1' }, signal: c.signal, cache: 'no-store' });
+   const mi = +(r.headers.get('icy-metaint') || 0); if (!r.ok || !mi || !r.body || mi > 131072) return '';
+   const rd = r.body.getReader(); let buf = new Uint8Array(0), need = mi + 1;
+   while (buf.length < need) {
+    const { value, done } = await rd.read(); if (done) return '';
+    const n = new Uint8Array(buf.length + value.length); n.set(buf); n.set(value, buf.length); buf = n;
+    if (buf.length > mi && need === mi + 1) { const L = buf[mi] * 16; if (!L) return ''; need = mi + 1 + L; }
+   }
+   return clean(icyParse(decode(buf.subarray(mi + 1, need))));
+  } catch (e) { return ''; } finally { clearTimeout(to); try { c.abort(); } catch (e) {} }
  }
- setInterval(nowPlaying, 15000);
+ async function getAny(url) {   // fetch, sinon le module natif (pas de CORS)
+  try { const c = new AbortController(), t = setTimeout(() => c.abort(), 7000); const r = await fetch(url, { signal: c.signal, cache: 'no-store' }); clearTimeout(t); if (r.ok) return await r.text(); } catch (e) {}
+  const r = await http(url, 8000); return r && r.ok ? String(r.b || '') : '';
+ }
+ async function serverTitle(url) {
+  let u; try { u = new URL(url); } catch (e) { return ''; }
+  const base = u.protocol + '//' + u.host, mount = u.pathname.replace(/\/+$/, '');
+  const j = await getAny(base + '/status-json.xsl').then(t => t && t.trim()[0] === '{' ? JSON.parse(t) : null).catch(() => null);
+  if (j && j.icestats) {
+   let src = j.icestats.source; src = Array.isArray(src) ? src : src ? [src] : [];
+   const hit = src.find(x => String(x.listenurl || '').replace(/\/+$/, '').endsWith(mount)) || (src.length === 1 ? src[0] : null);
+   const t = hit && (hit.title || [hit.artist, hit.title].filter(Boolean).join(' - ')); if (t) return clean(t);
+  }
+  if (/^\/(;|stream|$)/.test(mount + '/')) { const t = await getAny(base + '/currentsong?sid=1'); if (t && t.length < 300 && !/</.test(t)) return clean(t); }
+  return '';
+ }
+ const NOWFAIL = {};   // radios sans titre : on réessaie moins souvent
+ async function nowPlaying() {
+  if (!on('titre820') || !radioOn() || NOW.busy) return;
+  const it = AU.item, url = it.url, slug = rfSlug(url), key = store.get('rfKey820', '');
+  if (NOW.url === url && Date.now() - NOW.at < (NOW.t ? 25000 : NOWFAIL[url] > 2 ? 180000 : 40000)) return;
+  NOW.busy = true; let t = '';
+  try {
+   if (slug && key) {
+    const q = `{ live(station: ${RFENUM[slug]}) { song { track { title mainArtists } } show { episode { title } } } }`;
+    const j = await getJSON('https://openapi.radiofrance.fr/v1/graphql?x-token=' + encodeURIComponent(key) + '&query=' + encodeURIComponent(q), 12000);
+    const L = j && j.data && j.data.live, tr = L && L.song && L.song.track, ep = L && L.show && L.show.episode;
+    t = tr ? [tr.title, (tr.mainArtists || []).join(', ')].filter(Boolean).join(' — ') : ep && ep.title ? ep.title : '';
+   }
+   if (!t) t = await icyTitle(url);
+   if (junk(t, it)) t = await serverTitle(url);
+   if (junk(t, it)) t = '';
+  } catch (err) { t = ''; }
+  NOWFAIL[url] = t ? 0 : (NOWFAIL[url] || 0) + 1;
+  if (AU.item && AU.item.url === url) { const ch = t !== NOW.t || NOW.url !== url; NOW.t = t; NOW.url = url; NOW.at = Date.now(); if (ch) { redraw(); paintBar(); safe(() => window.Radio825 && Radio825.show()); } }
+  NOW.busy = false;
+ }
+ setInterval(nowPlaying, 10000);
+ { const p0 = AP.play; AP.play = function (kind) { const r = p0.apply(this, arguments); if (kind === 'radio') { NOW.t = ''; NOW.url = ''; NOW.at = 0; setTimeout(nowPlaying, 2500); } return r; }; }
 
  // ======================= 295. Radio de la région =======================
  // Département (adresse du GPS) → nom de la radio locale de Radio France (« ici », ex-France Bleu).
@@ -119,7 +166,7 @@
   const parts = [];
   if (AU.kind === 'radio' && AU.item) {
    const v = VOL()[AU.item.url], pct = Math.round((v != null ? v : 0.85) * 100);
-   parts.push(`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px">${on('titre820') && rfSlug(AU.item.url) ? `<span style="${card(p, 'flex:1;min-width:240px;font-size:15.5px')}">🎵 ${NOW.t && NOW.url === AU.item.url ? e(NOW.t) : store.get('rfKey820', '') ? 'Titre en cours : recherche…' : 'Titre en cours : ajoute ta clé Radio France ci-dessous.'}</span>` : ''}
+   parts.push(`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px">${on('titre820') ? `<span style="${card(p, 'flex:1;min-width:240px;font-size:15.5px')}">🎵 ${NOW.t && NOW.url === AU.item.url ? e(NOW.t) : NOW.url === AU.item.url && !NOW.busy ? (rfSlug(AU.item.url) && !store.get('rfKey820', '') ? 'Titre inconnu : pour Radio France, ajoute ta clé ci-dessous.' : 'Cette radio n’envoie pas le titre en cours.') : 'Titre en cours : recherche…'}</span>` : ''}
     ${on('volume820') ? `<span style="display:flex;align-items:center;gap:6px">${chip(p, 'rd820:vol:-', '🔉 −')}<b style="min-width:54px;text-align:center">${pct} %</b>${chip(p, 'rd820:vol:+', '🔊 +')}</span>` : ''}${on('partage820') ? chip(p, 'rd820:qr', '📱 Partager (QR)') : ''}</div>`);
    if (on('pareil820')) { if (SIM.url !== AU.item.url) setTimeout(similar, 0); if (SIM.res && SIM.res.length) parts.push(`<div style="font-size:17px;font-weight:800;margin:4px 0 8px">Radios qui ressemblent${SIM.tag ? ' (' + e(SIM.tag) + ')' : ''}</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px">${SIM.res.map((r, i) => `<button data-act="rd820:sim:${i}" style="${card(p, 'flex:none;display:flex;align-items:center;gap:10px;color:' + p.txt)}">${AP.logo(r, 36)}<b style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(r.name)}</b></button>`).join('')}</div>`); }
   }
@@ -153,15 +200,16 @@
 
  // ======================= 538. Taille des logos (applis818 lit radLogo820) =======================
  // ======================= 550. Logo et nom de la radio dans la carte Musique =======================
+ function radioSub(it) { return NOW.t && NOW.url === it.url ? '🎵 ' + NOW.t : String(it.sub || it.tags || '📻 En direct').split(',')[0]; }
  function paintBar() {
   if (!on('logobar820') || !radioOn()) return;
   const other = safe(() => media && media.playing && media.pkg && media.pkg !== 'fr.gtline.accueil2008', false); if (other) return;
   const it = AU.item;
   document.querySelectorAll('#screen [data-img="mArt"]').forEach(el => { if (it.logo) { if (el.getAttribute('src') !== it.logo) el.src = it.logo; el.style.display = 'block'; el.style.objectFit = 'contain'; el.style.background = '#fff'; } });
   document.querySelectorAll('#screen [data-k="mTitle"]').forEach(el => { if (el.textContent !== it.name) el.textContent = it.name; });
-  const sub = NOW.t && NOW.url === it.url ? NOW.t : '📻 Radio de l’appli';
+  const sub = radioSub(it);
   document.querySelectorAll('#screen [data-k="mArtist"]').forEach(el => { if (el.textContent !== sub) el.textContent = sub; });
-  document.querySelectorAll('#screen [data-k="mApp"]').forEach(el => { if (el.textContent !== 'Radio') el.textContent = 'Radio'; });
+  document.querySelectorAll('#screen [data-k="mApp"]').forEach(el => { if (el.textContent !== '📻 Radio') el.textContent = '📻 Radio'; });
  }
  setInterval(() => safe(paintBar), 2000);
 
@@ -223,5 +271,5 @@
   if (op === 'key') { const el = document.getElementById('rfk820'); store.set('rfKey820', el ? String(el.value || '').trim() : ''); NOW.at = 0; toast('Clé Radio France enregistrée.'); render(); setTimeout(nowPlaying, 100); return; }
   return act0.apply(this, arguments);
  };
- window.Radio820 = { mapHtml, mapMount, LOCAL, RG, regionFind, TF, trafficFind, SIM, similar, NOW, nowPlaying, rfSlug, VOL, volStep, applyVol, paintBar, shareQR, WORLD };
+ window.Radio820 = { radioSub, icyTitle, serverTitle, icyParse, mapHtml, mapMount, LOCAL, RG, regionFind, TF, trafficFind, SIM, similar, NOW, nowPlaying, rfSlug, VOL, volStep, applyVol, paintBar, shareQR, WORLD };
 })();
