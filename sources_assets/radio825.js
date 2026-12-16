@@ -16,7 +16,7 @@
  let ext = null;   // dernière info reçue d'Android (autre appli), gardée pour la rendre quand la radio s'arrête
  let started = 0;
 
- function sub() { const R = window.Radio820, n = R && R.NOW; return n && n.t && n.url === (AU.item || {}).url ? n.t : (AU.item.sub || AU.item.tags || '📻 En direct').toString().split(',')[0]; }
+ function sub() { const R = window.Radio820; return R && R.radioSub ? R.radioSub(AU.item) : String(AU.item.sub || AU.item.tags || '📻 En direct').split(',')[0]; }
  function show() {
   if (!on()) return;
   if (isRadio()) {
