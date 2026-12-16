@@ -4,14 +4,21 @@ package com.chatposition.assistant.core
  * « Où j'étais » : l'élément de la conversation que l'utilisateur regardait
  * avant le saut. Identifié seulement par sa position dans la liste
  * (index d'adaptateur), jamais par son contenu.
+ *
+ * Priorités : 1) vocal en cours de lecture, 2) dernier élément touché
+ * (vocal ou message), 3) élément au milieu de l'écran.
  */
 enum class FocusKind {
-    /** Élément touché (ex. : vocal lancé, message appuyé). */
-    TAPPED,
-    /** Élément dont la barre de progression avançait (vocal en lecture). */
+    /** Élément dont la barre de progression avance (vocal en lecture). */
     PLAYING,
+    /** Vocal touché (il contient une barre de progression). */
+    VOICE_TAPPED,
+    /** Message touché. */
+    TAPPED,
     /** À défaut : l'élément au milieu de l'écran. */
-    CENTER,
+    CENTER;
+
+    val isVoice get() = this == PLAYING || this == VOICE_TAPPED
 }
 
 data class Focus(
@@ -31,7 +38,11 @@ data class VisibleItem(
     val progress: Float?,
 )
 
-class FocusTracker(private val tappedTtlMs: Long = 10 * 60_000L) {
+class FocusTracker(
+    private val tappedTtlMs: Long = 10 * 60_000L,
+    /** Un vocal est « en lecture » si sa barre a bougé dans ce délai. */
+    private val playingFreshMs: Long = 3_000L,
+) {
     var tapped: Focus? = null
         private set
     var playing: Focus? = null
@@ -42,8 +53,19 @@ class FocusTracker(private val tappedTtlMs: Long = 10 * 60_000L) {
 
     fun reset() { tapped = null; playing = null; center = null; lastProgress = emptyMap() }
 
-    fun onTapped(index: Int, size: Int, key: String, now: Long) {
-        tapped = Focus(index, size, FocusKind.TAPPED, now, key)
+    fun onTapped(index: Int, size: Int, key: String, now: Long, isVoice: Boolean = false) {
+        tapped = Focus(index, size, if (isVoice) FocusKind.VOICE_TAPPED else FocusKind.TAPPED, now, key)
+    }
+
+    /**
+     * Des éléments ont été insérés avant ceux qu'on voit (historique chargé en
+     * haut, ou message ajouté côté index 0 d'une liste inversée) : les index
+     * mémorisés glissent d'autant.
+     */
+    fun shift(key: String, delta: Int) {
+        fun Focus.moved() = if (containerKey == key) copy(index = index + delta, sizeAtCapture = sizeAtCapture + delta) else this
+        tapped = tapped?.moved(); playing = playing?.moved(); center = center?.moved()
+        lastProgress = lastProgress.mapKeys { it.key + delta }
     }
 
     /**
@@ -73,14 +95,18 @@ class FocusTracker(private val tappedTtlMs: Long = 10 * 60_000L) {
     }
 
     /** Meilleur repère connu avant `beforeMs` pour ce conteneur. */
-    fun best(key: String, beforeMs: Long): Focus? =
-        listOfNotNull(tapped, playing)
-            .filter { it.containerKey == key && it.timeMs <= beforeMs }
-            .maxByOrNull { it.timeMs }
-            ?: center?.takeIf { it.containerKey == key && it.timeMs <= beforeMs }
+    fun best(key: String, beforeMs: Long, voiceProtection: Boolean = true): Focus? {
+        fun Focus?.ok() = this?.takeIf { it.containerKey == key && it.timeMs <= beforeMs }
+        val p = playing.ok()
+        if (voiceProtection && p != null && beforeMs - p.timeMs <= playingFreshMs) return p
+        val t = tapped.ok()
+        if (t != null && (voiceProtection || !t.kind.isVoice)) return t
+        if (t != null) return t.copy(kind = FocusKind.TAPPED)
+        return center.ok()
+    }
 
     companion object {
-        /** Index actuel du repère, en tenant compte des messages arrivés depuis. */
+        /** Index actuel du repère, en tenant compte des messages arrivés depuis (non déjà suivis). */
         fun currentIndex(focus: Focus, currentSize: Int, bottomEdge: Edge): Int =
             if (bottomEdge == Edge.HIGH) focus.index
             else focus.index + maxOf(0, currentSize - focus.sizeAtCapture)

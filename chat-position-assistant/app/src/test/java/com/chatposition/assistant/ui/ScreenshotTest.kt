@@ -34,7 +34,7 @@ class ScreenshotTest {
             ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             "com.chatposition.assistant/com.chatposition.assistant.service.ChatPositionService"
         )
-        AppState.update { it.copy(serviceConnected = true, inChat = true, lastFocus = "PLAYING#41", lastMode = Mode.INDEX) }
+        AppState.update { it.copy(serviceConnected = true, snapchatForeground = true, inChat = true, lastFocus = "PLAYING#41", lastMode = Mode.INDEX, jumps = 7, ok = 6, failed = 1) }
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         val root = activity.window.decorView

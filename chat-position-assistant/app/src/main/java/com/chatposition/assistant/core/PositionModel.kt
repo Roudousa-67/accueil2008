@@ -100,45 +100,73 @@ data class Jump(
     /** Bord où arrivent les nouveaux messages (appris grâce au saut). */
     val bottomEdge: Edge,
     val grew: Boolean,
+    /** Confiance 0..1 et signaux retenus (pour le journal). */
+    val confidence: Double = 1.0,
+    val signals: String = "",
 )
 
 /**
- * Détecte un défilement automatique vers le bas :
- *  - une rafale d'événements de défilement (écart < burstGapMs),
- *  - qui finit collée à un bord,
- *  - alors qu'avant la rafale on était loin de ce bord,
- *  - et (mode strict) qu'un message a été ajouté récemment (reçu ou envoyé).
+ * Détecteur de défilement automatique, à confiance.
  *
- * « Ajouté récemment » : la liste a grandi de peu (≤ smallGrowth éléments,
- * ou moins d'un écran en mode pixels) dans les growthWindowMs précédentes.
- * Un gros ajout d'un coup est un chargement d'historique, pas un message.
+ * Conditions obligatoires :
+ *  - la rafale finit collée au bord « bas » (celui des nouveaux messages, s'il est connu),
+ *  - avant la rafale, on était loin de ce bord.
  *
- * Limite connue : Android ne dit pas si un défilement vient du doigt ou de
- * l'application. Un geste rapide de l'utilisateur jusqu'en bas au moment
- * précis où un message arrive sera aussi compté.
+ * Signaux additionnés (seuil 0,5 en mode normal, 0,2 en haute sensibilité) :
+ *  - un message ajouté (≤ smallGrowth éléments) pendant le saut ou juste avant : +0,5 ;
+ *    plus ancien (≤ growthWindowMs) : +0,3
+ *  - un appui dans la zone de saisie (envoi probable) dans les sendWindowMs : +0,4
+ *  - rafale courte (≤ 900 ms) : +0,2 ; rafale longue (> 1,5 s, geste du doigt) : −0,4
+ *  - saut quasi instantané (≤ 3 événements) : +0,15
+ *
+ * Android ne signale pas si le doigt touche l'écran : un geste rapide de
+ * l'utilisateur vers le bas au moment exact où un message arrive peut encore
+ * être pris pour un saut automatique.
  */
 class JumpDetector(
     var requireGrowth: Boolean = true,
     val burstGapMs: Long = 700,
     val growthWindowMs: Long = 8_000,
+    val sendWindowMs: Long = 4_000,
     val smallGrowth: Int = 5,
 ) {
-
     private var last: ScrollSample? = null
     private var anchor: ScrollSample? = null
     private var lastDirection = 0
     private var reportedThisBurst = false
-    private var lastMessageGrowthMs = Long.MIN_VALUE / 2
+    private var burstStartMs = 0L
+    private var burstEvents = 0
+    private var lastMessageGrowthMs = NEVER
+    private var lastSendTapMs = NEVER
+
+    /** Bord des nouveaux messages, s'il a déjà été appris pour ce conteneur. */
+    var knownBottom: Edge? = null
 
     /** Mis à vrai pendant que le service ramène lui-même la liste. */
     var suppressed = false
 
     fun reset() {
         last = null; anchor = null; lastDirection = 0; reportedThisBurst = false
-        lastMessageGrowthMs = Long.MIN_VALUE / 2
+        burstStartMs = 0; burstEvents = 0
+        lastMessageGrowthMs = NEVER; lastSendTapMs = NEVER
+    }
+
+    /** Appui dans la zone de saisie (bouton envoyer, champ…). */
+    fun onSendTap(now: Long) { lastSendTapMs = now }
+
+    /**
+     * Position relevée sur la liste immobile (sans événement) : sert de point de
+     * départ, par exemple juste après l'ouverture d'une conversation.
+     */
+    fun seed(s: ScrollSample) {
+        val prev = last
+        if (prev != null && prev.containerKey == s.containerKey && s.timeMs - prev.timeMs < burstGapMs) return
+        if (prev != null && prev.containerKey == s.containerKey && isMessageGrowth(prev, s)) lastMessageGrowthMs = s.timeMs
+        last = s; anchor = s; lastDirection = 0; reportedThisBurst = false; burstEvents = 0
     }
 
     private fun isMessageGrowth(before: ScrollSample, after: ScrollSample): Boolean {
+        if (before.mode != after.mode) return false
         val d = after.size - before.size
         if (d <= 0) return false
         return when (after.mode) {
@@ -152,7 +180,7 @@ class JumpDetector(
         val prev = last
         last = s
         if (prev == null || prev.containerKey != s.containerKey || prev.mode != s.mode) {
-            anchor = s; lastDirection = 0; reportedThisBurst = false
+            anchor = s; lastDirection = 0; reportedThisBurst = false; burstStartMs = s.timeMs; burstEvents = 1
             return null
         }
         if (isMessageGrowth(prev, s)) lastMessageGrowthMs = s.timeMs
@@ -161,10 +189,14 @@ class JumpDetector(
         if (s.timeMs - prev.timeMs >= burstGapMs) {
             // La liste était immobile : prev est une position « posée ».
             anchor = prev; lastDirection = dir; reportedThisBurst = false
+            burstStartMs = s.timeMs; burstEvents = 1
         } else if (dir != 0 && lastDirection != 0 && dir != lastDirection) {
-            // Changement de sens au milieu d'une rafale (ex. : je remonte, puis
-            // Snapchat me renvoie en bas) : on repart du point de retournement.
+            // Changement de sens au milieu d'une rafale (je remonte, puis Snapchat
+            // me renvoie en bas) : on repart du point de retournement.
             anchor = prev; reportedThisBurst = false
+            burstStartMs = s.timeMs; burstEvents = 1
+        } else {
+            burstEvents++
         }
         if (dir != 0) lastDirection = dir
 
@@ -172,12 +204,42 @@ class JumpDetector(
         val start = anchor ?: return null
         if (start.mode != s.mode) return null
         val edge = s.atEdge() ?: return null
+        knownBottom?.let { if (edge != it) return null }
         if (start.distanceTo(edge) <= start.nearThreshold) return null
-        val grew = isMessageGrowth(start, s) || s.timeMs - lastMessageGrowthMs <= growthWindowMs
-        if (requireGrowth && !grew) return null
+
+        var c = 0.0
+        val why = mutableListOf<String>()
+        val growthAge = burstStartMs - lastMessageGrowthMs
+        val grewNow = isMessageGrowth(start, s)
+        when {
+            grewNow || growthAge <= 1_500 -> { c += 0.5; why += "message" }
+            growthAge <= growthWindowMs -> { c += 0.3; why += "message récent" }
+        }
+        val sendAge = burstStartMs - lastSendTapMs
+        if (sendAge in -300..sendWindowMs) { c += 0.4; why += "envoi" }
+        val dur = s.timeMs - burstStartMs
+        if (dur <= 900) { c += 0.2; why += "rapide" }
+        if (dur > 1_500) { c -= 0.4; why += "lent (doigt ?)" }
+        if (burstEvents <= 3) { c += 0.15; why += "instantané" }
+
+        val threshold = if (requireGrowth) 0.5 else 0.2
+        if (c < threshold) return null
         reportedThisBurst = true
-        return Jump(start, s, edge, grew)
+        return Jump(start, s, edge, grewNow || growthAge <= growthWindowMs, c, why.joinToString("+"))
     }
+
+    private companion object { const val NEVER = Long.MIN_VALUE / 4 }
+}
+
+/** Anti-boucle : au plus `max` retours automatiques par fenêtre de `windowMs`. */
+class RecoveryController(private val max: Int = 3, private val windowMs: Long = 30_000) {
+    private val times = ArrayDeque<Long>()
+    fun allowAuto(now: Long): Boolean {
+        while (times.isNotEmpty() && now - times.first() > windowMs) times.removeFirst()
+        return times.size < max
+    }
+    fun record(now: Long) { times.addLast(now) }
+    fun reset() = times.clear()
 }
 
 object RestorePlanner {

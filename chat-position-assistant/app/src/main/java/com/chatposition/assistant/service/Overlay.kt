@@ -118,6 +118,9 @@ class Overlay(
 
     fun showResult(ok: Boolean, msg: String) = show(if (ok) "✓ $msg" else "⚠ $msg", null, if (ok) 2_500 else 4_000)
 
+    /** Échec ou retour automatique bloqué par l'anti-boucle : bouton de secours. */
+    fun showFailed(msg: String) = show("⚠ $msg", "↩ Try again", 10_000)
+
     fun hideBanner() {
         handler.removeCallbacks(hideBannerRunnable)
         banner?.let { runCatching { wm.removeView(it) } }
