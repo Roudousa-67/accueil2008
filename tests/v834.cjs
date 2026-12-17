@@ -23,7 +23,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.35', 'version');
+ assert.equal(run('APP_VERSION'), '8.36', 'version');
 
  // --- Loisirs : 4 tuiles, une seule ligne en haut, Dashcam alignée
  run("act('tab:fun')");
@@ -163,6 +163,17 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  assert.ok(!/8\.34|versionCode='204'|release834/.test(wf),
   'workflow : aucun numéro de la version courante en dur');
  assert.ok(!wf.includes('restaurer_pont766'), 'le pont actuel n\'est plus écrasé par celui de la 7.66');
+ // Ancien distribution/release.json (archive au nom historique, hors schéma
+ // releaseXYY) : ignoré proprement, il ne doit plus faire échouer la
+ // première étape du run (échec du run automatique 8.34).
+ // Workflow générique réellement sur main : un release futur poussé avant
+ // les sources met le run en attente (skip), un release incohérent avec
+ // sa version échoue proprement. (Ancienne attente « hors schéma /
+ // ignoré » : ce texte n'existe pas dans le workflow de main.)
+ assert.ok(wf.includes('sources pas encore poussées') && wf.includes("mode = 'skip'"),
+  'workflow : release futur avant sources = attente, pas échec');
+ assert.ok(wf.includes('incohérent'),
+  'workflow : release incohérent avec sa version refusé');
  const prep = fs.readFileSync(path.join(__dirname, '..', 'outils/preparer_apk728.py'), 'utf8');
  assert.ok(prep.includes('major * 100 + minor - 630'), 'preparer : versionCode déduit, pas de liste à retoucher');
  assert.ok(!prep.includes("choices=("), 'preparer : plus de liste de versions fermée');

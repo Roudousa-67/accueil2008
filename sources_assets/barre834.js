@@ -122,6 +122,27 @@
   const r = { haut: cs.paddingTop, droite: cs.paddingRight, bas: cs.paddingBottom, gauche: cs.paddingLeft };
   d.remove(); return r;
  }, null);
+ const mesureBarres = () => {
+  const n = natifDiag() || {}; const ins = insets();
+  const hautPx = n.insetTopPx ?? (n.insets && n.insets.top) ?? null;
+  const basPx = n.insetBottomPx ?? (n.insets && n.insets.bottom) ?? null;
+  return {
+   haut: hautPx !== null && hautPx !== undefined ? hautPx + ' px (poste)' : (ins ? ins.haut + ' (navigateur)' : 'non détectable ici'),
+   bas: basPx !== null && basPx !== undefined ? basPx + ' px (poste)' : (ins ? ins.bas + ' (navigateur)' : 'non détectable ici'),
+   statusVisible: n.statusBarVisible, barsVisible: n.systemBarsVisible,
+   immersiveRequested: n.immersiveRequested, immersiveApplied: n.immersiveApplied, immersiveRefused: n.immersiveRefused,
+   fenetre: safe(() => innerWidth + ' × ' + innerHeight + ' px', 'non détectable ici')
+  };
+ };
+ const verdictBarre = (m) => {
+  if (!on()) return 'option « Cacher les barres Android » désactivée : la barre reste, c\'est normal.';
+  if (m.statusVisible === true || m.barsVisible === true)
+   return 'OUI, la barre du haut reste visible malgré le mode immersif demandé'
+    + (m.immersiveRefused === true ? ' et le poste a refusé l\'immersif.' : ' : le poste force ses barres, ou la barre appartient à Android Auto projeté par le téléphone.');
+  if (m.statusVisible === false && m.barsVisible === false)
+   return 'non, les barres système sont cachées : le plein écran immersif fonctionne sur ce poste.';
+  return 'non détectable ici (navigateur ou pont natif absent) : à mesurer sur l\'autoradio, où le pont natif donne la réponse exacte.';
+ };
  const collecter = () => {
   const ua = safe(() => navigator.userAgent, '') || '';
   const mAndroid = ua.match(/Android\s+([\d.]+)/i);
@@ -183,6 +204,7 @@
    'Mode immersif refusé par le poste : ' + oui(n.immersiveRefused),
    'Erreur du mode immersif : ' + val(n.immersiveError, 'aucune rapportée'),
    'Mode immersif, détail : ' + val(n.immersiveDetail),
+   'VERDICT AUTOMATIQUE — barre du haut visible malgré l\'immersif : ' + verdictBarre(mesureBarres()),
    'Plein écran possible (capacité) : ' + val(n.fullscreenCapable !== undefined ? oui(n.fullscreenCapable) : null,
       safe(() => document.fullscreenEnabled ? 'oui (navigateur)' : 'non (navigateur)', null)),
    'Capacités plein écran du poste : ' + val(n.fullscreenCapabilities),
@@ -203,12 +225,21 @@
  };
  let rapportActuel = '';
  const ouvrirDiagnostic = () => {
-  rapportActuel = collecter();
+  const avant = mesureBarres();
+  rapportActuel = collecter()
+   + '\n\n— Mesures avant / après demande de plein écran immersif —'
+   + '\nAvant : marge haute ' + avant.haut + ', marge basse ' + avant.bas + ', fenêtre ' + avant.fenetre + '.'
+   + (on() ? '\nAprès : mesure en cours (800 ms)…' : '\nAprès : non mesuré, option « Cacher les barres Android » désactivée, immersif non demandé.' + '\nVerdict : ' + verdictBarre(avant));
   // On redemande le plein écran si l'option est activée, puis on remesure :
   // si les marges restent, c'est le signe que le poste force ses barres.
   if (on()) { apply(); setTimeout(() => {
-   const apres = collecter();
-   if (apres !== rapportActuel) { rapportActuel = apres + '\n\n(Mesure refaite après demande de plein écran : si les marges haut/bas restent, le poste force ses barres.)'; majRapport(); }
+   const apres = mesureBarres();
+   rapportActuel = collecter()
+    + '\n\n— Mesures avant / après demande de plein écran immersif —'
+    + '\nAvant : marge haute ' + avant.haut + ', marge basse ' + avant.bas + ', fenêtre ' + avant.fenetre + '.'
+    + '\nAprès : marge haute ' + apres.haut + ', marge basse ' + apres.bas + ', fenêtre ' + apres.fenetre + '.'
+    + '\nVerdict : ' + verdictBarre(apres);
+   majRapport();
   }, 800); }
   let ov = document.getElementById('diag835');
   if (!ov) {
@@ -221,11 +252,12 @@
     '<div style="position:absolute;inset:max(10px,env(safe-area-inset-top)) 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 10px;max-width:820px;margin:0 auto;background:#14151a;border:2px solid rgba(255,255,255,.2);border-radius:20px;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch">'
     + '<button type="button" id="diag835x" aria-label="Fermer" style="position:absolute;top:12px;right:12px;width:52px;height:52px;border-radius:14px;background:#1e2027;color:#fff;font-size:24px">✕</button>'
     + '<h1 style="font-size:25px;margin:0 60px 8px 0">🩺 Diagnostic autoradio</h1>'
-    + '<p style="font-size:16px;line-height:1.5;color:#d7d7de;margin:0 0 6px">Voici les informations techniques de ton poste. <b>Rien n\'est envoyé tout seul.</b> Le rapport est <b>collecté automatiquement</b>. Touche <b>Envoyer sur GitHub</b> : ton dépôt s\'ouvre avec le rapport <b>déjà rempli</b>, tu confirmes l\'envoi connecté à ton compte, et on regarde pour te dire s\'il y a une solution <b>sans root</b> depuis l\'application. Partager et Copier restent là en secours.</p>'
+    + '<p style="font-size:16px;line-height:1.5;color:#d7d7de;margin:0 0 6px">Voici les informations techniques de ton poste. <b>Rien n\'est envoyé tout seul.</b> Le rapport est <b>collecté automatiquement</b>. Touche <b>Envoyer sur GitHub</b> : ton dépôt s\'ouvre avec le rapport <b>déjà rempli</b>, tu confirmes l\'envoi connecté à ton compte, et on regarde pour te dire s\'il y a une solution <b>sans root</b> depuis l\'application. Ou touche <b>Envoyer par mail</b> : ton mail s\'ouvre avec sujet et rapport remplis, envoie-le-toi puis transfère-le-moi. Partager et Copier restent là en secours.</p>'
     + '<p style="font-size:15px;line-height:1.5;color:#9fd3a8;margin:0 0 12px">🔒 Aucun mot de passe, aucune position, aucun identifiant personnel dans ce rapport.</p>'
     + '<pre id="diag835pre" style="white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;background:#0b0c10;border:1px solid #2e3038;border-radius:14px;padding:14px;font-size:14.5px;line-height:1.55;color:#e8e9ee;margin:0"></pre>'
     + '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px">'
     + '<button type="button" id="diag835gh" style="flex:1 1 200px;min-height:60px;border-radius:14px;background:#166534;color:#fff;font-size:18px;font-weight:800;padding:12px">🐙 Envoyer sur GitHub (1 toucher)</button>'
+    + '<button type="button" id="diag835mail" style="flex:1 1 200px;min-height:60px;border-radius:14px;background:#b45309;color:#fff;font-size:18px;font-weight:800;padding:12px">✉️ Envoyer par mail</button>'
     + '<button type="button" id="diag835share" style="flex:1 1 200px;min-height:60px;border-radius:14px;background:#1f6fd1;color:#fff;font-size:18px;font-weight:800;padding:12px">📤 Partager</button>'
     + '<button type="button" id="diag835copy" style="flex:1 1 200px;min-height:60px;border-radius:14px;background:#334155;color:#fff;font-size:18px;font-weight:800;padding:12px">📋 Copier le rapport</button>'
     + '<button type="button" id="diag835dl" style="flex:1 1 200px;min-height:60px;border-radius:14px;background:#1e2027;color:#fff;font-size:18px;font-weight:800;padding:12px">💾 Télécharger (.txt)</button>'
@@ -263,6 +295,18 @@
     const w = safe(() => window.open(base + encodeURIComponent(corps), '_blank'), null);
     msg(w ? 'GitHub s\'ouvre avec le rapport rempli : touche le bouton vert pour valider l\'envoi.'
           : 'GitHub n\'a pas pu s\'ouvrir ici : utilise Copier ou Partager, on le mettra sur GitHub pour toi.');
+   };
+   document.getElementById('diag835mail').onclick = () => {
+    // Mail pré-rempli, sans destinataire inventé : Roudousa se l'envoie
+    // puis le transfère. Corps tronqué pour la limite des liens mailto ;
+    // le rapport complet reste dans Copier / Partager.
+    let corps = rapportActuel;
+    const sujet = encodeURIComponent('Diagnostic autoradio — barre du haut qui ne se cache pas');
+    while (encodeURIComponent(corps).length > 6000 && corps.length > 500) corps = corps.slice(0, Math.floor(corps.length * 0.85));
+    if (corps.length < rapportActuel.length) corps += '\n\n(Rapport tronqué pour le mail : le complet est dans Copier / Partager.)';
+    const ok = safe(() => { location.href = 'mailto:?subject=' + sujet + '&body=' + encodeURIComponent(corps); return true; }, false);
+    msg(ok ? 'Ton mail s\'ouvre avec le rapport rempli : envoie-le-toi, puis transfère-le-moi.'
+           : 'Mail impossible ici : utilise Copier ou Partager.');
    };
    document.getElementById('diag835dl').onclick = () => {
     const ok = safe(() => {

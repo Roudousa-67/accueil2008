@@ -77,6 +77,34 @@
    <button data-act="nav830:grp:${g}" style="height:58px;padding:0 14px;border-radius:14px;font-size:17px;font-weight:800;flex:none;background:${p.card2};color:${p.txt};white-space:nowrap">‹ ${e(GN[g])}</button>
    <b class="nav830-title" style="font-size:22px;white-space:nowrap;margin:0 4px 0 2px;flex:none">${a[2]} ${e(a[3])}</b>${tb('tv822:sec:live', '📺 Direct', sec === 'live')}${tb('tv822:sec:fav', '★ Favoris', sec === 'fav')}${tb('tv822:sec:vod', '🎬 Films', sec === 'vod')}${tb('tv822:sec:series', '🍿 Séries', sec === 'series')}${tb('tv822:sec:search', '🔎 Rechercher', sec === 'search', 1.15)}${tb('tv822:sec:gear', '⚙', gearOn, .5)}</div>`;
   }
+  /* Dashcam (8.35, demande Roudousa : « remonte encore les informations
+     en haut pour pas laisser de vide ») : une seule ligne collée sous
+     l'en-tête — ‹ Loisirs · titre · état de connexion · Vidéos de la
+     carte · Télécharger en petit · ⏏ Déconnexion · ⚙ Paramètres. La page Dashcam ne
+     rend plus sa propre rangée du haut : la caméra commence juste sous
+     cette ligne et prend toute la hauteur jusqu'en bas. */
+  if (a[0] === 'dashcam') {
+   const V = safe(() => window.Dashcam833.V, null) || {};
+   const live = !V.view || V.view === 'live';
+   const chip = { ok: ['#123d2a', '#5DCAA5', '✓ Connectée en Wi-Fi'], ko: ['#3d1712', '#F08070', '✕ Non connectée'],
+    checking: [p.card2, p.txt, '⏳ Connexion…'], off: ['#12304d', '#7dd3fc', '⏏ Déconnectée'] }[V.status] || [p.card2, p.mut, '○ À tester'];
+   const db = (act, label, main, style) => `<button data-act="${act}" style="flex:none;border-radius:13px;font-weight:800;white-space:nowrap;${main ? `background:${p.acc};color:${p.onAcc}` : `background:${p.card2};color:${p.txt}`};${style}">${label}</button>`;
+   /* 8.35 : ⏏ Déconnexion bien visible en rouge (libérer Bluetooth/4G des
+      interférences du Wi-Fi dashcam) + ⚙ Paramètres en grand (roue dentée),
+      toujours visibles dans la ligne du haut, sur tous les écrans Dashcam.
+      Déconnectée : le bouton devient « Se reconnecter » en vert. */
+   const disco = V.status === 'off'
+    ? `<button data-act="dc833:reconnect" style="flex:none;height:52px;padding:0 16px;border-radius:13px;background:#2fbf71;color:#06281a;font-size:17.5px;font-weight:900;white-space:nowrap">📶 Se reconnecter</button>`
+    : `<button data-act="dc833:disconnect" style="flex:none;height:52px;padding:0 16px;border-radius:13px;background:#b91c1c;color:#fff;font-size:17.5px;font-weight:900;white-space:nowrap">⏏ Déconnexion</button>`;
+   const gear = `<button data-act="dc833:view:wifi" aria-label="Paramètres Dashcam" style="flex:none;height:52px;padding:0 16px;border-radius:13px;background:${V.view === 'wifi' ? p.acc : p.card2};color:${V.view === 'wifi' ? p.onAcc : p.txt};font-size:17.5px;font-weight:900;white-space:nowrap">⚙ Paramètres</button>`;
+   return `<div class="nav830-bar dctop835" data-nav830="dashcam" style="display:flex;align-items:center;gap:8px;flex:none;min-width:0;height:52px">
+   <button data-act="nav830:grp:${g}" style="height:52px;padding:0 14px;border-radius:13px;font-size:16px;font-weight:800;flex:none;background:${p.card2};color:${p.txt};white-space:nowrap">‹ ${e(GN[g])}</button>
+   <b class="nav830-title" style="font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto">🎥 Dashcam${live ? ' — ' + (V.main === 'rear' ? 'Arrière' : 'Avant') + ' en grand' : ''}</b>
+   <button data-act="dc833:wifipop" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:7px 13px;border-radius:999px;background:${chip[0]};color:${chip[1]};font-size:15.5px;font-weight:800;white-space:nowrap">${chip[2]}</button>
+   <span style="flex:1;min-width:0"></span>${live
+    ? db('dc833:view:sd', '🗂️ Vidéos de la carte', true, 'height:52px;padding:0 16px;font-size:18.5px')
+    + db('dc833:view:sd', '⬇ Télécharger', false, 'height:40px;padding:0 11px;font-size:14.5px') : ''}${disco}${gear}</div>`;
+  }
   return `<div class="nav830-bar" data-nav830="${e(a[0])}" style="display:flex;align-items:center;gap:8px;flex:none;min-width:0;overflow-x:auto;scrollbar-width:none">
    <button data-act="nav830:grp:${g}" style="height:46px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:800;flex:none;background:${p.card2};color:${p.txt}">‹ ${e(GN[g])}</button>
    <b class="nav830-title" style="font-size:20px;white-space:nowrap;margin:0 8px 0 4px;flex:none">${a[2]} ${e(a[3])}</b>${S.length > 1 ? S.map(s => chip(s, safe(s[2], false))).join('') : ''}</div>${a[0] === 'stations' ? '<style>.j733>.j733-toolbar,.j733 .j733-actions{display:none!important}</style>' : ''}`;

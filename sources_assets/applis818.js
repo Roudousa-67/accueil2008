@@ -80,7 +80,7 @@
    <div style="font-size:17px;color:${p.mut};margin:6px 0 10px">${x.num ? 'N° ' + e(x.num) : ''}${x.date ? ' · échéance ' + new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR') : ''}${x.note ? '<br>' + e(x.note) : ''}</div>
    ${ph ? `<img src="${ph}" alt="" style="display:block;max-width:100%;max-height:470px;margin:auto;border-radius:12px">` : `<div style="text-align:center;padding:30px;color:${p.mut}">Pas de photo.</div>`}</div></div>`;
  }
- // Rappels dans la cloche (et « Le point au démarrage »).
+ // Rappels dans la cloche.
  if (typeof window.brfRows === 'function') {
   const b0 = window.brfRows;
   window.brfRows = function () {

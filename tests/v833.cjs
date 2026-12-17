@@ -18,7 +18,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  // jsdom n'implémente pas play()/pause() : même bouchon que v825, sinon
  // « Not implemented: HTMLMediaElement's pause() » compte comme erreur JS.
  run("HTMLMediaElement.prototype.play=function(){this.__p=true;Object.defineProperty(this,'paused',{configurable:true,get(){return !this.__p}});return Promise.resolve();};HTMLMediaElement.prototype.pause=function(){this.__p=false;};HTMLMediaElement.prototype.load=function(){};");
- assert.equal(run('APP_VERSION'), '8.35', 'version'); // 8.34 : version courante
+ assert.equal(run('APP_VERSION'), '8.36', 'version'); // 8.34 : version courante
  // --- Loisirs : seulement Télé, Radios, Jeux, Dashcam
  run("act('tab:fun')");
  let o = scr();
@@ -34,7 +34,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  // --- Dashcam : avant grand / arrière petit, boutons validés
  run("act('nav830:open:dashcam')");
  o = scr(); ok('dashcam');
- for (const n of ['Avant en grand', 'toucher pour inverser', 'Vidéos de la carte', 'Télécharger', 'Réglages Wi-Fi'])
+ for (const n of ['Avant en grand', 'toucher pour inverser', 'Vidéos de la carte', 'Télécharger', '⚙ Paramètres'])
   assert.ok(o.includes(n), 'dashcam : ' + n);
  run("act('dc833:swap')");
  assert.equal(run('Dashcam833.V.main'), 'rear', 'inversion avant/arrière');

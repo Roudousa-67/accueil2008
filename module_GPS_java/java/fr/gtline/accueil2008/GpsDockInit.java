@@ -287,6 +287,108 @@ public final class GpsDockInit extends ContentProvider {
             return diagnosticAutoradio835(activity);
         }
 
+        /** 8.35 : ouvrir les réglages Wi-Fi Android (pop-up Dashcam :
+         *  « Se connecter au Wi-Fi de la dashcam »). Android demande
+         *  toujours la confirmation de l'utilisateur pour changer de
+         *  réseau : l'application ne peut pas s'y connecter en cachette. */
+        @JavascriptInterface public boolean openWifiSettings835() {
+            final String[] actions = {
+                "android.settings.WIFI_SETTINGS",
+                "android.settings.WIRELESS_SETTINGS",
+                "android.settings.SETTINGS"
+            };
+            for (final String action : actions) {
+                try {
+                    android.content.Intent intent = new android.content.Intent(action);
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                    return true;
+                } catch (Throwable refused) { /* essayer le réglage suivant */ }
+            }
+            return false;
+        }
+
+        /** 8.35 : réseaux Wi-Fi proches pour le pop-up Dashcam, en JSON :
+         *  {currentSsid, networks:[{ssid,level,secured,likely,current}], error}.
+         *  Aucune permission nouvelle n'est demandée : si le poste refuse
+         *  la recherche (permission/localisation absente, scan limité),
+         *  on le dit honnêtement dans "error" et la liste peut être vide.
+         *  "likely" = le nom ressemble à une dashcam. */
+        @JavascriptInterface public String wifiDashcam835() {
+            org.json.JSONObject out = new org.json.JSONObject();
+            org.json.JSONArray nets = new org.json.JSONArray();
+            String error = "";
+            String current = "";
+            try {
+                Object wifi = activity.getApplicationContext()
+                    .getSystemService(Context.WIFI_SERVICE);
+                if (wifi == null) {
+                    error = "Wi-Fi introuvable sur ce poste : ouvre les réglages Wi-Fi Android et choisis le réseau de ta dashcam.";
+                } else {
+                    // Réseau actuel (peut être masqué par Android sans permission).
+                    try {
+                        Object info = wifi.getClass().getMethod("getConnectionInfo").invoke(wifi);
+                        if (info != null) {
+                            Object ssid = info.getClass().getMethod("getSSID").invoke(info);
+                            if (ssid != null) {
+                                current = String.valueOf(ssid).replaceAll("^\"|\"$", "");
+                                if ("<unknown ssid>".equals(current)) current = "";
+                            }
+                        }
+                    } catch (Throwable ignored) { current = ""; }
+                    // Demander un scan (Android peut le limiter/refuser), puis
+                    // lire les derniers résultats connus sans attendre.
+                    boolean scanAsked = false;
+                    try {
+                        Object r = wifi.getClass().getMethod("startScan").invoke(wifi);
+                        scanAsked = Boolean.TRUE.equals(r);
+                    } catch (Throwable refused) { scanAsked = false; }
+                    java.util.List<?> results = null;
+                    try {
+                        Object r = wifi.getClass().getMethod("getScanResults").invoke(wifi);
+                        if (r instanceof java.util.List) results = (java.util.List<?>) r;
+                    } catch (Throwable refused) {
+                        error = "Recherche des Wi-Fi proches refusée par l'autoradio (permission ou localisation) : touche « Se connecter au Wi-Fi de la dashcam » et choisis le réseau dans Android.";
+                    }
+                    java.util.Set<String> seen = new java.util.HashSet<String>();
+                    if (results != null) {
+                        for (Object item : results) {
+                            try {
+                                java.lang.reflect.Field fSsid = item.getClass().getField("SSID");
+                                java.lang.reflect.Field fLevel = item.getClass().getField("level");
+                                java.lang.reflect.Field fCap = item.getClass().getField("capabilities");
+                                String ssid = String.valueOf(fSsid.get(item));
+                                if (ssid == null || ssid.length() == 0 || !seen.add(ssid)) continue;
+                                int level = fLevel.getInt(item);
+                                String cap = String.valueOf(fCap.get(item));
+                                org.json.JSONObject n = new org.json.JSONObject();
+                                n.put("ssid", ssid);
+                                n.put("level", level);
+                                n.put("secured", cap != null && (cap.contains("WPA") || cap.contains("WEP") || cap.contains("SAE")));
+                                n.put("likely", ssid.toLowerCase(java.util.Locale.ROOT)
+                                    .matches(".*(dash|cam|dvr|70mai|viofo|nextbase|thinkware|blackvue|ddpai|garmin|carcam|roadcam).*"));
+                                n.put("current", ssid.equals(current));
+                                nets.put(n);
+                            } catch (Throwable ignored) { /* réseau illisible : on passe */ }
+                        }
+                    }
+                    if (nets.length() == 0 && error.length() == 0) {
+                        error = scanAsked
+                            ? "Recherche lancée, aucun réseau lu pour le moment : attends quelques secondes puis touche « Rechercher à nouveau », ou ouvre les réglages Wi-Fi Android."
+                            : "Aucun Wi-Fi proche lu (scan limité ou refusé par Android) : ouvre les réglages Wi-Fi Android et choisis le réseau de ta dashcam.";
+                    }
+                }
+            } catch (Throwable e) {
+                error = "Recherche Wi-Fi impossible sur ce poste : ouvre les réglages Wi-Fi Android et choisis le réseau de ta dashcam.";
+            }
+            try {
+                out.put("currentSsid", current);
+                out.put("networks", nets);
+                out.put("error", error);
+            } catch (Throwable ignored) { }
+            return out.toString();
+        }
+
         /** Redimensionne une tâche existante quand le firmware a accordé les permissions.
          * Sinon retourne false : le JS utilisera launchIn, sans prétendre avoir déplacé la tâche. */
         @JavascriptInterface public boolean gpsResize(String pkg, int left, int top, int right, int bottom) {
