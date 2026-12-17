@@ -68,7 +68,12 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const rel = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'distribution/release836.json'), 'utf8'));
  assert.equal(rel.version, '8.36');
  assert.ok(rel.apk.endsWith('/v8.36/Accueil2008GT_v8.36.apk'));
- assert.equal(rel.sha256, '', 'sha256 rempli par le workflow');
+ // 8.36 publiée sur main : le workflow a rempli l'empreinte dans
+ // release836.json (comme release835). Exiger un sha vide ici faisait
+ // échouer la publication 8.37 sur le main complet, alors que la copie
+ // d'aperçu avait encore le sha vide d'avant publication.
+ assert.ok(rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256),
+  'sha256 8.36 vide avant publication ou empreinte remplie après');
  for (const needle of ['Diagnostic autoradio', 'Envoyer par mail', 'Route inchangée'])
   assert.ok(rel.notes.includes(needle), 'notes 8.36 : ' + needle);
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
