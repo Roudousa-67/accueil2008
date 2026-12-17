@@ -17,13 +17,13 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  'reglages820.js', 'accueil820.js', 'cts829.js', 'tram829.js', 'lignes821.js', 'tv822.js',
  'radio825.js', 'tvclavier825.js', 'activites826.js', 'jeux826.js', 'nav830.js', 'tvvolant830.js',
  'dashcam833.js', 'barre834.js', 'plein835.js', 'reglages835.js', 'recherche835.js',
- 'accueil836.js', 'accueil837.js', 'accueil838.js', 'accueil839.js');
+ 'accueil836.js', 'accueil837.js', 'accueil838.js', 'accueil839.js', 'ecran837.js', 'perf837.js');
 (async () => {
  const t = make({ canvas: true, extraScripts: extra }), { run } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.36', 'version 8.36');
+ assert.equal(run('APP_VERSION'), '8.37', 'version 8.37');
 
  // --- index : scripts 8.36 chargés, aucun comparateur/démo publié
  const index = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'index.html'), 'utf8');
@@ -72,7 +72,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  for (const needle of ['Diagnostic autoradio', 'Envoyer par mail', 'Route inchangée'])
   assert.ok(rel.notes.includes(needle), 'notes 8.36 : ' + needle);
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.36'") >= 0 && v4.indexOf("['8.36'") < v4.indexOf("['8.35'"), 'journal 8.36 en premier');
+ assert.ok(v4.indexOf("['8.37'") >= 0 && v4.indexOf("['8.37'") < v4.indexOf("['8.36'"), 'journal 8.37 en premier');
 
  // --- Aucun démo dans les fichiers publiés
  for (const f of ['dashcam833.js', 'plein835.js', 'accueil836.js', 'accueil837.js', 'accueil838.js', 'accueil839.js', 'reglages835.js', 'recherche835.js']) {

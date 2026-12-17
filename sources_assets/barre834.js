@@ -143,6 +143,19 @@
    return 'non, les barres système sont cachées : le plein écran immersif fonctionne sur ce poste.';
   return 'non détectable ici (navigateur ou pont natif absent) : à mesurer sur l\'autoradio, où le pont natif donne la réponse exacte.';
  };
+ /* 8.37 : la ROM du K706 déclare « Android 14 » alors que son API est 29
+    (= Android 10). La vérité technique est le niveau API : on affiche la
+    version déduite de l'API, et la version déclarée par la ROM à côté
+    quand elle contredit l'API, sans inventer. */
+ const versionAndroid835 = (n, mAndroid) => {
+  const sdk = Number(n.sdkInt ?? n.apiLevel) || 0;
+  const parApi = { 26: '8.0', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15' }[sdk];
+  const declaree = n.androidVersion ? String(n.androidVersion) : (mAndroid ? mAndroid[1] : null);
+  if (parApi && declaree && declaree.indexOf(parApi) !== 0)
+   return parApi + ' (déduite du niveau API ' + sdk + ' ; la ROM déclare « ' + declaree + ' », incohérent)';
+  if (parApi) return parApi + ' (niveau API ' + sdk + ')';
+  return declaree ? declaree + (n.androidVersion ? '' : ' (lue dans le navigateur)') : 'non détectable ici';
+ };
  const collecter = () => {
   const ua = safe(() => navigator.userAgent, '') || '';
   const mAndroid = ua.match(/Android\s+([\d.]+)/i);
@@ -169,7 +182,7 @@
    'Empreinte ROM (fingerprint) : ' + val(n.fingerprint),
    '',
    '— Android —',
-   'Version Android : ' + val(n.androidVersion, mAndroid ? mAndroid[1] + ' (lue dans le navigateur)' : null),
+   'Version Android : ' + versionAndroid835(n, mAndroid),
    'Niveau API (SDK) : ' + val(n.sdkInt ?? n.apiLevel),
    'Version de l\'application : ' + val(n.appVersion),
    'Android Auto : ' + val(n.androidAuto, 'non détectable ici (projeté par le téléphone ou natif au poste : à confirmer)'),

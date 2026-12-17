@@ -283,6 +283,31 @@ public final class GpsDockInit extends ContentProvider {
          *  personnelle. Aussi exposé en Android.diagnostic835() par
          *  l'alias posé dans la page (le pont principal Android, qui
          *  sert au reste de l'application, n'est jamais remplacé). */
+        /** 8.37 : tenter de fermer le cadran Waze. Android ne laisse pas
+         *  fermer de force une autre application sans permission système :
+         *  killBackgroundProcesses ne tue que les processus en arrière-plan
+         *  et exige KILL_BACKGROUND_PROCESSES. On essaie honnêtement et on
+         *  renvoie le résultat réel ; le JS propose alors la liste des
+         *  applis ou la carte interne. Ramène aussi notre tâche devant et
+         *  ré-applique l'immersif. */
+        @JavascriptInterface public boolean fermerCadran837() {
+            boolean ok = false;
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager)
+                        activity.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    am.killBackgroundProcesses("com.waze");
+                    ok = true;
+                }
+            } catch (Throwable refused) { ok = false; }
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager)
+                        activity.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+                if (am != null) am.moveTaskToFront(activity.getTaskId(), 0);
+            } catch (Throwable ignored) { }
+            try { immersive(activity); } catch (Throwable ignored) { }
+            return ok;
+        }
         @JavascriptInterface public String diagnostic835() {
             return diagnosticAutoradio835(activity);
         }
@@ -774,6 +799,24 @@ public final class GpsDockInit extends ContentProvider {
                         + "Paquet Android Auto visible depuis l'application : " + (androidAutoPackage ? "oui" : "non")
                         + " (Android peut masquer les autres applications, donc « non » ne prouve pas son absence)");
             }
+            // --- 8.37 : cadran GPS (Waze intégré) et focus ---
+            // Quand Waze est ouvert dans le petit cadran, sa fenêtre n'est
+            // pas en immersif : Android remontre sa barre par-dessus notre
+            // application. On expose focus/multi-fenêtre pour que le JS
+            // réserve exactement la barre (72 px sur le K706) seulement
+            // cadran ouvert. Aucune API publique ne permet de mettre la
+            // fenêtre d'une autre application en immersif.
+            try {
+                put835(json, "hasWindowFocus837", Boolean.valueOf(decor.hasWindowFocus()));
+                put835(json, "multiWindow837", Boolean.valueOf(
+                        android.os.Build.VERSION.SDK_INT >= 24 && a.isInMultiWindowMode()));
+                put835(json, "pictureInPicture837", Boolean.valueOf(
+                        android.os.Build.VERSION.SDK_INT >= 24 && a.isInPictureInPictureMode()));
+                boolean cadranProbable = (systemBarsVisible != null && systemBarsVisible.booleanValue())
+                        || (android.os.Build.VERSION.SDK_INT >= 24 && a.isInMultiWindowMode());
+                put835(json, "cadranProbable837", Boolean.valueOf(cadranProbable));
+                put835(json, "androidVersionApi837", Integer.valueOf(android.os.Build.VERSION.SDK_INT));
+            } catch (Throwable ignored) { }
             // --- Capacités plein écran du poste ---
             int sdk = Build.VERSION.SDK_INT;
             put835(json, "fullscreenCapable", Boolean.valueOf(sdk >= 19));
