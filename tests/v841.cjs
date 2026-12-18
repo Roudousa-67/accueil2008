@@ -1,0 +1,113 @@
+/* 8.41 : barre du haut forcée (photo 8.40 : barre visible malgré
+   policy_control). Test statique + manifeste : service d'accessibilité
+   natif TYPE_ACCESSIBILITY_OVERLAY 72 px avec en-tête, ré-application,
+   premier plan, options ADB policy immersive.full/status/navigation,
+   overscan réversible, diagnostic, manifeste binaire patché par
+   axml.py (second service + WRITE_SECURE_SETTINGS, CanReader intact,
+   idempotent), géométrie gauche renforcée. */
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execFileSync } = require('child_process');
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+let fails = 0;
+const check = (name, cond) => { console.log((cond ? 'OK  ' : 'FAIL') + ' ' + name); if (!cond) fails++; };
+
+const js = read('sources_assets/accueil841.js');
+check('page dédiée en premier GPS et Waze ET Apparence',
+  js.includes("ajouter('GPS et navigation')") && js.includes("ajouter('Accueil et affichage')")
+  && js.includes("rub.label === 'GPS et Waze'") && js.includes("rub.label === 'Apparence'")
+  && js.includes('rub.pages.unshift'));
+check('gros boutons Activer barre + Diagnostic en évidence',
+  js.includes('🧱 Activer barre') && js.includes('🩺 Diagnostic barre Waze')
+  && js.includes('data-act="diag840:open"') && js.includes('min-height:68px'));
+check('searchable : index recherche invalidé', js.includes('Settings720.index = null'));
+check('activation Accessibilité guidée', js.includes('Activer dans Accessibilité') && js.includes('barre841OuvrirAccessibilite'));
+check('poser/retirer cache forcé', js.includes('barre841:on') && js.includes('barre841:off'));
+check('premier plan forcé', js.includes('barre841PremierPlan') && js.includes('premier plan'));
+check('ADB immersive.status', js.includes('policy_control immersive.status=com.waze,fr.gtline.accueil2008'));
+check('ADB immersive.navigation', js.includes('policy_control immersive.navigation=com.waze,fr.gtline.accueil2008'));
+check('ADB immersive.full', js.includes('policy_control immersive.full=com.waze,fr.gtline.accueil2008'));
+check('ADB retour null', js.includes('policy_control null'));
+check('ADB pm grant WRITE_SECURE_SETTINGS', js.includes('pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS'));
+check('ADB activation accessibilité garde CanReader', js.includes('CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.Barre841Service'));
+check('overscan réversible + avertissement', js.includes('wm overscan 0,-72,0,0') && js.includes('wm overscan reset') && js.includes('dernier recours'));
+check('état réel relu, rien activé tout seul', js.includes('État relu sur ton poste'));
+
+const svc = read('module_GPS_java/java/fr/gtline/accueil2008/Barre841Service.java');
+check('service accessibilité natif', svc.includes('extends AccessibilityService'));
+check('overlay TYPE_ACCESSIBILITY_OVERLAY', svc.includes('TYPE_ACCESSIBILITY_OVERLAY'));
+check('hauteur barre réelle, repli 72', svc.includes('status_bar_height') && svc.includes('return 72'));
+check('en-tête app : salutation onglets horloge engrenage',
+  svc.includes('salutation') && svc.includes('"Accueil"') && svc.includes('"Route"')
+  && svc.includes('horloge') && svc.includes('⚙'));
+check('onglets touchables vers la page', svc.includes('ACTION_TAB') && svc.includes('sendBroadcast'));
+check('ré-application automatique', svc.includes('postDelayed(this, 2000L)') && svc.includes('if (actif() && !pose) poser()'));
+check('ne lit pas le contenu écran (fenêtres seulement)',
+  svc.includes('TYPE_WINDOW_STATE_CHANGED') && !svc.includes('getRootInActiveWindow'));
+
+const pont = read('module_GPS_java/java/fr/gtline/accueil2008/GpsDockInit.java');
+check('pont état/activer/accessibilité/header/premier plan',
+  ['barre841Etat', 'barre841Activer', 'barre841OuvrirAccessibilite', 'barre841Header', 'barre841PremierPlan']
+    .every(m => pont.includes(m)));
+check('premier plan moveTaskToFront + immersif ré-appliqué',
+  pont.includes('moveTaskToFront(activity.getTaskId(), 0)') && pont.includes('350L') && pont.includes('1000L'));
+check('diagnostic natif barre841', pont.includes('barre841Overlay') && pont.includes('barre841ServiceActive')
+  && pont.includes('barre841ForegroundPackage'));
+
+const ecran = read('sources_assets/ecran837.js');
+check('géométrie overlay : réserve + en-tête scène masqué',
+  ecran.includes('barre841Overlay') && ecran.includes('r830-barre841')
+  && ecran.includes('#stage.r830-barre841 .hdr830{display:none!important}'));
+check('gauche coupée photo : marges latérales 12 px',
+  ecran.includes('ins.left = Math.max(ins.left, 12)') && ecran.includes('ins.right = Math.max(ins.right, 12)'));
+
+check('compagnon état + installer + essai premier plan',
+  js.includes('hasCompanion') && js.includes('hideViaCompanion')
+  && js.includes('Télécharger et installer') && js.includes('Essayer via le compagnon')
+  && js.includes("chipBtn(p, 'v749:install'"));
+const comp = read('compagnon/java/fr/gtline/accueil2008/masque/BarreMasqueService.java');
+const compMan = read('compagnon/AndroidManifest.xml');
+check('compagnon 2.0 service barre déclaré',
+  comp.includes('TYPE_ACCESSIBILITY_OVERLAY') && compMan.includes('BarreMasqueService')
+  && compMan.includes('versionCode="2"') && compMan.includes('@xml/barre_masque'));
+const diag = read('sources_assets/accueil840.js');
+check('diagnostic état compagnon', diag.includes('Appli compagnon Masque') && diag.includes('PAS INSTALLÉE'));
+check('diagnostic verdict cache forcé', diag.includes('Cache forcé 8.41 posé') && diag.includes('Cache forcé 8.41 (accessibilité)'));
+
+const v4 = read('sources_assets/v4.js');
+check('version 8.41', v4.includes("const APP_VERSION = '8.41';"));
+check('journal 8.41 en premier', v4.indexOf("['8.41'") >= 0 && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"));
+const idx = read('sources_assets/index.html');
+check('balise accueil841 après accueil840',
+  idx.indexOf('src="accueil840.js"') >= 0 && idx.indexOf('src="accueil840.js"') < idx.indexOf('src="accueil841.js"'));
+const rel = JSON.parse(read('distribution/release841.json'));
+check('release 8.41', rel.version === '8.41' && rel.apk.includes('v8.41') && rel.sha256 === '');
+
+/* Manifeste binaire : axml.py ajoute le second service d'accessibilité
+   et WRITE_SECURE_SETTINGS, CanReader intact, et un second passage ne
+   duplique rien. Nécessite python3 et le manifeste de base du dépôt. */
+try {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'axml841-'));
+  const out1 = path.join(tmp, 'm1.xml');
+  const out2 = path.join(tmp, 'm2.xml');
+  execFileSync('python3', [path.join(root, 'outils/axml.py'),
+    path.join(root, 'outils/AndroidManifest.xml'), out1, '8.41', '211'], { stdio: 'pipe' });
+  execFileSync('python3', [path.join(root, 'outils/axml.py'), out1, out2, '8.41', '211'],
+    { stdio: 'pipe' });
+  const texte = (f) => fs.readFileSync(f).toString('utf16le');
+  const t1 = texte(out1);
+  check('manifeste : Barre841Service déclaré', t1.includes('fr.gtline.accueil2008.Barre841Service'));
+  check('manifeste : label barre du haut', t1.includes('barre du haut'));
+  check('manifeste : CanReader intact', t1.includes('fr.gtline.accueil2008.CanReader'));
+  check('manifeste : WRITE_SECURE_SETTINGS déclarée', t1.includes('android.permission.WRITE_SECURE_SETTINGS'));
+  check('manifeste : BIND_ACCESSIBILITY_SERVICE présent', t1.includes('android.permission.BIND_ACCESSIBILITY_SERVICE'));
+  check('manifeste : idempotent (même taille au 2e passage)',
+    fs.statSync(out1).size === fs.statSync(out2).size);
+} catch (e) {
+  check('manifeste axml.py exécutable (' + e.message + ')', false);
+}
+
+if (fails) { console.error(fails + ' échec(s) v841'); process.exit(1); }
+console.log('v841 OK');

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="barre_description">Couvre la barre du haut du poste avec l\'en-tête Accueil 2008 GT (bande de 72 px). Ne lit pas le contenu de l\'écran.</string>
+</resources>

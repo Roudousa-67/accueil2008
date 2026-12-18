@@ -4,8 +4,8 @@
      appli passe devant ; tout ce qui vient de l'accueil lui-même est ignoré. Pas d'icône, pas de droits. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="fr.gtline.accueil2008.masque"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="2.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="29" />
     <application android:label="Accueil 2008 Masque" android:allowBackup="false" android:hasCode="true">
         <activity
@@ -21,5 +21,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".BarreMasqueService"
+            android:label="Accueil 2008 Masque — barre du haut"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/barre_masque" />
+        </service>
     </application>
 </manifest>

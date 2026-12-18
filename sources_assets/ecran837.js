@@ -64,7 +64,11 @@
   '#stage.r830-short #screen .lecteur836>button[data-act="mArt"],#stage.r830-short #screen .media730 .cover730 button[data-act="mArt"]{width:64px!important;height:64px!important}',
   '#stage.r830-compact #screen .dockbas837-btn>span:first-child,#stage.r830-short #screen .dockbas837-btn>span:first-child{width:40px!important;height:40px!important}',
   '#stage.r830-short #screen .dock830{padding-bottom:2px!important}',
-  '#screen>*{min-height:0!important;max-height:100%!important}'
+  '#screen>*{min-height:0!important;max-height:100%!important}',
+  /* 8.41 : bande forcée posée au-dessus de la barre système, elle porte
+     déjà l'en-tête (salutation, onglets, horloge) : l'en-tête de la
+     scène se masque pour ne pas le doubler, le contenu remonte. */
+  '#stage.r830-barre841 .hdr830{display:none!important}'
  ].join('\n');
  (document.head || document.documentElement).appendChild(st);
 
@@ -188,6 +192,11 @@
   } else if (cadran) {
    ins.top = Math.max(ins.top, 72);
   }
+  /* 8.41 : bande accessibilité posée (72 px sur le K706) : elle couvre
+     la barre système en permanence, la scène réserve exactement sa
+     hauteur, cadran ouvert ou non, et masque son propre en-tête. */
+  const barre841 = !!(diag && diag.barre841Overlay === true);
+  if (barre841) ins.top = Math.max(ins.top, ((Number(diag.barre841OverlayHeight) || Number(diag.statusBarHeightPx) || 72) / dpr));
   ins.top = Math.min(ins.top, H * 0.16);
   ins.bottom = Math.min(ins.bottom, H * 0.16);
   ins.left = Math.min(ins.left, W * 0.08);
@@ -196,10 +205,13 @@
      rien ne touche les bords physiques du poste, le bas reste entier. */
   ins.top = Math.max(ins.top, 6);
   ins.bottom = Math.max(ins.bottom, 8);
-  ins.left = Math.max(ins.left, 6);
-  ins.right = Math.max(ins.right, 6);
+  /* 8.41 (photo 8.40, gauche coupée) : marge latérale de sécurité
+     portée à 12 px des deux côtés, échelle recalculée sur la zone
+     libre : la salutation et les widgets ne touchent plus le bord. */
+  ins.left = Math.max(ins.left, 12);
+  ins.right = Math.max(ins.right, 12);
   return { W, H, ins, libreW: Math.max(320, W - ins.left - ins.right), libreH: Math.max(240, H - ins.top - ins.bottom), natif, cadran,
-   policyWaze: !!(diag && (diag.policyCouvreWaze839 === true || policyCouvreWaze839(diag.policyControl839))),
+   policyWaze: !!(diag && (diag.policyCouvreWaze839 === true || policyCouvreWaze839(diag.policyControl839))), barre841,
    barresVisibles: diag ? (diag.systemBarsVisible ?? diag.statusBarVisible ?? null) : null };
  };
 
@@ -235,6 +247,7 @@
   stage.classList.toggle('r830-large', LW >= 1400);
   stage.classList.toggle('r830-bars', z.ins.top > 6 || z.ins.bottom > 8);
   stage.classList.toggle('r830-cadran837', !!z.cadran);
+  stage.classList.toggle('r830-barre841', !!z.barre841);
   stage.classList.toggle('r830-fit838', fit838);
   stage.classList.toggle('r830-native838', !!z.natif);
   stage.style.setProperty('--lw830', LW + 'px');
@@ -287,7 +300,7 @@
  let lastZone = '';
  setInterval(() => {
   const z = zoneLibre();
-  const k = [z.W, z.H, Math.round(z.ins.top), Math.round(z.ins.bottom), z.cadran, z.barresVisibles, z.policyWaze].join('|');
+  const k = [z.W, z.H, Math.round(z.ins.top), Math.round(z.ins.bottom), z.cadran, z.barresVisibles, z.policyWaze, z.barre841].join('|');
   if (k !== lastZone) { lastZone = k; appliquer(); }
  }, 900);
 

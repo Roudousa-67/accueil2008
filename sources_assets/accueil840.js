@@ -106,6 +106,12 @@
   if (!etat.connu && !Object.keys(d).length) {
    verdict = 'Ici en aperçu, le poste ne peut pas répondre : ouvre ce même écran sur l’autoradio après avoir ouvert Waze dans le cadran, puis photographie-le ou envoie-le.';
    niveau = 'info';
+  } else if (d.barre841Overlay === true) {
+   verdict = 'Cache forcé 8.41 posé : la bande d’accessibilité couvre la barre du poste avec l’en-tête de l’application, plein écran entier même si policy_control est ignoré. Rien à faire.';
+   niveau = 'ok';
+  } else if (etat.actif && barreVisible === true && d.barre841ServiceActive !== true) {
+   verdict = 'policy_control est actif mais la barre reste visible (firmware K706 qui l’ignore, photo 8.40) : active le cache forcé 8.41 dans Paramètres › GPS et Waze (ou Apparence) › 🧱 Barre du haut forcée (première page) › gros bouton rouge « Activer barre », une seule fois, la bande couvrira la barre.';
+   niveau = 'todo';
   } else if (etat.actif && barreVisible === false) {
    verdict = 'Ça marche : policy_control est actif et la barre du haut est cachée. Rien à faire.';
    niveau = 'ok';
@@ -135,13 +141,25 @@
    ['Barre du haut visible', ouiNon(barreVisible) + (d.statusBarHeightPx ? ' — hauteur ' + d.statusBarHeightPx + ' px' : '')],
    ['Insets (marges système)', 'haut ' + inset('insetTopPx', 'top') + ' · bas ' + inset('insetBottomPx', 'bottom') + ' · gauche ' + inset('insetLeftPx', 'left') + ' · droite ' + inset('insetRightPx', 'right')],
    ['Cadran Waze ouvert', ouiNon(cadran === null ? ecran.cadran : cadran)],
+   ['Cache forcé 8.41 (accessibilité)', typeof d.barre841Overlay === 'undefined'
+     ? 'non détectable ici (8.41 pas encore sur ce poste)'
+     : 'service activé ' + ouiNon(d.barre841ServiceActive === true)
+       + ' · connecté ' + ouiNon(d.barre841ServiceConnected === true)
+       + ' · bande posée ' + ouiNon(d.barre841Overlay === true)
+       + (d.barre841OverlayHeight ? ' (' + d.barre841OverlayHeight + ' px)' : '')
+       + (d.barre841OverlayError ? ' · erreur : ' + d.barre841OverlayError : '')
+       + (d.barre841ForegroundPackage ? ' · application devant : ' + d.barre841ForegroundPackage : '')],
+   ['Appli compagnon Masque', (() => { const n = safe(() => window.Display743Native, null);
+     return (!n || typeof n.hasCompanion !== 'function') ? 'non détectable ici'
+       : safe(() => !!n.hasCompanion(), false) ? 'INSTALLÉE ✓ (cycle premier plan possible)'
+       : 'PAS INSTALLÉE — GPS et Waze › Cacher Waze hors de l’accueil › Télécharger et installer'; })()],
    ['Écran / fenêtre', val((d.windowWidthPx && d.windowHeightPx) ? d.windowWidthPx + ' × ' + d.windowHeightPx + ' px' : safe(() => innerWidth + ' × ' + innerHeight + ' px', null))],
    ['Démarrage mesuré', (dem.accueilMs != null ? 'Accueil visible en ' + dem.accueilMs + ' ms' : 'Accueil : mesure en cours')
      + ' · modules non essentiels différés : ' + dem.modulesDifferes]
   ];
   const texte = [
    'DIAGNOSTIC BARRE WAZE 8.40 — Accueil 2008 GT',
-   'Chemin : Paramètres › Apparence › Cadran Waze et barre du haut › Diagnostic barre Waze (photo / envoi)',
+   'Chemin : Paramètres › GPS et Waze (ou Apparence) › 🧱 Barre du haut forcée › gros bouton vert Diagnostic barre Waze',
    'Aucune donnée personnelle : pas de mot de passe, pas de position.',
    '',
    'VERDICT (cause probable) : ' + verdict,
@@ -184,7 +202,7 @@
     '<div style="position:absolute;inset:max(10px,env(safe-area-inset-top)) 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 10px;max-width:900px;margin:0 auto;background:#101116;border:2px solid rgba(255,255,255,.25);border-radius:20px;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch">'
     + '<button type="button" data-diag840="fermer" aria-label="Fermer" style="position:absolute;top:12px;right:12px;width:56px;height:56px;border-radius:14px;background:#1e2027;color:#fff;font-size:26px;font-weight:800">✕</button>'
     + '<h1 style="font-size:29px;margin:0 66px 4px 0;line-height:1.2">🩺 Diagnostic barre Waze</h1>'
-    + '<p style="font-size:16.5px;color:#9a9ba3;margin:0 0 14px">Paramètres › Apparence › Cadran Waze et barre du haut › Diagnostic barre Waze</p>'
+    + '<p style="font-size:16.5px;color:#9a9ba3;margin:0 0 14px">Paramètres › GPS et Waze (ou Apparence) › 🧱 Barre du haut forcée › Diagnostic barre Waze</p>'
     + '<div data-diag840-corps></div>'
     + '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">'
     + '<button type="button" data-diag840="github" style="flex:1 1 220px;min-height:68px;border-radius:14px;background:#166534;color:#fff;font-size:20px;font-weight:800;padding:12px">🐙 Envoyer sur GitHub</button>'
@@ -249,7 +267,7 @@
   const f0 = c[1][i][1];
   c[1][i] = [c[1][i][0], p => f0(p)
    + setRow(p, 'Diagnostic barre Waze (photo / envoi)',
-      'Si la barre du haut reste avec Waze : cet écran en très gros caractères dit tout — policy_control relu, dernière écriture réussie ou refusée avec la raison, barre visible et sa hauteur, insets, cadran ouvert, versions, et le verdict (cause probable). Photographie-le, ou envoie-le en un toucher sur GitHub ou par mail. Chemin : Paramètres › Apparence › Cadran Waze et barre du haut › Diagnostic barre Waze.',
+      'Si la barre du haut reste avec Waze : cet écran en très gros caractères dit tout — policy_control relu, dernière écriture réussie ou refusée avec la raison, barre visible et sa hauteur, insets, cadran ouvert, versions, et le verdict (cause probable). Photographie-le, ou envoie-le en un toucher sur GitHub ou par mail. Chemin : Paramètres › GPS et Waze (ou Apparence) › 🧱 Barre du haut forcée › Diagnostic barre Waze.',
       chipBtn(p, 'diag840:open', '🩺 Diagnostic barre Waze', true))
    + setRow(p, 'Lancement rapide (mesuré)',
       'L’Accueil s’affiche d’abord ; les modules non essentiels (Télé, Jeux, Stations, démo dashcam, propositions Route…) se chargent ensuite en arrière-plan, et toucher une de ces pages les charge en priorité. Mesure de ce démarrage : '

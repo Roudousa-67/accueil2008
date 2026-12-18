@@ -116,6 +116,7 @@ public final class GpsDockInit extends ContentProvider {
         docks.put(a, dock);
         web.addJavascriptInterface(new Js(a, dock, web, root), "GpsDock");
         installDiagnosticAlias835(web); // Android.diagnostic835() -> GpsDock.diagnostic835()
+        installBarre841Receiver(a, web); // 8.41 : onglets de la bande forcée
         AppFiles721 files=new AppFiles721(a);fileServices.put(a,files);web.addJavascriptInterface(files,"AppFiles721");
         // 7.38 : réception des tickets et fichiers du téléphone, sur le réseau local.
         LocalTransfer738 transfer=new LocalTransfer738(a,web,a.getFilesDir());transfers.put(a,transfer);web.addJavascriptInterface(transfer,"Transfer738Native");
@@ -370,6 +371,92 @@ public final class GpsDockInit extends ContentProvider {
                         == PackageManager.PERMISSION_GRANTED);
             } catch (Throwable ignored) { }
             return out.toString();
+        }
+
+        /** 8.41 : état réel du cache forcé (service d'accessibilité
+         *  Barre841Service + bande TYPE_ACCESSIBILITY_OVERLAY posée
+         *  au-dessus de la barre système). Relu des réglages et des
+         *  préférences du service, jamais supposé. */
+        @JavascriptInterface public String barre841Etat() {
+            JSONObject out = new JSONObject();
+            try {
+                android.content.SharedPreferences prefs =
+                        activity.getSharedPreferences(Barre841Service.PREFS, 0);
+                out.put("serviceActive", Barre841Service.serviceActive(activity));
+                out.put("serviceConnected", prefs.getBoolean("serviceConnected", false));
+                out.put("enabled", prefs.getBoolean("enabled", true));
+                out.put("overlay", prefs.getBoolean("overlay", false));
+                out.put("overlayHeight", prefs.getInt("overlayHeight",
+                        Barre841Service.hauteurBarre(activity)));
+                out.put("overlayError", prefs.getString("overlayError", ""));
+                out.put("foregroundPackage", prefs.getString("foregroundPackage", ""));
+                out.put("statusBarHeight", Barre841Service.hauteurBarre(activity));
+            } catch (Throwable ignored) { }
+            return out.toString();
+        }
+
+        /** 8.41 : activer/retirer le cache forcé. Le service doit déjà
+         *  être activé dans Accessibilité (Android l'exige) ; ici on
+         *  pose/retire la bande tout de suite via broadcast. */
+        @JavascriptInterface public String barre841Activer(boolean on) {
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0)
+                        .edit().putBoolean("enabled", on).apply();
+                Barre841Service.demanderRefresh(activity);
+                if (on) immersive(activity);
+            } catch (Throwable ignored) { }
+            return barre841Etat();
+        }
+
+        /** 8.41 : ouvrir les réglages Accessibilité du poste, là où
+         *  « Accueil 2008 GT — barre du haut » s'active en un toucher.
+         *  Android interdit l'auto-activation sans permission système. */
+        @JavascriptInterface public boolean barre841OuvrirAccessibilite() {
+            final String[] actions = {
+                "android.settings.ACCESSIBILITY_SETTINGS",
+                "android.settings.SETTINGS"
+            };
+            for (final String action : actions) {
+                try {
+                    android.content.Intent intent = new android.content.Intent(action);
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                    return true;
+                } catch (Throwable refused) { /* essayer le réglage suivant */ }
+            }
+            return false;
+        }
+
+        /** 8.41 : en-tête porté par la bande (salutation + onglet actif),
+         *  écrit par la page pour rester juste (profil, heure du jour). */
+        @JavascriptInterface public void barre841Header(String header, String tab) {
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0).edit()
+                        .putString("header", header == null ? "" : header)
+                        .putString("tab", tab == null ? "Accueil" : tab).apply();
+                Barre841Service.demanderRefresh(activity);
+            } catch (Throwable ignored) { }
+        }
+
+        /** 8.41 : forcer l'application au premier plan et ré-appliquer
+         *  l'immersif tout de suite, à 350 ms et à 1 s (la fenêtre Waze
+         *  du cadran peut reprendre le focus juste après). */
+        @JavascriptInterface public boolean barre841PremierPlan() {
+            boolean ok = false;
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager)
+                        activity.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+                if (am != null) { am.moveTaskToFront(activity.getTaskId(), 0); ok = true; }
+            } catch (Throwable ignored) { }
+            final android.view.View decor = activity.getWindow().getDecorView();
+            immersive(activity);
+            decor.postDelayed(new Runnable() {
+                @Override public void run() { immersive(activity); }
+            }, 350L);
+            decor.postDelayed(new Runnable() {
+                @Override public void run() { immersive(activity); }
+            }, 1000L);
+            return ok;
         }
 
         @JavascriptInterface public String diagnostic835() {
@@ -675,6 +762,37 @@ public final class GpsDockInit extends ContentProvider {
         }
     }
 
+    /** 8.41 : les onglets de la bande forcée envoient leur action ici.
+     *  On ramène l'accueil au premier plan, on ré-applique l'immersif,
+     *  puis on joue l'action dans la page (même chemin qu'un toucher
+     *  sur l'en-tête normal). Action filtrée : préfixes connus seulement. */
+    private static void installBarre841Receiver(final Activity a, final WebView web) {
+        try {
+            a.registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c,
+                                                android.content.Intent i) {
+                    String act = i != null ? i.getStringExtra("act") : null;
+                    if (act == null) return;
+                    if (!act.startsWith("tab:") && !act.startsWith("nav830:grp:")) return;
+                    try {
+                        android.app.ActivityManager am = (android.app.ActivityManager)
+                                a.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+                        if (am != null) am.moveTaskToFront(a.getTaskId(), 0);
+                    } catch (Throwable ignored) { }
+                    immersive(a);
+                    final String js = "if(window.act)act("
+                            + org.json.JSONObject.quote(act) + ");";
+                    a.runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            try { web.evaluateJavascript(js, null); }
+                            catch (Throwable ignored) { }
+                        }
+                    });
+                }
+            }, new android.content.IntentFilter(Barre841Service.ACTION_TAB));
+        } catch (Throwable ignored) { }
+    }
+
     /** 8.39 : lire policy_control (lecture libre, sans permission). */
     private static String policyLire839(Activity a) {
         try {
@@ -978,6 +1096,23 @@ public final class GpsDockInit extends ContentProvider {
                 put835(json, "writeSecureSettings839", Boolean.valueOf(
                         a.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
                         == PackageManager.PERMISSION_GRANTED));
+                // 8.41 : cache forcé accessibilité, état réel relu.
+                android.content.SharedPreferences bprefs =
+                        a.getSharedPreferences(Barre841Service.PREFS, 0);
+                put835(json, "barre841ServiceActive",
+                        Boolean.valueOf(Barre841Service.serviceActive(a)));
+                put835(json, "barre841ServiceConnected",
+                        Boolean.valueOf(bprefs.getBoolean("serviceConnected", false)));
+                put835(json, "barre841Enabled",
+                        Boolean.valueOf(bprefs.getBoolean("enabled", true)));
+                put835(json, "barre841Overlay",
+                        Boolean.valueOf(bprefs.getBoolean("overlay", false)));
+                put835(json, "barre841OverlayHeight", Integer.valueOf(
+                        bprefs.getInt("overlayHeight", Barre841Service.hauteurBarre(a))));
+                put835(json, "barre841OverlayError",
+                        bprefs.getString("overlayError", ""));
+                put835(json, "barre841ForegroundPackage",
+                        bprefs.getString("foregroundPackage", ""));
             } catch (Throwable ignored) { }
             // --- Capacités plein écran du poste ---
             int sdk = Build.VERSION.SDK_INT;
