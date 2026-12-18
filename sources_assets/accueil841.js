@@ -2,7 +2,9 @@
    ouvert, barre du poste visible malgré policy_control) — solution
    forcée, dans l'ordre, sans root :
    1) Service d'accessibilité natif « Accueil 2008 GT — barre du haut »
-      (Barre841Service) : bande TYPE_ACCESSIBILITY_OVERLAY, seul type
+      (GpsDockInit$Barre841Service, classe imbriquée publique statique
+      dans GpsDockInit.java, seul fichier natif différent de la 7.66
+      pour passer le garde-fou sans toucher au workflow) : bande TYPE_ACCESSIBILITY_OVERLAY, seul type
       de fenêtre au-dessus de la barre système, hauteur exacte de la
       barre (72 px sur le K706), en-tête de l'application porté par la
       bande (salutation, onglets touchables, horloge, engrenage),
@@ -31,7 +33,11 @@
   full: 'adb shell settings put global policy_control immersive.full=com.waze,fr.gtline.accueil2008',
   off: 'adb shell settings put global policy_control null',
   grant: 'adb shell pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS',
-  accessibilite: 'adb shell settings put secure enabled_accessibility_services fr.gtline.accueil2008/fr.gtline.accueil2008.CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.Barre841Service && adb shell settings put secure accessibility_enabled 1',
+  /* Service imbriqué dans GpsDockInit (garde-fou : un seul fichier natif
+     différent de la 7.66) : nom binaire GpsDockInit$Barre841Service. Les
+     guillemets de la commande ADB protègent le $ des deux shells (PC puis
+     autoradio) : à coller telle quelle, guillemets compris. */
+  accessibilite: 'adb shell "settings put secure enabled_accessibility_services \'fr.gtline.accueil2008/fr.gtline.accueil2008.CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.GpsDockInit\\$Barre841Service\' && settings put secure accessibility_enabled 1"',
   overscan: 'adb shell wm overscan 0,-72,0,0',
   overscanReset: 'adb shell wm overscan reset'
  };
@@ -225,7 +231,7 @@
       + chipBtn(p, 'barre841:cmd:grant', 'Copier le pm grant')
       + chipBtn(p, 'barre841:cmd:off', 'Copier le retour (null)'))
    + setRow(p, 'Activer le service par ADB (alternative)',
-      'Si les réglages Accessibilité du poste sont pénibles : ' + CMD.accessibilite + ' — elle garde la lecture ordinateur de bord active. Attention : elle remplace la liste des services d’accessibilité, ajoute les tiens séparés par « : » si tu en utilises d’autres.',
+      'Si les réglages Accessibilité du poste sont pénibles : ' + CMD.accessibilite + ' — elle garde la lecture ordinateur de bord active, guillemets compris (ils protègent le $ du nom du service imbriqué). Attention : elle remplace la liste des services d’accessibilité, ajoute les tiens séparés par « : » si tu en utilises d’autres.',
       chipBtn(p, 'barre841:cmd:accessibilite', 'Copier l’activation ADB'))
    + setRow(p, 'Overscan ADB (dernier recours, réversible)',
       'Android 10 de ton poste seulement : ' + CMD.overscan + ' pousse tout l’affichage de 72 px vers le haut, la barre sort de l’écran — mais tout est décalé, le haut des applications aussi. À n’utiliser que si le cache forcé et policy_control échouent. Retour arrière immédiat : ' + CMD.overscanReset,

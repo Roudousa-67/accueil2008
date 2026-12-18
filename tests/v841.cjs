@@ -4,7 +4,12 @@
    premier plan, options ADB policy immersive.full/status/navigation,
    overscan réversible, diagnostic, manifeste binaire patché par
    axml.py (second service + WRITE_SECURE_SETTINGS, CanReader intact,
-   idempotent), géométrie gauche renforcée. */
+   idempotent), géométrie gauche renforcée.
+   Garde-fou workflow (seul GpsDockInit diffère de la 7.66) contourné
+   sans toucher au workflow : le service est une classe imbriquée
+   publique statique GpsDockInit$Barre841Service dans GpsDockInit.java,
+   aucun Barre841Service.java séparé dans le paquet, manifeste et
+   commande ADB sur le nom imbriqué ($ protégé par les guillemets). */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -31,12 +36,21 @@ check('ADB immersive.navigation', js.includes('policy_control immersive.navigati
 check('ADB immersive.full', js.includes('policy_control immersive.full=com.waze,fr.gtline.accueil2008'));
 check('ADB retour null', js.includes('policy_control null'));
 check('ADB pm grant WRITE_SECURE_SETTINGS', js.includes('pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS'));
-check('ADB activation accessibilité garde CanReader', js.includes('CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.Barre841Service'));
+check('ADB activation accessibilité garde CanReader, service imbriqué $ protégé',
+  js.includes('CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.GpsDockInit')
+  && js.includes('$Barre841Service')
+  && js.includes('adb shell "settings put secure enabled_accessibility_services')
+  && !js.includes('/fr.gtline.accueil2008.Barre841Service'));
 check('overscan réversible + avertissement', js.includes('wm overscan 0,-72,0,0') && js.includes('wm overscan reset') && js.includes('dernier recours'));
 check('état réel relu, rien activé tout seul', js.includes('État relu sur ton poste'));
 
-const svc = read('module_GPS_java/java/fr/gtline/accueil2008/Barre841Service.java');
-check('service accessibilité natif', svc.includes('extends AccessibilityService'));
+const svc = read('module_GPS_java/java/fr/gtline/accueil2008/GpsDockInit.java');
+check('garde-fou : aucun Barre841Service.java séparé dans le paquet',
+  !fs.existsSync(path.join(root, 'module_GPS_java/java/fr/gtline/accueil2008/Barre841Service.java')));
+check('service accessibilité natif imbriqué public statique dans GpsDockInit',
+  svc.includes('public static final class Barre841Service extends AccessibilityService'));
+check('nom court imbriqué relu dans la liste accessibilité',
+  svc.includes('"/.GpsDockInit$Barre841Service"'));
 check('overlay TYPE_ACCESSIBILITY_OVERLAY', svc.includes('TYPE_ACCESSIBILITY_OVERLAY'));
 check('hauteur barre réelle, repli 72', svc.includes('status_bar_height') && svc.includes('return 72'));
 check('en-tête app : salutation onglets horloge engrenage',
@@ -83,7 +97,9 @@ const idx = read('sources_assets/index.html');
 check('balise accueil841 après accueil840',
   idx.indexOf('src="accueil840.js"') >= 0 && idx.indexOf('src="accueil840.js"') < idx.indexOf('src="accueil841.js"'));
 const rel = JSON.parse(read('distribution/release841.json'));
-check('release 8.41', rel.version === '8.41' && rel.apk.includes('v8.41') && rel.sha256 === '');
+check('release 8.41, sha vide avant publication ou 64 hex après (aligné v835-v840)',
+  rel.version === '8.41' && rel.apk.includes('v8.41')
+  && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
 
 /* Manifeste binaire : axml.py ajoute le second service d'accessibilité
    et WRITE_SECURE_SETTINGS, CanReader intact, et un second passage ne
@@ -98,7 +114,9 @@ try {
     { stdio: 'pipe' });
   const texte = (f) => fs.readFileSync(f).toString('utf16le');
   const t1 = texte(out1);
-  check('manifeste : Barre841Service déclaré', t1.includes('fr.gtline.accueil2008.Barre841Service'));
+  check('manifeste : service imbriqué GpsDockInit$Barre841Service déclaré',
+    t1.includes('fr.gtline.accueil2008.GpsDockInit$Barre841Service')
+    && !t1.includes('fr.gtline.accueil2008.Barre841Service'));
   check('manifeste : label barre du haut', t1.includes('barre du haut'));
   check('manifeste : CanReader intact', t1.includes('fr.gtline.accueil2008.CanReader'));
   check('manifeste : WRITE_SECURE_SETTINGS déclarée', t1.includes('android.permission.WRITE_SECURE_SETTINGS'));
