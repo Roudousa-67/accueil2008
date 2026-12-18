@@ -17,8 +17,15 @@
  const total = queue.length;
  let loaded = 0, loading = false, firstPaintAt = null, doneAt = null;
  const waiters = [];
- /* Préfixes d'actions des modules différés : toucher = chargement prioritaire. */
- const PREFIXES = ['tv822:', 'dc833:', 'dashcam', 'st830:', 'stations', 'am830:', 'autour', 'tb830:', 'tram', 'vy830:', 'voyage', 'ent830:', 'entretien', 'jeux', 'g:', 'cmp:', 'iptv'];
+ /* Préfixes d'actions des modules différés : toucher = chargement prioritaire.
+    8.40 : les actions d'ENTRÉE sont incluses (tuiles nav830 qui lancent
+    tsub:stations, asub818:dashcam, tab:tv…), sinon la page s'ouvrait
+    avant son module et restait sur l'ancien rendu. Les préfixes de
+    l'édition de l'Accueil (g:, cmp:, synchrones) sont retirés : ils
+    retardaient l'Accueil pour rien. */
+ const PREFIXES = ['tv822:', 'tv820:', 'dc833:', 'st830:', 'st738:', 'am830:', 'tb830:', 'voy830:', 'vy830:', 'ent830:', 'j820:', 'gsub:',
+  'tsub:stations', 'tsub:voyages', 'asub818:autour', 'asub818:activites', 'asub818:lignes', 'asub818:depart', 'asub818:dashcam', 'asub818:tv',
+  'tab:tv', 'tab:games', 'tab:service', 'ssub:plan'];
  const concerne = (a) => typeof a === 'string' && PREFIXES.some(p => a.indexOf(p) === 0);
 
  const loadOne = (src) => new Promise((resolve) => {
