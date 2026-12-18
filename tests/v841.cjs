@@ -123,6 +123,52 @@ try {
   check('manifeste : BIND_ACCESSIBILITY_SERVICE présent', t1.includes('android.permission.BIND_ACCESSIBILITY_SERVICE'));
   check('manifeste : idempotent (même taille au 2e passage)',
     fs.statSync(out1).size === fs.statSync(out2).size);
+  /* Structure (run #84 : aapt rejetait le manifeste parce que le clone
+     du service était inséré après </application></manifest>) : le
+     service barre doit être DANS <application>, la permission
+     WRITE_SECURE_SETTINGS dans <manifest> avant <application>, et
+     aucun élément après la fermeture de la racine. */
+  const structure = (f) => {
+    const b = fs.readFileSync(f);
+    const u16 = (o) => b.readUInt16LE(o); const u32 = (o) => b.readUInt32LE(o);
+    const hs = u16(10), sz = u32(12), cnt = u32(16), sstart = u32(28);
+    const offs = []; for (let i = 0; i < cnt; i++) offs.push(u32(8 + hs + i * 4));
+    const str = (i) => { const p = 8 + sstart + offs[i]; const n = u16(p);
+      return b.toString('utf16le', p + 2, p + 2 + n * 2); };
+    const pile = []; let svcDansApp = false, permAvantApp = false,
+      apresRacine = false, racineFermee = false, appVue = false;
+    for (let p = 8 + sz; p + 8 <= b.length;) {
+      const ct = u16(p), csz = u32(p + 4); if (csz <= 0) break;
+      if (ct === 0x0102) {
+        const name = str(u32(p + 20));
+        const astart = u16(p + 24), asize = u16(p + 26), acount = u16(p + 28);
+        let attrName = '';
+        for (let k = 0; k < acount; k++) {
+          const a = p + 16 + astart + k * asize;
+          if (str(u32(a + 4)) === 'name' && u32(a + 8) !== 0xffffffff) attrName = str(u32(a + 8));
+        }
+        if (racineFermee) apresRacine = true;
+        if (name === 'application') appVue = true;
+        if (name === 'service' && attrName.endsWith('GpsDockInit$Barre841Service')
+            && pile.includes('application')) svcDansApp = true;
+        if (name === 'uses-permission'
+            && attrName === 'android.permission.WRITE_SECURE_SETTINGS'
+            && pile[pile.length - 1] === 'manifest' && !appVue) permAvantApp = true;
+        pile.push(name);
+      } else if (ct === 0x0103) {
+        const name = str(u32(p + 20));
+        if (pile.pop() !== name) return { ok: false };
+        if (name === 'manifest') racineFermee = true;
+      }
+      p += csz;
+    }
+    return { ok: pile.length === 0 && racineFermee && !apresRacine, svcDansApp, permAvantApp };
+  };
+  const st = structure(out1);
+  check('manifeste : service barre DANS <application> (pas après la racine)',
+    st.ok && st.svcDansApp);
+  check('manifeste : WRITE_SECURE_SETTINGS avant <application>',
+    st.ok && st.permAvantApp);
 } catch (e) {
   check('manifeste axml.py exécutable (' + e.message + ')', false);
 }

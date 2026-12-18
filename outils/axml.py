@@ -168,7 +168,11 @@ if not utf8 and BARRE841 not in strs:
                 app_start = p; break
             p += csz
         assert perm is not None
-        b = bytearray(b[:app_start]) + perm + bytearray(b[app_start:app_end + len(perm)]) + clone + bytearray(b[app_end + len(perm):])
+        # app_start/app_end sont des positions dans b AVANT insertion :
+        # ne pas décaler app_end de len(perm) dans les tranches de b
+        # d'origine, sinon le clone part après </application></manifest>
+        # (run #84 : aapt rejette le manifeste au pas métadonnées).
+        b = bytearray(b[:app_start]) + perm + bytearray(b[app_start:app_end]) + clone + bytearray(b[app_end:])
         struct.pack_into('<I', b, 4, len(b))
         print('service accessibilité ajouté : GpsDockInit$Barre841Service (barre du haut)')
 open(dst,'wb').write(b)
