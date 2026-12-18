@@ -38,7 +38,12 @@ check('gsub synchrone non retardé (seul gsub:plus820 différé)', perf.includes
 check('13 modules différés (tvvolant+pip en 8.40)', [...idx.matchAll(/data-perf837="/g)].length === 13);
 
 const rel = JSON.parse(read('distribution/release840.json'));
-check('release 8.40', rel.version === '8.40' && rel.apk.includes('v8.40') && rel.sha256 === '');
+/* 8.41 : la publication 8.40 a rempli sha256 dans release840.json
+   (annonce 3f556b9). Exiger un sha vide ici faisait échouer npm test
+   sur le commit 8.41 b2af3cd (publier #81 et vérifier #610, exit 1),
+   donc version.json restait 8.40. Même règle que v835–v839. */
+check('release 8.40', rel.version === '8.40' && rel.apk.includes('v8.40')
+  && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
 check('notes release chemin diagnostic', rel.notes.includes('Diagnostic barre Waze'));
 
 if (fails) { console.error(fails + ' échec(s) v840'); process.exit(1); }
