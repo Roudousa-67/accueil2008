@@ -1,0 +1,6 @@
+{
+  "version": "8.38",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.38/Accueil2008GT_v8.38.apk",
+  "sha256": "",
+  "notes": "Version 8.38 : Accueil enfin cadré sur ton écran 1280×720 (ROCO K706), d’après ta vidéo 8.37 où le bas était toujours coupé. Cause mesurée en 1280×720 exact : la grille de l’Accueil faisait 696 px pour 633 px disponibles, lecteur musique et dock finissaient à 777 px hors écran. Maintenant toute la page d’accueil tient dans ton écran : échelle calculée sur la largeur et la hauteur avec une petite marge de sécurité en haut et en bas, widgets Mapbox et Waze moins hauts, rangée du bas fixe pour le lecteur et le dock entiers, barre du haut entière sans débordement à droite. Cadran Waze ouvert : réserve exacte des 72 px de la barre du poste seulement dans ce cas, scène entière réduite à l’échelle sous la barre, rien de coupé en bas. Vérifié en 1280×720 exact sans cadran et avec cadran simulé ; à tester sur ton autoradio après installation."
+}

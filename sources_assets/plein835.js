@@ -16,7 +16,9 @@
  st.id = 'plein835css';
  st.textContent = [
   'html,body{height:100%;height:100dvh;margin:0;padding:0}',
-  '#stage{left:0!important;top:0!important;margin:0!important}',
+  /* 8.38 : ne plus forcer left/top à 0 — ecran837.js pose la scène dans
+     la zone libre (marges de sécurité, réserve 72 px cadran Waze). */
+  '#stage{margin:0!important}',
   /* Barre du haut collée en haut, écritures agrandies, séparation design
      (demande Roudousa, photo annotée en jaune sur la Dashcam : « rapproche
      du haut, agrandis les écritures d'en haut d'une ou deux tailles, colle
@@ -189,10 +191,13 @@
  ].join('\n');
  (document.head || document.documentElement).appendChild(st);
 
- /* Recadrage exact : après fit(), la scène épouse la fenêtre au pixel
-    (échelle X et Y séparées, écart < 1 % : aucun écrasement visible),
-    collée en haut à gauche. Re-mesuré quand la hauteur réelle change :
-    barres Android cachées/montrées, rotation, retour au premier plan. */
+ /* Recadrage exact 8.38 : la scène entière tient dans la zone libre,
+    à échelle uniforme (jamais étirée en X/Y séparés, jamais rognée).
+    ecran837.js est l'autorité (marges de sécurité, réserve cadran
+    Waze, plafond fenêtre native) : on respecte sa pose au lieu de
+    l'écraser — l'ancien exact() remettait left/top à 0 et étirait la
+    scène sur toute la hauteur, ce qui annulait la réserve du haut et
+    poussait le bas hors de l'écran sur le ROCO 1280×720. */
  let lastKey = '';
  const exact = () => safe(() => {
   const stage = document.getElementById('stage');
@@ -200,10 +205,22 @@
   const W = window.innerWidth, H = window.innerHeight;
   const LW = window.__logical830.w, LH = window.__logical830.h;
   if (!W || !H || !LW || !LH) return;
-  stage.style.left = '0px'; stage.style.top = '0px';
+  const e = window.__ecran837;
+  if (e && e.s) {
+   const left = e.insets.left + Math.max(0, (e.libreW - LW * e.s) / 2);
+   const top = e.insets.top + Math.max(0, (e.libreH - LH * e.s) / 2);
+   stage.style.left = left + 'px'; stage.style.top = top + 'px';
+   stage.style.transformOrigin = '0 0';
+   stage.style.transform = 'scale(' + e.s + ')';
+   window.__plein835 = { W, H, LW, LH, sx: e.s, sy: e.s, left, top };
+   return;
+  }
+  const s = window.__logical830.s || Math.min(W / LW, H / LH);
+  const left = Math.max(0, (W - LW * s) / 2), top = Math.max(0, (H - LH * s) / 2);
+  stage.style.left = left + 'px'; stage.style.top = top + 'px';
   stage.style.transformOrigin = '0 0';
-  stage.style.transform = 'scale(' + (W / LW) + ',' + (H / LH) + ')';
-  window.__plein835 = { W, H, LW, LH, sx: W / LW, sy: H / LH };
+  stage.style.transform = 'scale(' + s + ')';
+  window.__plein835 = { W, H, LW, LH, sx: s, sy: s, left, top };
  }, null);
  const refit = () => safe(() => {
   const key = window.innerWidth + 'x' + window.innerHeight;

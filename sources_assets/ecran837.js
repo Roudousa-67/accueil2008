@@ -19,7 +19,17 @@
    Paramètres › Apparence : Waze en plein écran séparé, carte interne sans
    cadran (sans barre), fermer le cadran, réserve auto/toujours/jamais.
    Sans cadran : 1280×720 densité 1 = échelle 1, scène 1280×720 exacte,
-   aucune réserve, rien de coupé. */
+   aucune réserve, rien de coupé.
+   8.38 (vidéo réelle 8.37) : ce n'était pas vrai sur l'Accueil — en
+   1280×720 exact, la grille mesurait 696 px pour 633 px disponibles,
+   le lecteur et le dock finissaient à 777 px, coupés de 57 px, et
+   plein835 annulait la réserve du haut. Correction : marges de
+   sécurité haut/bas/gauche/droite toujours réservées, échelle limitée
+   par la hauteur (scène logique 720 px de haut, entière visible,
+   jamais rognée), plafond sur la fenêtre native du diagnostic si la
+   WebView annonce une taille plus grande que le poste, et Accueil
+   resserré (accueil838.js : widgets centraux moins hauts, rangée du
+   bas fixe lecteur + dock entiers, en-tête entier). */
 (() => {
  'use strict';
  const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -92,13 +102,32 @@
  }, false);
 
  const zoneLibre = () => {
-  const W = window.innerWidth, H = window.innerHeight;
+  const stage0 = document.getElementById('stage');
+  const wrap = stage0 && stage0.parentElement && stage0.parentElement.id === 'paysage830'
+   ? stage0.parentElement : null;
+  let W = (wrap && wrap.clientWidth) || window.innerWidth;
+  let H = (wrap && wrap.clientHeight) || window.innerHeight;
+  /* Zoom WebView : si la zone réellement visible est plus petite dans
+     les deux sens, c'est elle qui compte, pas la taille annoncée. */
+  const vv = window.visualViewport;
+  if (vv && vv.width > 0 && vv.height > 0 &&
+      vv.width < W * 0.98 && vv.height < H * 0.98) {
+   W = Math.min(W, vv.width); H = Math.min(H, vv.height);
+  }
   const portrait = safe(() => window.matchMedia('(orientation: portrait)').matches, false);
   const natif = surAutoradio();
   let ins = (portrait && !natif) ? { top: 0, right: 0, bottom: 0, left: 0 } : envInsets();
   const diag = natif ? natifDiag() : null;
   const dpr = window.devicePixelRatio || 1;
   const cadran = natif && cadranOuvert(diag);
+  /* Plafond fenêtre native : si le poste dit 1280×720 mais que la
+     WebView annonce plus grand (échelle/densité incohérentes), on
+     cadre sur la vraie fenêtre — la scène entière reste visible. */
+  if (diag && diag.windowWidthPx > 0 && diag.windowHeightPx > 0) {
+   const dens = Number(diag.density) > 0 ? Number(diag.density) : dpr;
+   const capW = diag.windowWidthPx / dens, capH = diag.windowHeightPx / dens;
+   if (capW >= 320 && capH >= 240) { W = Math.min(W, capW); H = Math.min(H, capH); }
+  }
   if (diag) {
    const px = (v) => (typeof v === 'number' && v > 0) ? v / dpr : 0;
    ins.top = Math.max(ins.top, px(diag.insetTopPx ?? (diag.insets && diag.insets.top)));
@@ -124,6 +153,12 @@
   ins.bottom = Math.min(ins.bottom, H * 0.16);
   ins.left = Math.min(ins.left, W * 0.08);
   ins.right = Math.min(ins.right, W * 0.08);
+  /* 8.38 : marges de sécurité toujours réservées, même barres cachées —
+     rien ne touche les bords physiques du poste, le bas reste entier. */
+  ins.top = Math.max(ins.top, 6);
+  ins.bottom = Math.max(ins.bottom, 8);
+  ins.left = Math.max(ins.left, 6);
+  ins.right = Math.max(ins.right, 6);
   return { W, H, ins, libreW: Math.max(320, W - ins.left - ins.right), libreH: Math.max(240, H - ins.top - ins.bottom), natif, cadran,
    barresVisibles: diag ? (diag.systemBarsVisible ?? diag.statusBarVisible ?? null) : null };
  };
@@ -133,30 +168,41 @@
   const stage = document.getElementById('stage');
   if (!stage) return;
   const z = zoneLibre();
-  /* Échelle sur la zone libre. 1280×720 densité 1 sans cadran :
-     s = 1, scène exactement 1280×720. Cadran ouvert (72 px réservés) :
-     zone 1280×648, scène 1280×648 à échelle 1, rien d'écrasé ni coupé. */
+  /* Échelle 8.38 limitée par la largeur ET la hauteur de la zone libre :
+     scène logique de 720 px de haut sur écran d'autoradio, entière
+     visible sans rognage. ROCO 1280×720 sans cadran : zone 1268×704,
+     s ≈ 0,978, scène ≈ 1296×720. Cadran Waze ouvert (72 px réservés) :
+     zone 1268×640, s ≈ 0,889, scène ≈ 1426×720 — tout rétrécit
+     ensemble, lecteur et dock restent entiers, rien n'est écrasé. */
   let s = Math.max(0.72, Math.min(1.35, z.libreW / 1280));
-  if (z.libreH / s < 540) s = Math.max(0.6, z.libreH / 540);
+  const targetH = z.libreH >= 560 ? 720 : 540;
+  if (z.libreH / s < targetH) s = Math.max(0.5, z.libreH / targetH);
   if (z.libreW / s > 2100) s = z.libreW / 2100;
   const LW = Math.round(z.libreW / s), LH = Math.round(z.libreH / s);
+  const fit838 = !!z.cadran || LH <= 730 || z.libreH <= 760 || s < 1.01;
   window.__scale830 = s;
   window.__logical830 = { w: LW, h: LH, s };
-  window.__ecran837 = { W: z.W, H: z.H, insets: z.ins, libreW: z.libreW, libreH: z.libreH, LW, LH, s, natif: z.natif, cadran: z.cadran, barresVisibles: z.barresVisibles };
+  window.__ecran837 = { W: z.W, H: z.H, insets: z.ins, libreW: z.libreW, libreH: z.libreH, LW, LH, s, natif: z.natif, cadran: z.cadran, barresVisibles: z.barresVisibles, fit838 };
   stage.style.width = LW + 'px';
   stage.style.height = LH + 'px';
-  stage.style.left = z.ins.left + 'px';
-  stage.style.top = z.ins.top + 'px';
+  stage.style.left = (z.ins.left + Math.max(0, (z.libreW - LW * s) / 2)) + 'px';
+  stage.style.top = (z.ins.top + Math.max(0, (z.libreH - LH * s) / 2)) + 'px';
   stage.style.transformOrigin = '0 0';
   stage.style.transform = 'scale(' + s + ')';
   stage.classList.toggle('r830-compact', LH < 650 || LW < 1120);
   stage.classList.toggle('r830-short', LH < 560);
   stage.classList.toggle('r830-narrow', LW < 1040);
   stage.classList.toggle('r830-large', LW >= 1400);
-  stage.classList.toggle('r830-bars', z.ins.top > 0 || z.ins.bottom > 0);
+  stage.classList.toggle('r830-bars', z.ins.top > 6 || z.ins.bottom > 8);
   stage.classList.toggle('r830-cadran837', !!z.cadran);
+  stage.classList.toggle('r830-fit838', fit838);
+  stage.classList.toggle('r830-native838', !!z.natif);
   stage.style.setProperty('--lw830', LW + 'px');
   stage.style.setProperty('--lh830', LH + 'px');
+  stage.style.setProperty('--homeBottom838', (LH < 560 ? 76 : fit838 ? 96 : 104) + 'px');
+  window.__plein835 = { W: z.W, H: z.H, LW, LH, sx: s, sy: s,
+   left: z.ins.left + Math.max(0, (z.libreW - LW * s) / 2),
+   top: z.ins.top + Math.max(0, (z.libreH - LH * s) / 2) };
   document.documentElement.style.setProperty('--insetTop837', z.ins.top + 'px');
   document.documentElement.style.setProperty('--insetBottom837', z.ins.bottom + 'px');
   /* Cadran ouvert/fermé : ré-appliquer l'immersif à notre fenêtre (bypass
@@ -168,7 +214,7 @@
    renderTimer = setTimeout(() => safe(() => { if (typeof render === 'function') render(); }), 200);
   }
   lastCadran = z.cadran;
-  const key = [LW < 1040, LW >= 1400, LH < 560, LH < 650, z.ins.top > 0, z.cadran].join('|');
+  const key = [LW < 1040, LW >= 1400, LH < 560, LH < 650, z.ins.top > 6, z.cadran, fit838, Math.round(LW / 80), Math.round(LH / 40)].join('|');
   if (lastKey && key !== lastKey) {
    clearTimeout(renderTimer);
    renderTimer = setTimeout(() => safe(() => { if (typeof render === 'function') render(); }), 160);
@@ -251,7 +297,7 @@
   c[1][i] = [c[1][i][0], p => f0(p)
    + (typeof secT === 'function' ? secT(p, 'Cadran Waze et barre du haut') : '')
    + setRow(p, 'Barre du haut quand Waze est dans le cadran',
-      'La fenêtre Waze du cadran n’est pas en plein écran : Android remontre sa barre (72 px sur ton poste) par-dessus l’application. Aucune application ne peut mettre la fenêtre de Waze en immersif ni la fermer de force sans permission système. Donc : l’application ré-applique son plein écran dès que le cadran s’ouvre, et si la barre reste, elle réserve exactement sa hauteur, seulement cadran ouvert, en réduisant la scène : rien de superposé, rien de coupé en bas. Sans cadran, tout l’écran 1280×720 est utilisé.',
+      'La fenêtre Waze du cadran n’est pas en plein écran : Android remontre sa barre (72 px sur ton poste) par-dessus l’application. Aucune application ne peut mettre la fenêtre de Waze en immersif ni la fermer de force sans permission système. Donc : l’application ré-applique son plein écran dès que le cadran s’ouvre, et si la barre reste, elle réserve exactement sa hauteur, seulement cadran ouvert, en réduisant toute la scène à l’échelle de la place restante : rien de superposé, rien de coupé en bas. Sans cadran, la scène tient entière dans ton 1280×720 avec une petite marge de sécurité en haut et en bas.',
       chipBtn(p, 'cadran837:mode', safe(() => ({ auto: 'Auto', toujours: 'Toujours', jamais: 'Jamais' })[store.get('cadran837', 'auto')] || 'Auto', 'Auto')))
    + setRow(p, 'Waze en plein écran séparé', 'Waze prend tout l’écran, hors du cadran. Retour à l’accueil : le cadran peut revenir.', chipBtn(p, 'cadran837:plein', 'Ouvrir Waze en grand'))
    + setRow(p, 'Carte interne sans cadran', 'Le cadre montre la carte de l’application, Waze n’est plus intégré : plus de barre forcée, plein écran complet.', chipBtn(p, 'cadran837:carte', 'Carte interne'))

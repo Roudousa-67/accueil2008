@@ -22,7 +22,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const t = make({ canvas: true, extraScripts: extra }), { run, w } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.37', 'version 8.37');
+ assert.equal(run('APP_VERSION'), '8.38', 'version 8.38');
  console.log('chargement complet jsdom (tous modules): ' + (Date.now() - t0) + ' ms');
 
  // --- index : différés perf837, ecran/perf chargés, aucun démo/comparateur
@@ -58,10 +58,11 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  w.GpsDock.diagnostic835 = () => JSON.stringify(diag);
  run('store.set("cadran837","auto"); store.set("gbMode","cadre"); gbLive=false; Ecran837.diag(); Ecran837.appliquer();');
  let e = run('window.__ecran837');
- assert.equal(e.LW, 1280, 'sans cadran: largeur logique 1280');
- assert.equal(e.LH, 720, 'sans cadran: hauteur logique 720 exacte');
- assert.equal(e.s, 1, 'sans cadran: échelle 1');
- assert.equal(e.insets.top, 0, 'sans cadran: aucune réserve haut');
+ assert.equal(e.LH, 720, 'sans cadran: hauteur logique 720 entière (8.38)');
+ assert.ok(Math.abs(e.s - 706 / 720) < 0.001, 'sans cadran: échelle limitée par la hauteur, marges de sécurité');
+ assert.equal(e.insets.top, 6, 'sans cadran: marge de sécurité haut 6 px (8.38)');
+ assert.equal(e.insets.bottom, 8, 'sans cadran: marge de sécurité bas 8 px (8.38)');
+ assert.ok(e.insets.top + e.LH * e.s <= 720 - 8 + 1, 'sans cadran: bas entier dans 720');
  assert.equal(e.cadran, false, 'sans cadran détecté');
  ok('1280x720 sans cadran');
 
@@ -71,11 +72,10 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  e = run('window.__ecran837');
  assert.equal(e.cadran, true, 'cadran Waze détecté');
  assert.equal(e.insets.top, 72, 'réserve exacte 72 px cadran ouvert');
- assert.equal(e.LW, 1280, 'cadran: largeur 1280');
- assert.equal(e.LH, 648, 'cadran: hauteur 720-72=648, rien coupé');
- assert.equal(e.s, 1, 'cadran: échelle 1, rien écrasé');
+ assert.equal(e.LH, 720, 'cadran: hauteur logique 720 entière, réduite à l’échelle (8.38)');
+ assert.ok(Math.abs(e.s - 640 / 720) < 0.001, 'cadran: échelle 640/720 sous la barre');
  assert.equal(run("document.getElementById('stage').style.top"), '72px', 'scène sous la barre du poste');
- assert.equal(run("document.getElementById('stage').style.height"), '648px', 'scène réduite, bas à 720');
+ assert.ok(72 + e.LH * e.s <= 720 - 8 + 1, 'cadran: bas entier, rien coupé');
  ok('1280x720 avec cadran Waze');
 
  // --- Cadran fermé : retour plein écran exact
@@ -83,7 +83,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  run('gbLive=false; Ecran837.diag(); Ecran837.appliquer();');
  e = run('window.__ecran837');
  assert.equal(e.LH, 720, 'cadran fermé: retour 720');
- assert.equal(e.insets.top, 0, 'cadran fermé: réserve retirée');
+ assert.equal(e.insets.top, 6, 'cadran fermé: réserve 72 retirée, marge de sécurité seule');
  ok('retour sans cadran');
 
  // --- Diagnostic Android corrigé : API 29 = 10, ROM 14 incohérente
@@ -109,11 +109,11 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const rel = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'distribution/release837.json'), 'utf8'));
  assert.equal(rel.version, '8.37');
  assert.ok(rel.apk.endsWith('/v8.37/Accueil2008GT_v8.37.apk'));
- assert.equal(rel.sha256, '', 'sha256 rempli par le workflow');
+ assert.ok(rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256), 'sha256 8.37 vide avant publication ou empreinte remplie après');
  for (const needle of ['1280×720', '72 px', 'cadran', 'Play Protect'])
   assert.ok(rel.notes.includes(needle), 'notes 8.37: ' + needle);
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.37'") >= 0 && v4.indexOf("['8.37'") < v4.indexOf("['8.36'"), 'journal 8.37 en premier');
+ assert.ok(v4.indexOf("['8.38'") >= 0 && v4.indexOf("['8.38'") < v4.indexOf("['8.37'"), 'journal 8.38 en premier');
 
  // --- Aucun démo/secret dans les fichiers publiés
  for (const f of ['ecran837.js', 'perf837.js', 'barre834.js']) {

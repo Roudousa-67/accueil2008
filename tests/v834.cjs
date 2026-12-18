@@ -23,7 +23,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.37', 'version');
+ assert.equal(run('APP_VERSION'), '8.38', 'version');
 
  // --- Loisirs : 4 tuiles, une seule ligne en haut, Dashcam alignée
  run("act('tab:fun')");
