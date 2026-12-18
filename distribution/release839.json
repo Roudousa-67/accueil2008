@@ -1,6 +1,6 @@
 {
   "version": "8.39",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.39/Accueil2008GT_v8.39.apk",
-  "sha256": "",
+  "sha256": "5016d4bc1b4ca34f4f41d793e48b66bf067deea47ce63c6e3787116ee3a1aa9a",
   "notes": "Version 8.39 : barre du haut Waze, vraie solution. Le système Android force lui-même le plein écran (immersif) pour Waze via policy_control (immersive.status=com.waze, sans root), donc sa barre du haut ne s'affiche plus dès que Waze s'ouvre dans le petit cadran, et la réserve de 72 px disparaît. Activation dans Paramètres › Apparence › Cadran Waze et barre du haut : l'application essaie d'écrire le réglage et relit l'état réel ; si le poste refuse, commande exacte copiée pour une activation unique par ADB (PC branché, débogage USB ou sans fil, à l'arrêt). Survit au redémarrage, réversible. Un cache par-dessus ne marcherait pas : Android place les fenêtres par-dessus sous la barre système. Si le poste ignore le réglage, la réserve de secours de 72 px revient toute seule, rien n'est coupé. À tester sur l'autoradio."
 }
