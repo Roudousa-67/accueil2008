@@ -24,7 +24,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const t = make({ canvas: true, extraScripts: extra }), { run, w } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.38', 'version 8.38');
+ assert.equal(run('APP_VERSION'), '8.39', 'version 8.39');
 
  // --- Écran réel K706 : 1280×720, densité 1, diagnostic réel
  Object.defineProperty(w, 'innerWidth', { value: 1280, configurable: true });
@@ -94,7 +94,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const rel = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'distribution/release838.json'), 'utf8'));
  assert.equal(rel.version, '8.38');
  assert.ok(rel.apk.endsWith('/v8.38/Accueil2008GT_v8.38.apk'));
- assert.equal(rel.sha256, '', 'sha256 8.38 rempli par le workflow');
+ assert.ok(rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256), 'sha256 8.38 vide avant publication ou rempli après');
  for (const needle of ['1280×720', '72 px', 'Mapbox', 'dock'])
   assert.ok(rel.notes.includes(needle), 'notes 8.38: ' + needle);
  for (const prev of ['release837.json', 'release836.json', 'release835.json']) {
@@ -105,8 +105,8 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
    prev + ': sha256 vide avant publication ou empreinte remplie après');
  }
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.38'") >= 0 && v4.indexOf("['8.38'") < v4.indexOf("['8.37'"),
-  'journal 8.38 en premier');
+ assert.ok(v4.indexOf("['8.39'") >= 0 && v4.indexOf("['8.39'") < v4.indexOf("['8.38'"),
+  'journal 8.39 en premier');
 
  // --- Aucun démo/secret/workflow dans les fichiers publiés
  for (const f of ['ecran837.js', 'accueil838.js', 'plein835.js']) {

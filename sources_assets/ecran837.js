@@ -29,7 +29,20 @@
    jamais rognée), plafond sur la fenêtre native du diagnostic si la
    WebView annonce une taille plus grande que le poste, et Accueil
    resserré (accueil838.js : widgets centraux moins hauts, rangée du
-   bas fixe lecteur + dock entiers, en-tête entier). */
+   bas fixe lecteur + dock entiers, en-tête entier).
+   8.39 : vraie solution barre Waze, pas seulement la réserve.
+   Android place les fenêtres « par-dessus » (TYPE_APPLICATION_OVERLAY)
+   SOUS la barre système : un cache noir de 72 px passerait derrière
+   elle, inutile. La voie système sans root est policy_control :
+   immersive.status=com.waze force le mode immersif de la barre du
+   haut dès que Waze a le focus, cadran compris, et survit au
+   redémarrage. L'application essaie de l'écrire elle-même (pont
+   natif policyWaze839) ; sans la permission système, elle guide
+   l'activation unique par ADB avec la commande exacte à copier,
+   lit l'état réel dans le diagnostic, et retire alors la réserve
+   de 72 px. Si le poste ignore policy_control (barre encore
+   visible dans le diagnostic), la réserve revient toute seule :
+   rien n'est jamais superposé ni coupé. Réversible à tout moment. */
 (() => {
  'use strict';
  const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -85,6 +98,24 @@
  const surAutoradio = () => safe(() =>
   !!(window.Android || window.GpsDock) || /Android[^)]*;\s*wv\)/.test(navigator.userAgent || ''), false);
 
+ /* 8.39 : policy_control — immersif forcé par le système pour Waze.
+    Commande unique, sans root, réversible ; l'état réel est relu dans
+    le diagnostic natif (policyControl839), jamais supposé. */
+ const POLICY_CMD839 = 'adb shell settings put global policy_control immersive.status=com.waze,fr.gtline.accueil2008';
+ const POLICY_CMD_OFF839 = 'adb shell settings put global policy_control null';
+ const policyCouvreWaze839 = (val) => safe(() => {
+  if (!val || typeof val !== 'string') return false;
+  return val.split(':').some(pair => {
+   const i = pair.indexOf('=');
+   if (i < 0) return false;
+   const key = pair.slice(0, i).trim();
+   if (key !== 'immersive.status' && key !== 'immersive.full') return false;
+   const list = pair.slice(i + 1).split(',').map(s => s.trim());
+   if (list.indexOf('-com.waze') >= 0) return false;
+   return list.indexOf('com.waze') >= 0 || list.indexOf('*') >= 0 || list.indexOf('apps') >= 0;
+  });
+ }, false);
+
  /* Cadran GPS ouvert ? Signaux réels, du plus sûr au moins sûr :
     - gbLive + mode 'cadre' (fenêtre Waze lancée dans le cadre, v47) ;
     - intégration native affichée (Frame710 / gpsEmbed + cadre visible) ;
@@ -137,12 +168,20 @@
    if (cadran) {
     /* Barre forcée par la fenêtre Waze du cadran : réserve exacte de sa
        hauteur réelle (72 px sur le K706), seulement cadran ouvert.
-       Bas : la hauteur de navigation déclarée (154 px) ne correspond pas
-       à la fine barre visible sur la photo ; on ne réserve en bas que
-       l'inset réel s'il existe, sinon rien (la scène réduite en haut
-       fait déjà tenir lecteur et dock entiers). */
-    const barreHaut = px(diag.statusBarHeightPx) || 72;
-    ins.top = Math.max(ins.top, barreHaut);
+       8.39 : si policy_control force déjà l'immersif pour Waze, la
+       barre ne s'affiche plus dès l'ouverture du cadran : aucune
+       réserve, la scène garde toute la hauteur. Repli honnête : si le
+       diagnostic montre quand même la barre visible (poste qui ignore
+       policy_control), l'inset réel ci-dessus réserve sa hauteur et
+       la réserve explicite revient. Bas : la hauteur de navigation
+       déclarée (154 px) ne correspond pas à la fine barre visible sur
+       la photo ; on ne réserve en bas que l'inset réel s'il existe. */
+    const policyWaze = diag.policyCouvreWaze839 === true
+     || policyCouvreWaze839(diag.policyControl839);
+    if (!policyWaze || diag.statusBarVisible === true || diag.systemBarsVisible === true) {
+     const barreHaut = px(diag.statusBarHeightPx) || 72;
+     ins.top = Math.max(ins.top, barreHaut);
+    }
     if (diag.navigationBarVisible === true && !(diag.insetBottomPx > 0))
      ins.bottom = Math.max(ins.bottom, Math.min(px(diag.navigationBarHeightPx) || 0, 48));
    }
@@ -160,6 +199,7 @@
   ins.left = Math.max(ins.left, 6);
   ins.right = Math.max(ins.right, 6);
   return { W, H, ins, libreW: Math.max(320, W - ins.left - ins.right), libreH: Math.max(240, H - ins.top - ins.bottom), natif, cadran,
+   policyWaze: !!(diag && (diag.policyCouvreWaze839 === true || policyCouvreWaze839(diag.policyControl839))),
    barresVisibles: diag ? (diag.systemBarsVisible ?? diag.statusBarVisible ?? null) : null };
  };
 
@@ -182,7 +222,7 @@
   const fit838 = !!z.cadran || LH <= 730 || z.libreH <= 760 || s < 1.01;
   window.__scale830 = s;
   window.__logical830 = { w: LW, h: LH, s };
-  window.__ecran837 = { W: z.W, H: z.H, insets: z.ins, libreW: z.libreW, libreH: z.libreH, LW, LH, s, natif: z.natif, cadran: z.cadran, barresVisibles: z.barresVisibles, fit838 };
+  window.__ecran837 = { W: z.W, H: z.H, insets: z.ins, libreW: z.libreW, libreH: z.libreH, LW, LH, s, natif: z.natif, cadran: z.cadran, policyWaze: z.policyWaze, barresVisibles: z.barresVisibles, fit838 };
   stage.style.width = LW + 'px';
   stage.style.height = LH + 'px';
   stage.style.left = (z.ins.left + Math.max(0, (z.libreW - LW * s) / 2)) + 'px';
@@ -208,8 +248,14 @@
   /* Cadran ouvert/fermé : ré-appliquer l'immersif à notre fenêtre (bypass
      tenté pour de vrai) et re-rendre pour que le cadre Waze suive. */
   if (lastCadran !== null && z.cadran !== lastCadran) {
-   safe(() => { if (window.Android && Android.setImmersive) Android.setImmersive(true); });
-   safe(() => { if (window.GpsDock && GpsDock.gpsImmersive) GpsDock.gpsImmersive(); });
+   /* Ré-appliquer l'immersif tout de suite, puis à 350 ms et 1 s :
+      la fenêtre Waze prend le focus après l'ouverture du cadran et
+      peut remontrer la barre une fraction de seconde plus tard. */
+   const reappliquer = () => {
+    safe(() => { if (window.Android && Android.setImmersive) Android.setImmersive(true); });
+    safe(() => { if (window.GpsDock && GpsDock.gpsImmersive) GpsDock.gpsImmersive(); });
+   };
+   reappliquer(); setTimeout(reappliquer, 350); setTimeout(reappliquer, 1000);
    clearTimeout(renderTimer);
    renderTimer = setTimeout(() => safe(() => { if (typeof render === 'function') render(); }), 200);
   }
@@ -241,12 +287,33 @@
  let lastZone = '';
  setInterval(() => {
   const z = zoneLibre();
-  const k = [z.W, z.H, Math.round(z.ins.top), Math.round(z.ins.bottom), z.cadran, z.barresVisibles].join('|');
+  const k = [z.W, z.H, Math.round(z.ins.top), Math.round(z.ins.bottom), z.cadran, z.barresVisibles, z.policyWaze].join('|');
   if (k !== lastZone) { lastZone = k; appliquer(); }
  }, 900);
 
  /* --- Options cadran Waze (Paramètres › Apparence) --- */
  const dire = (m) => safe(() => { if (typeof toast === 'function') toast(m); });
+ const copier839 = (txt, okMsg) => {
+  const fait = () => dire(okMsg);
+  safe(() => {
+   if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(fait, () => dire(txt));
+   } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); fait();
+   }
+  }, null) || dire(txt);
+ };
+ /* État réel du masquage forcé, relu du diagnostic natif (jamais supposé). */
+ const etatPolicy839 = () => {
+  const d = natifDiag();
+  if (!d) return { connu: false, actif: false, valeur: '' };
+  return { connu: true,
+   actif: d.policyCouvreWaze839 === true || policyCouvreWaze839(d.policyControl839),
+   valeur: typeof d.policyControl839 === 'string' ? d.policyControl839 : '' };
+ };
  const actions837 = (a) => {
   if (a === 'cadran837:mode') {
    const cur = safe(() => store.get('cadran837', 'auto'), 'auto');
@@ -256,6 +323,31 @@
      : next === 'toujours' ? 'Réserve barre du haut : toujours (72 px sur ton poste)'
      : 'Réserve barre du haut : jamais (plein écran, la barre peut recouvrir le haut)');
    appliquer(); safe(() => render());
+   return true;
+  }
+  if (a === 'cadran837:policy' || a === 'cadran837:policyoff') {
+   /* 8.39 : écrire policy_control depuis l'application si le poste
+      l'autorise ; sinon commande ADB guidée, copiée pour toi. */
+   const activer = a === 'cadran837:policy';
+   const brut = safe(() => window.GpsDock && GpsDock.policyWaze839
+     ? GpsDock.policyWaze839(activer) : null, null);
+   const res = safe(() => brut ? (typeof brut === 'object' ? brut : JSON.parse(brut)) : null, null);
+   diagCache = null; /* relire l'état réel tout de suite */
+   if (res && res.ok) {
+    dire(activer
+     ? 'Barre du haut masquée dès l’ouverture de Waze : le système force l’immersif pour Waze, la réserve de 72 px est retirée'
+     : 'Masquage forcé retiré : la barre du haut peut revenir avec Waze, la réserve automatique reprend');
+   } else {
+    copier839(activer ? POLICY_CMD839 : POLICY_CMD_OFF839,
+     (activer
+       ? 'Le poste refuse l’écriture directe : commande copiée. À l’arrêt, active le débogage USB ou sans fil (options développeur), branche un PC avec ADB, colle la commande une seule fois, puis rouvre Waze : la barre ne s’affichera plus et cet écran dira « actif ».'
+       : 'Le poste refuse l’écriture directe : commande de retour copiée, à coller une fois dans ADB.'));
+   }
+   appliquer(); safe(() => render());
+   return true;
+  }
+  if (a === 'cadran837:policycopy') {
+   copier839(POLICY_CMD839, 'Commande copiée : colle-la une seule fois dans ADB (PC branché, débogage activé, à l’arrêt), puis rouvre Waze.');
    return true;
   }
   if (a === 'cadran837:plein') { /* Waze en plein écran séparé */
@@ -296,8 +388,24 @@
   const f0 = c[1][i][1];
   c[1][i] = [c[1][i][0], p => f0(p)
    + (typeof secT === 'function' ? secT(p, 'Cadran Waze et barre du haut') : '')
-   + setRow(p, 'Barre du haut quand Waze est dans le cadran',
-      'La fenêtre Waze du cadran n’est pas en plein écran : Android remontre sa barre (72 px sur ton poste) par-dessus l’application. Aucune application ne peut mettre la fenêtre de Waze en immersif ni la fermer de force sans permission système. Donc : l’application ré-applique son plein écran dès que le cadran s’ouvre, et si la barre reste, elle réserve exactement sa hauteur, seulement cadran ouvert, en réduisant toute la scène à l’échelle de la place restante : rien de superposé, rien de coupé en bas. Sans cadran, la scène tient entière dans ton 1280×720 avec une petite marge de sécurité en haut et en bas.',
+   + (() => { const etat = etatPolicy839(); return setRow(p,
+      'Masquer la barre dès l’ouverture de Waze' + (etat.actif ? ' — actif ✓' : ''),
+      'La vraie solution, sans root : le système Android force lui-même le plein écran (immersif) pour Waze, donc sa barre du haut ne s’affiche plus dès que Waze s’ouvre dans le cadran, et la réserve de 72 px disparaît. Ça survit au redémarrage et se retire quand tu veux. '
+      + (etat.actif
+        ? 'État relu sur ton poste : actif' + (etat.valeur ? ' (' + etat.valeur + ')' : '') + '. Si la barre réapparaît quand même, la réserve de 72 px revient toute seule, rien n’est coupé.'
+        : etat.connu
+          ? 'État relu sur ton poste : pas encore actif. Touche « Activer » : l’application essaie d’écrire le réglage système ; si ton poste refuse, la commande exacte est copiée pour une activation unique par ADB (PC branché, débogage USB ou sans fil activé dans les options développeur, à l’arrêt) : ' + POLICY_CMD839
+          : 'Ici en aperçu, l’état se vérifiera sur ton autoradio. Sur le poste, touche « Activer » : l’application essaie d’écrire le réglage système ; si le poste refuse, la commande exacte est copiée pour une activation unique par ADB (PC branché, débogage activé, à l’arrêt) : ' + POLICY_CMD839)
+      + ' Un simple cache noir par-dessus ne marcherait pas : Android place les fenêtres par-dessus SOUS la barre système, elle resterait visible.',
+      chipBtn(p, 'cadran837:policy', etat.actif ? 'Réactiver' : 'Activer', true)); })()
+   + setRow(p, 'Copier la commande d’activation',
+      'À coller une seule fois dans ADB sur un PC branché à l’autoradio (débogage USB ou sans fil, à l’arrêt). Ensuite, rouvre Waze dans le cadran : plus de barre du haut, et la ligne ci-dessus dira « actif ✓ ».',
+      chipBtn(p, 'cadran837:policycopy', 'Copier la commande'))
+   + setRow(p, 'Retirer le masquage forcé',
+      'Retour au comportement d’avant : la barre du haut peut revenir avec Waze et la réserve automatique de 72 px reprend. Commande de retour si le poste refuse l’écriture directe : ' + POLICY_CMD_OFF839,
+      chipBtn(p, 'cadran837:policyoff', 'Retirer'))
+   + setRow(p, 'Réserve de secours quand la barre reste',
+      'Si le masquage forcé n’est pas actif, ou si ton poste l’ignore, l’application ré-applique son plein écran dès que le cadran s’ouvre et réserve exactement la hauteur de la barre (72 px sur ton poste), seulement cadran ouvert, en réduisant toute la scène : rien de superposé, rien de coupé en bas. Sans cadran, la scène tient entière dans ton 1280×720 avec une petite marge de sécurité.',
       chipBtn(p, 'cadran837:mode', safe(() => ({ auto: 'Auto', toujours: 'Toujours', jamais: 'Jamais' })[store.get('cadran837', 'auto')] || 'Auto', 'Auto')))
    + setRow(p, 'Waze en plein écran séparé', 'Waze prend tout l’écran, hors du cadran. Retour à l’accueil : le cadran peut revenir.', chipBtn(p, 'cadran837:plein', 'Ouvrir Waze en grand'))
    + setRow(p, 'Carte interne sans cadran', 'Le cadre montre la carte de l’application, Waze n’est plus intégré : plus de barre forcée, plein écran complet.', chipBtn(p, 'cadran837:carte', 'Carte interne'))
@@ -307,5 +415,6 @@
  appliquer();
  setTimeout(appliquer, 400);
  setTimeout(appliquer, 1400);
- window.Ecran837 = { appliquer, zoneLibre, cadranOuvert: () => cadranOuvert(natifDiag()), diag: () => natifDiag(true) };
+ window.Ecran837 = { appliquer, zoneLibre, cadranOuvert: () => cadranOuvert(natifDiag()), diag: () => natifDiag(true),
+  policyCouvreWaze839, etatPolicy839, POLICY_CMD839, POLICY_CMD_OFF839 };
 })();

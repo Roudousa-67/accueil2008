@@ -23,7 +23,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.38', 'version 8.38');
+ assert.equal(run('APP_VERSION'), '8.39', 'version 8.39');
 
  // --- index : scripts 8.36 chargés, aucun comparateur/démo publié
  const index = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'index.html'), 'utf8');
@@ -77,7 +77,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  for (const needle of ['Diagnostic autoradio', 'Envoyer par mail', 'Route inchangée'])
   assert.ok(rel.notes.includes(needle), 'notes 8.36 : ' + needle);
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.38'") >= 0 && v4.indexOf("['8.38'") < v4.indexOf("['8.37'"), 'journal 8.38 en premier');
+ assert.ok(v4.indexOf("['8.39'") >= 0 && v4.indexOf("['8.39'") < v4.indexOf("['8.38'"), 'journal 8.39 en premier');
 
  // --- Aucun démo dans les fichiers publiés
  for (const f of ['dashcam833.js', 'plein835.js', 'accueil836.js', 'accueil837.js', 'accueil838.js', 'accueil839.js', 'reglages835.js', 'recherche835.js']) {

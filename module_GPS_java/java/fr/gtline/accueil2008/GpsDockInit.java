@@ -14,6 +14,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -308,6 +309,69 @@ public final class GpsDockInit extends ContentProvider {
             try { immersive(activity); } catch (Throwable ignored) { }
             return ok;
         }
+
+        /** 8.39 : vraie solution barre Waze, sans root.
+         *  Android place les fenêtres « par-dessus » des applications
+         *  (TYPE_APPLICATION_OVERLAY) SOUS la barre système : un cache
+         *  noir de 72 px passerait derrière elle, inutile. La voie
+         *  système est Settings.Global "policy_control" :
+         *  immersive.status=com.waze force le mode immersif de la
+         *  barre du haut dès que Waze a le focus, cadran intégré
+         *  compris, et survit au redémarrage. Écrire ce réglage exige
+         *  normalement la permission système WRITE_SECURE_SETTINGS
+         *  (ou ADB une fois) : on essaie honnêtement, on relit la
+         *  valeur réelle, et le JS guide l'activation ADB si le poste
+         *  refuse. Réversible : activer=false retire Waze et notre
+         *  paquet de la liste, sans toucher aux autres réglages. */
+        @JavascriptInterface public String policyWaze839(boolean activer) {
+            JSONObject out = new JSONObject();
+            String avant = policyLire839(activity);
+            String apres = avant;
+            boolean ok = false;
+            String erreur = "";
+            try {
+                String cible = policyCible839(avant, activer, activity.getPackageName());
+                boolean ecrit = Settings.Global.putString(
+                        activity.getContentResolver(), "policy_control", cible);
+                apres = policyLire839(activity);
+                ok = ecrit && policyCouvreWaze839(apres) == activer
+                        && (activer || !policyCouvreWaze839(apres));
+                if (!ok) erreur = "écriture refusée ou non relue par le poste";
+            } catch (Throwable refused) {
+                erreur = refused.getClass().getSimpleName()
+                        + (refused.getMessage() != null ? " : " + refused.getMessage() : "");
+                apres = policyLire839(activity);
+            }
+            try {
+                out.put("ok", ok);
+                out.put("activer", activer);
+                out.put("avant", avant == null ? "" : avant);
+                out.put("apres", apres == null ? "" : apres);
+                out.put("couvreWaze", policyCouvreWaze839(apres));
+                out.put("erreur", erreur);
+            } catch (Throwable ignored) { }
+            if (ok) {
+                try { immersive(activity); } catch (Throwable ignored) { }
+            }
+            return out.toString();
+        }
+
+        /** 8.39 : état réel du masquage forcé, relu du système. */
+        @JavascriptInterface public String policyEtat839() {
+            JSONObject out = new JSONObject();
+            String valeur = policyLire839(activity);
+            try {
+                out.put("policyControl", valeur == null ? "" : valeur);
+                out.put("couvreWaze", policyCouvreWaze839(valeur));
+                out.put("overlay", Build.VERSION.SDK_INT >= 23
+                        && Settings.canDrawOverlays(activity));
+                out.put("writeSecureSettings", activity.checkSelfPermission(
+                        "android.permission.WRITE_SECURE_SETTINGS")
+                        == PackageManager.PERMISSION_GRANTED);
+            } catch (Throwable ignored) { }
+            return out.toString();
+        }
+
         @JavascriptInterface public String diagnostic835() {
             return diagnosticAutoradio835(activity);
         }
@@ -611,6 +675,92 @@ public final class GpsDockInit extends ContentProvider {
         }
     }
 
+    /** 8.39 : lire policy_control (lecture libre, sans permission). */
+    private static String policyLire839(Activity a) {
+        try {
+            return Settings.Global.getString(a.getContentResolver(), "policy_control");
+        } catch (Throwable ignored) { return null; }
+    }
+
+    /** 8.39 : policy_control force-t-il l'immersif du haut pour Waze ? */
+    private static boolean policyCouvreWaze839(String valeur) {
+        if (valeur == null || valeur.length() == 0) return false;
+        String[] pairs = valeur.split(":");
+        for (int i = 0; i < pairs.length; i++) {
+            int eq = pairs[i].indexOf('=');
+            if (eq < 0) continue;
+            String key = pairs[i].substring(0, eq).trim();
+            if (!"immersive.status".equals(key) && !"immersive.full".equals(key)) continue;
+            String[] list = pairs[i].substring(eq + 1).split(",");
+            boolean couvre = false;
+            for (int j = 0; j < list.length; j++) {
+                String item = list[j].trim();
+                if ("-com.waze".equals(item)) return false;
+                if ("com.waze".equals(item) || "*".equals(item) || "apps".equals(item)) couvre = true;
+            }
+            if (couvre) return true;
+        }
+        return false;
+    }
+
+    /** 8.39 : valeur cible de policy_control, en préservant les autres
+     *  réglages déjà présents. Activer : immersive.status reçoit Waze
+     *  et notre paquet (sauf si * / apps couvre déjà tout). Retirer :
+     *  Waze et notre paquet sortent des listes immersive.status/full ;
+     *  une liste vide supprime la clé, et sans clé restante la valeur
+     *  devient null (retour au comportement d'origine). */
+    private static String policyCible839(String avant, boolean activer, String notrePaquet) {
+        java.util.LinkedHashMap<String, java.util.ArrayList<String>> pairs =
+                new java.util.LinkedHashMap<String, java.util.ArrayList<String>>();
+        if (avant != null && avant.length() > 0 && !"null".equals(avant)) {
+            String[] parts = avant.split(":");
+            for (int i = 0; i < parts.length; i++) {
+                int eq = parts[i].indexOf('=');
+                if (eq < 0) continue;
+                java.util.ArrayList<String> list = new java.util.ArrayList<String>();
+                String[] items = parts[i].substring(eq + 1).split(",");
+                for (int j = 0; j < items.length; j++) {
+                    String item = items[j].trim();
+                    if (item.length() > 0) list.add(item);
+                }
+                pairs.put(parts[i].substring(0, eq).trim(), list);
+            }
+        }
+        if (activer) {
+            java.util.ArrayList<String> list = pairs.get("immersive.status");
+            if (list == null) {
+                list = new java.util.ArrayList<String>();
+                pairs.put("immersive.status", list);
+            }
+            list.remove("-com.waze");
+            if (!list.contains("*") && !list.contains("apps")) {
+                if (!list.contains("com.waze")) list.add("com.waze");
+                if (notrePaquet != null && !list.contains(notrePaquet)) list.add(notrePaquet);
+            }
+        } else {
+            String[] keys = new String[]{"immersive.status", "immersive.full"};
+            for (int i = 0; i < keys.length; i++) {
+                java.util.ArrayList<String> list = pairs.get(keys[i]);
+                if (list == null) continue;
+                list.remove("com.waze");
+                if (notrePaquet != null) list.remove(notrePaquet);
+                if (list.isEmpty()) pairs.remove(keys[i]);
+            }
+        }
+        if (pairs.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, java.util.ArrayList<String>> e : pairs.entrySet()) {
+            if (sb.length() > 0) sb.append(':');
+            sb.append(e.getKey()).append('=');
+            java.util.ArrayList<String> list = e.getValue();
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append(list.get(i));
+            }
+        }
+        return sb.toString();
+    }
+
     private static void put835(JSONObject json, String key, Object value) {
         try { if (value != null) json.put(key, value); } catch (Throwable ignored) { }
     }
@@ -816,6 +966,18 @@ public final class GpsDockInit extends ContentProvider {
                         || (android.os.Build.VERSION.SDK_INT >= 24 && a.isInMultiWindowMode());
                 put835(json, "cadranProbable837", Boolean.valueOf(cadranProbable));
                 put835(json, "androidVersionApi837", Integer.valueOf(android.os.Build.VERSION.SDK_INT));
+                // 8.39 : masquage forcé de la barre pour Waze
+                // (policy_control), relu du système, jamais supposé.
+                String policy = policyLire839(a);
+                put835(json, "policyControl839", policy == null ? "" : policy);
+                put835(json, "policyCouvreWaze839",
+                        Boolean.valueOf(policyCouvreWaze839(policy)));
+                put835(json, "overlay839", Boolean.valueOf(
+                        android.os.Build.VERSION.SDK_INT >= 23
+                        && Settings.canDrawOverlays(a)));
+                put835(json, "writeSecureSettings839", Boolean.valueOf(
+                        a.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                        == PackageManager.PERMISSION_GRANTED));
             } catch (Throwable ignored) { }
             // --- Capacités plein écran du poste ---
             int sdk = Build.VERSION.SDK_INT;
