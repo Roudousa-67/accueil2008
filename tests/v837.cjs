@@ -28,7 +28,8 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  // --- index : différés perf837, ecran/perf chargés, aucun démo/comparateur
  const index = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'index.html'), 'utf8');
  const defer = [...index.matchAll(/data-perf837="([^"]+)"/g)].map(m => m[1]);
- assert.equal(defer.length, 11, '11 modules différés: ' + defer.join(','));
+ // 8.40 : tvvolant830 + pip830 différés aussi (lancement rapide) = 13.
+ assert.equal(defer.length, 13, '13 modules différés: ' + defer.join(','));
  let deferBytes = 0;
  for (const f of defer) {
   assert.ok(!index.includes('<script src="' + f + '"></script>'), 'différé, pas bloquant: ' + f);

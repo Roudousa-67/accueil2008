@@ -34,6 +34,8 @@ check('tvvolant/pip différés', idx.includes('data-perf837="tvvolant830.js"') &
 const perf = read('sources_assets/perf837.js');
 check('chargement prioritaire entrées tuiles', ['tsub:stations', 'asub818:dashcam', 'asub818:autour', 'tab:tv', 'tab:games', 'j820:', 'voy830:', 'tv820:'].every(p => perf.includes("'" + p + "'")));
 check('édition Accueil non retardée (pas de g:/cmp:)', !perf.includes("'g:'") && !perf.includes("'cmp:'"));
+check('gsub synchrone non retardé (seul gsub:plus820 différé)', perf.includes("'gsub:plus820'") && !perf.includes("'gsub:'"));
+check('13 modules différés (tvvolant+pip en 8.40)', [...idx.matchAll(/data-perf837="/g)].length === 13);
 
 const rel = JSON.parse(read('distribution/release840.json'));
 check('release 8.40', rel.version === '8.40' && rel.apk.includes('v8.40') && rel.sha256 === '');

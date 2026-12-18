@@ -23,7 +23,7 @@
     avant son module et restait sur l'ancien rendu. Les préfixes de
     l'édition de l'Accueil (g:, cmp:, synchrones) sont retirés : ils
     retardaient l'Accueil pour rien. */
- const PREFIXES = ['tv822:', 'tv820:', 'dc833:', 'st830:', 'st738:', 'am830:', 'tb830:', 'voy830:', 'vy830:', 'ent830:', 'j820:', 'gsub:',
+ const PREFIXES = ['tv822:', 'tv820:', 'dc833:', 'st830:', 'st738:', 'am830:', 'tb830:', 'voy830:', 'vy830:', 'ent830:', 'j820:', 'gsub:plus820', /* gsub: seul est synchrone (games761/jeux800) */
   'tsub:stations', 'tsub:voyages', 'asub818:autour', 'asub818:activites', 'asub818:lignes', 'asub818:depart', 'asub818:dashcam', 'asub818:tv',
   'tab:tv', 'tab:games', 'tab:service', 'ssub:plan'];
  const concerne = (a) => typeof a === 'string' && PREFIXES.some(p => a.indexOf(p) === 0);
