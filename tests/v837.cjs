@@ -22,7 +22,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const t = make({ canvas: true, extraScripts: extra }), { run, w } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.41', 'version 8.41');
+ assert.equal(run('APP_VERSION'), '8.42', 'version 8.42');
  console.log('chargement complet jsdom (tous modules): ' + (Date.now() - t0) + ' ms');
 
  // --- index : différés perf837, ecran/perf chargés, aucun démo/comparateur
@@ -114,7 +114,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  for (const needle of ['1280×720', '72 px', 'cadran', 'Play Protect'])
   assert.ok(rel.notes.includes(needle), 'notes 8.37: ' + needle);
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.41'") >= 0 && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"), 'journal 8.41 en premier');
+ assert.ok(v4.indexOf("['8.42'") >= 0 && v4.indexOf("['8.42'") < v4.indexOf("['8.41'") && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"), 'journal 8.42 en premier, 8.41 ensuite');
 
  // --- Aucun démo/secret dans les fichiers publiés
  for (const f of ['ecran837.js', 'perf837.js', 'barre834.js']) {
