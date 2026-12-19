@@ -1,1 +1,6 @@
-{"apk":"https://github.com/Roudousa-67/accueil2008/releases/download/v8.48/Accueil2008GT_v8.48.apk","notes":"Version 8.48 : page Voiture allégée comme demandé sur la capture. Les tuiles Notice de la 2008 et Schéma de la voiture sont enlevées de l’onglet Voiture ; il reste Entretien, Trajets, Pleins et Papiers. Rien n’est supprimé : Notice PDF, Schéma, données et accès par la recherche restent en place, sans doublon dans Outils. Autre solution barre 8.47, Shizuku 8.46, bande et recadrage Waze, thème comme avant inchangés.","sha256":"","version":"8.48"}
+{
+  "version": "8.48",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.48/Accueil2008GT_v8.48.apk",
+  "sha256": "9b6ad974ca02d4eafabad13d11183e545e9d50b1a7c26c522fa26d4355f4f8a0",
+  "notes": "Version 8.48 : page Voiture allégée comme demandé sur la capture. Les tuiles Notice de la 2008 et Schéma de la voiture sont enlevées de l’onglet Voiture ; il reste Entretien, Trajets, Pleins et Papiers. Rien n’est supprimé : Notice PDF, Schéma, données et accès par la recherche restent en place, sans doublon dans Outils. Autre solution barre 8.47, Shizuku 8.46, bande et recadrage Waze, thème comme avant inchangés."
+}
