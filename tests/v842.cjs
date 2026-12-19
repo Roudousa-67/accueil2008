@@ -71,9 +71,9 @@ check('audit : aucune fonction supprimée, paquet pas poussé dit honnêtement',
 
 /* Version, journal, balises, release, package.json. */
 const v4 = read('sources_assets/v4.js');
-check('version 8.42', v4.includes("const APP_VERSION = '8.42';"));
-check('journal 8.42 en premier, 8.41 ensuite',
-  v4.indexOf("['8.42'") >= 0 && v4.indexOf("['8.42'") < v4.indexOf("['8.41'")
+check('version 8.43', v4.includes("const APP_VERSION = '8.43';"));
+check('journal 8.43 en premier, 8.42 ensuite',
+  v4.indexOf("['8.43'") >= 0 && v4.indexOf("['8.43'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'")
   && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"));
 check('journal 8.42 : 18 -> 12, recherche, audit',
   v4.includes('18 rubriques deviennent 12') && v4.includes('Audit des réglages'));
