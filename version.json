@@ -1,6 +1,6 @@
 {
-  "version": "8.46",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.46/Accueil2008GT_v8.46.apk",
-  "sha256": "b0a96962c6ac6e2111a849d6c27c08b1057614307a96b955692d486f0f8b91a8",
-  "notes": "Version 8.46 : Plan C n°2 Shizuku, barre du haut seulement. Page Réglages › GPS et Waze › Plan C n°2 Shizuku : installation officielle (Play/site/GitHub RikkaApps), démarrage sans root (débogage sans fil ou PC), autorisation toujours, forcer barre du haut cachée en immersive.status uniquement — Waze reste dans son cadre, jamais plein écran grand. Surveillance continue des bounds (500 ms + redimensionnement/rotation) avec recadrage automatique dans le cadre. Compagnon Force Barre (Plan B) gardé et corrigé en barre du haut seulement. Bande/recadrage 8.44-8.45 et thème comme avant inchangés."
+  "version": "8.47",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.47/Accueil2008GT_v8.47.apk",
+  "sha256": "3b46616bb1232d2923f2ee947d30002731463bf35d85979411920358f20a34b9",
+  "notes": "Version 8.47 : autre solution pour la barre du haut, choix clair. Page Réglages › GPS et Waze › Autre solution barre : 1 · compagnon Force Barre recommandé (APK publiable, bande 72 px, rien décalé), 2 · overscan réversible -72 (tout décalé, retour 0,0,0,0, test à l'arrêt), 3 · SystemUI désactivé par ADB en dernier recours (réversible pm enable, double confirmation, vérifier qui dessine la barre). Barre du haut seulement, Waze reste dans son cadre, jamais plein écran grand, recadrage automatique. Pont natif barre847 via Shizuku autorisé, sinon commandes ADB copiables. Shizuku 8.46 et thème comme avant inchangés."
 }
