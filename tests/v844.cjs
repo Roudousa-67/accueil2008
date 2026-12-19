@@ -70,9 +70,9 @@ check('diagnostic natif bounds/mode/cible/dernier',
 check('ne lit pas le contenu écran', !svc.includes('getRootInActiveWindow'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.46', v4.includes("const APP_VERSION = '8.46';"));
-check('journal 8.46 en premier, 8.45 puis 8.44 ensuite',
-  v4.indexOf("['8.46'") >= 0 && v4.indexOf("['8.46'") < v4.indexOf("['8.45'") && v4.indexOf("['8.45'") < v4.indexOf("['8.44'")
+check('version 8.47', v4.includes("const APP_VERSION = '8.47';"));
+check('journal 8.47 en premier, 8.46 puis 8.45 ensuite',
+  v4.indexOf("['8.47'") >= 0 && v4.indexOf("['8.47'") < v4.indexOf("['8.46'") && v4.indexOf("['8.46'") < v4.indexOf("['8.45'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'"));
 check('journal 8.44 : plein cadre, barre, diagnostic',
   v4.includes('Waze plein cadre') && v4.includes('reste en grand'));

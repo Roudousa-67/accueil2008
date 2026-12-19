@@ -735,6 +735,148 @@ public final class GpsDockInit extends ContentProvider {
             return shizuku846Appliquer(false);
         }
 
+        /** 8.47 Autre solution barre : choix clair en trois voies.
+         *  1 compagnon Force Barre (page 8.46), 2 overscan réversible,
+         *  3 SystemUI désactivé (dernier recours, double confirmation
+         *  dans l'UI JS avant l'appel). Commandes shell via Shizuku
+         *  autorisé uniquement (réflexion, aucune dépendance de
+         *  compilation) ; sans Shizuku prêt, ok=false + erreur
+         *  honnête et la page copie la commande ADB exacte.
+         *  Barre du haut seulement : Waze reste dans son cadre,
+         *  recadrage après chaque action, aucun plein écran. */
+        private String barre847Shell(String cmd) {
+            // Retourne "code\nsortie" ou null si Shizuku absent/refusé.
+            try {
+                Class<?> c = Class.forName("rikka.shizuku.Shizuku");
+                java.lang.reflect.Method m = c.getMethod("newProcess",
+                        String[].class, String[].class, String.class);
+                Object proc = m.invoke(null,
+                        new String[]{"sh", "-c", cmd}, null, null);
+                if (!(proc instanceof Process)) return null;
+                Process pr = (Process) proc;
+                java.io.ByteArrayOutputStream buf =
+                        new java.io.ByteArrayOutputStream();
+                java.io.InputStream in = pr.getInputStream();
+                byte[] tmp = new byte[4096]; int n;
+                while ((n = in.read(tmp)) > 0) buf.write(tmp, 0, n);
+                int code = pr.waitFor();
+                return code + "\n" + buf.toString("UTF-8").trim();
+            } catch (Throwable absent) { return null; }
+        }
+        private boolean barre847ShellOk(String res) {
+            return res != null && res.startsWith("0\n");
+        }
+        private String barre847Sortie(String res) {
+            if (res == null) return "";
+            int i = res.indexOf('\n');
+            return i < 0 ? "" : res.substring(i + 1).trim();
+        }
+        private void barre847Erreur(String erreur) {
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0)
+                        .edit().putString("barre847Erreur", erreur).apply();
+            } catch (Throwable ignore) { }
+        }
+        private JSONObject barre847Resultat(boolean ok, String erreur) {
+            JSONObject out = new JSONObject();
+            barre847Erreur(ok ? "" : erreur);
+            try {
+                out.put("ok", ok);
+                out.put("erreur", ok ? "" : erreur);
+                // Waze ne doit pas grandir : recadrage dans le cadre.
+                String[] pkgOut = new String[1];
+                Rect cadre = cible844(activity, pkgOut);
+                ActivityManager.RunningTaskInfo task =
+                        tache844(activity, "com.waze");
+                Rect b = task == null ? null : bounds844(task);
+                if (cadre != null && b != null) {
+                    int ecart = Math.max(
+                            Math.max(Math.abs(b.left - cadre.left),
+                                     Math.abs(b.top - cadre.top)),
+                            Math.max(Math.abs(b.right - cadre.right),
+                                     Math.abs(b.bottom - cadre.bottom)));
+                    out.put("ecart", ecart);
+                    if (ecart > 16) out.put("recadrage",
+                            recadrer844(activity, "com.waze", cadre));
+                    out.put("boundsWaze", shizuku846Bounds(b));
+                    out.put("cadre", shizuku846Bounds(cadre));
+                }
+            } catch (Throwable ignore) { }
+            Barre841Service.demanderRefresh(activity);
+            return out;
+        }
+        @JavascriptInterface public String barre847Etat() {
+            JSONObject out = new JSONObject();
+            try {
+                out.put("shizukuPret", shizuku846Demarre());
+                out.put("compagnonInstalle", packagePresent835(
+                        activity.getPackageManager(),
+                        "fr.gtline.forcebarre2008"));
+                String services = Settings.Secure.getString(
+                        activity.getContentResolver(),
+                        "enabled_accessibility_services");
+                out.put("compagnonServiceActif", services != null
+                        && services.contains("fr.gtline.forcebarre2008"));
+                int etatSystemUi = activity.getPackageManager()
+                        .getApplicationEnabledSetting("com.android.systemui");
+                out.put("systemUiPackage", "com.android.systemui");
+                out.put("systemUiActive",
+                        etatSystemUi == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        || etatSystemUi == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+                out.put("overscan", activity.getSharedPreferences(
+                        Barre841Service.PREFS, 0).getInt("barre847Overscan", 0));
+                String taille = barre847Sortie(barre847Shell("wm size"));
+                if (!taille.isEmpty()) out.put("tailleEcran", taille);
+                out.put("derniereErreur", activity.getSharedPreferences(
+                        Barre841Service.PREFS, 0).getString("barre847Erreur", ""));
+            } catch (Throwable e) {
+                try { out.put("derniereErreur", e.getClass().getSimpleName()); }
+                catch (Throwable ignore) { }
+            }
+            return out.toString();
+        }
+        @JavascriptInterface public String barre847Overscan(int px) {
+            int borne = Math.max(0, Math.min(120, px));
+            String res = barre847Shell("wm overscan 0,-" + borne + ",0,0");
+            boolean ok = barre847ShellOk(res);
+            if (ok) {
+                try {
+                    activity.getSharedPreferences(Barre841Service.PREFS, 0)
+                            .edit().putInt("barre847Overscan", borne).apply();
+                } catch (Throwable ignore) { }
+            }
+            return barre847Resultat(ok, ok ? ""
+                    : "overscan refusé : Shizuku doit être démarré et autorisé, sinon commande ADB copiable").toString();
+        }
+        @JavascriptInterface public String barre847OverscanReset() {
+            String res = barre847Shell("wm overscan 0,0,0,0");
+            if (!barre847ShellOk(res)) res = barre847Shell("wm overscan reset");
+            boolean ok = barre847ShellOk(res);
+            if (ok) {
+                try {
+                    activity.getSharedPreferences(Barre841Service.PREFS, 0)
+                            .edit().putInt("barre847Overscan", 0).apply();
+                } catch (Throwable ignore) { }
+            }
+            return barre847Resultat(ok, ok ? ""
+                    : "retour overscan refusé : Shizuku doit être démarré et autorisé, sinon commande ADB copiable").toString();
+        }
+        @JavascriptInterface public String barre847SystemUiDesactiver() {
+            // Dernier recours : la double confirmation est dans l'UI JS.
+            String res = barre847Shell(
+                    "pm disable-user --user 0 com.android.systemui");
+            boolean ok = barre847ShellOk(res);
+            return barre847Resultat(ok, ok ? ""
+                    : "désactivation SystemUI refusée : package protégé ou Shizuku pas prêt, rien n'est cassé").toString();
+        }
+        @JavascriptInterface public String barre847SystemUiReactiver() {
+            String res = barre847Shell(
+                    "pm enable --user 0 com.android.systemui");
+            boolean ok = barre847ShellOk(res);
+            return barre847Resultat(ok, ok ? ""
+                    : "réactivation SystemUI refusée : Shizuku doit être démarré et autorisé, sinon commande ADB copiable").toString();
+        }
+
         @JavascriptInterface public String diagnostic835() {
             return diagnosticAutoradio835(activity);
         }

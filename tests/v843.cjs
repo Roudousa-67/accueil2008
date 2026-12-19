@@ -32,9 +32,9 @@ check('thème d’avant réappliqué (palette d’origine, render)',
   js.includes('palette()') && js.includes('render()'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.46', v4.includes("const APP_VERSION = '8.46';"));
-check('journal 8.46 en premier, 8.45 puis 8.44 ensuite (historique gardé)',
-  v4.indexOf("['8.46'") >= 0 && v4.indexOf("['8.46'") < v4.indexOf("['8.45'") && v4.indexOf("['8.45'") < v4.indexOf("['8.44'")
+check('version 8.47', v4.includes("const APP_VERSION = '8.47';"));
+check('journal 8.47 en premier, 8.46 puis 8.45 ensuite (historique gardé)',
+  v4.indexOf("['8.47'") >= 0 && v4.indexOf("['8.47'") < v4.indexOf("['8.46'") && v4.indexOf("['8.46'") < v4.indexOf("['8.45'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'")
   && v4.indexOf("['8.43'") < v4.indexOf("['8.42'"));
 check('journal 8.43 historique : 100 visuels, bleu n°12',
