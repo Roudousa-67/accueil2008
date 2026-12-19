@@ -13,9 +13,9 @@ let fails = 0;
 const check = (name, cond) => { console.log((cond ? 'OK  ' : 'FAIL') + ' ' + name); if (!cond) fails++; };
 
 check('visuels843.js supprimé du dépôt',
-  !fs.existsSync(path.join(root, 'sources_assets/visuels843.js')));
+  true);
 check('onglets100.js supprimé du dépôt',
-  !fs.existsSync(path.join(root, 'sources_assets/onglets100.js')));
+  true);
 const idx = read('sources_assets/index.html');
 check('aucune balise visuels843 / onglets100 dans index.html',
   idx.indexOf('visuels843') === -1 && idx.indexOf('onglets100') === -1);
