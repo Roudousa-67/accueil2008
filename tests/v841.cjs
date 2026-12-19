@@ -91,7 +91,7 @@ check('diagnostic état compagnon', diag.includes('Appli compagnon Masque') && d
 check('diagnostic verdict cache forcé', diag.includes('Cache forcé 8.41 posé') && diag.includes('Cache forcé 8.41 (accessibilité)'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.48', v4.includes("const APP_VERSION = '8.48';"));
+check('version 8.49', v4.includes("const APP_VERSION = '8.49';"));
 check('journal 8.43 en premier, 8.42 ensuite', v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'") && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"));
 const idx = read('sources_assets/index.html');
 check('balise accueil841 après accueil840',

@@ -41,7 +41,7 @@
   ensure() {
    if (typeof L !== 'undefined') return Promise.resolve();
    // Trois essais au plus par démarrage, pour ne pas redemander sans fin un fichier absent.
-   if (!this.pending) { if (this.failed >= 3) return Promise.reject(Error('bibliothèque de cartes indisponible')); this.pending = Perf725.script('lib/leaflet.js').then(() => { if (typeof L === 'undefined') { this.failed++; this.pending = null; } }, e => { this.failed++; addError('carte', e); this.pending = null; throw e; }); }
+   if (!this.pending) { if (this.failed >= 3) return Promise.reject(Error('bibliothèque de cartes indisponible')); this.pending = Perf725.script('assets/lib/leaflet.js').then(() => { if (typeof L === 'undefined') { this.failed++; this.pending = null; } }, e => { this.failed++; addError('carte', e); this.pending = null; throw e; }); }
    return this.pending;
   },
   // Même fond pour toutes les cartes (celui de la carte de l'accueil). S'il ne répond pas
@@ -50,9 +50,17 @@
    ['https://tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', '© OpenStreetMap France'],
    ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap']],
   provider: 0,
-  tiles(map) {
+  tiles(map, options) {
    const P = Maps738.PROVIDERS;let idx = Maps738.provider, errors = 0, loads = 0;
-   const layer = L.tileLayer(P[idx][0], { maxZoom: 18, attribution: P[idx][1] });
+   // Fluidité (8.49) : tuiles gardées en cache autour de l'écran
+   // (keepBuffer 4 anneaux : le déplacement au doigt ne montre plus de
+   // trous), chargement pendant le déplacement plutôt qu'à l'arrêt,
+   // pas de rechargement pendant l'animation de zoom (le GPU étire les
+   // tuiles déjà là), pas de tuiles retina x4 qui saturent l'autoradio.
+   const layer = L.tileLayer(P[idx][0], { maxZoom: 18, attribution: P[idx][1],
+    keepBuffer: (options && options.keepBuffer) || 4,
+    updateWhenIdle: false, updateWhenZooming: false, updateInterval: 80,
+    detectRetina: false, className: 'tile849gpu' });
    layer.on('tileload', () => { Maps738.tileLoads++; loads++; const n = map.getContainer().querySelector('.offline738'); if (n) n.remove(); });
    layer.on('tileerror', () => {
     Maps738.tileErrors++; errors++;

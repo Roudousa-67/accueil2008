@@ -74,22 +74,22 @@ check('docs 8.48 : points 1/2, pas poussé, données gardées',
   && read('paquet-848-voiture/README.md').includes('données gardées'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.48', v4.includes("const APP_VERSION = '8.48';"));
-check('journal 8.48 en premier, 8.47 puis 8.46 ensuite',
-  v4.indexOf("['8.48'") >= 0 && v4.indexOf("['8.48'") < v4.indexOf("['8.47'")
-  && v4.indexOf("['8.47'") < v4.indexOf("['8.46'"));
+check('version 8.49', v4.includes("const APP_VERSION = '8.49';"));
+check('journal 8.49 en premier, 8.48 puis 8.47 ensuite',
+  v4.indexOf("['8.49'") >= 0 && v4.indexOf("['8.49'") < v4.indexOf("['8.48'")
+  && v4.indexOf("['8.48'") < v4.indexOf("['8.47'"));
 check('journal 8.48 : tuiles enlevées, rien supprimé, sans doublon',
   v4.includes('Page Voiture allégée')
   && v4.includes('Rien n’est supprimé')
   && v4.includes('sans doublon dans Outils'));
-const rel = JSON.parse(read('distribution/release848.json'));
-check('release 8.48, sha vide avant publication ou 64 hex après',
-  rel.version === '8.48' && rel.apk.includes('v8.48')
+const rel = JSON.parse(read('distribution/release849.json'));
+check('release 8.49, sha vide avant publication ou 64 hex après',
+  rel.version === '8.49' && rel.apk.includes('v8.49')
   && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
-check('notes release 8.48 : Voiture allégée, données gardées',
-  rel.notes.includes('Notice de la 2008')
-  && rel.notes.includes('Schéma de la voiture')
-  && rel.notes.includes('Rien n’est supprimé'));
+check('notes release 8.49 : grande carte, profil qui a roulé, rien effacé',
+  rel.notes.includes('grande carte plein écran')
+  && rel.notes.includes('profil qui a roulé')
+  && rel.notes.includes('Rien n’est effacé'));
 const pkg = JSON.parse(read('tests/package.json'));
 check('package.json : v848 après v847 dans npm test',
   pkg.scripts.test.indexOf('node v847.cjs') >= 0

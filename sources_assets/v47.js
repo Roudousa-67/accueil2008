@@ -24,7 +24,7 @@ GBLOCKS.roadcar = { n: 'Route animée + voiture 3D', r: (p, w, h) => { const big
     <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px"><span data-k="wIcon" data-size="${big ? 36 : 26}" style="filter:drop-shadow(0 2px 4px #0005)"></span><span data-k="wTemp" style="font-size:${big ? 34 : 24}px;font-weight:600;line-height:1">--°</span></div>
     <div data-k="cityName" style="font-size:${big ? 16 : 13}px;font-weight:700;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
     <div data-show="vig" style="display:none;margin-top:5px;align-items:center;gap:6px;padding:3px 11px 3px 8px;border-radius:14px;color:#fff;font-size:${big ? 14 : 12}px;font-weight:700;box-shadow:0 2px 8px #0007;text-shadow:none;white-space:nowrap">⚠ <span data-k="vigTxt"></span></div></div>
-  <div data-car360 role="img" aria-label="La 2008 sur la route, glisse pour la faire tourner" style="position:absolute;left:50%;bottom:${big ? 15 : 17}%;height:${big ? 48 : 42}%;aspect-ratio:503/300;transform:translateX(-50%);background:url(car/route-360.webp) ${car360Pos()} 0/2400% 100% no-repeat;touch-action:none;filter:drop-shadow(0 6px 6px #0008)"></div>
+  <div data-car360 role="img" aria-label="La 2008 sur la route, glisse pour la faire tourner" style="position:absolute;left:50%;bottom:${big ? 15 : 17}%;height:${big ? 48 : 42}%;aspect-ratio:503/300;transform:translateX(-50%);background:url(assets/car/route-360.webp) ${car360Pos()} 0/2400% 100% no-repeat;touch-action:none;filter:drop-shadow(0 6px 6px #0008)"></div>
   <div style="position:absolute;left:50%;bottom:3%;transform:translateX(-50%);max-width:94%;display:flex;align-items:center;gap:6px;padding:3px 12px;border-radius:14px;background:#0b1d55b3;font-size:${big ? 14 : 12}px;font-weight:600;white-space:nowrap;overflow:hidden;pointer-events:none">${ic('pin', big ? 15 : 13, '#fff', 2.2)}<span data-k="adrStreet" style="overflow:hidden;text-overflow:ellipsis">Recherche de l'adresse…</span></div></div>`; } };
 GBLOCKS.speedonly = { n: 'Vitesse', r: (p, w, h) => { const big = h >= 1.3, huge = h >= 2 && w >= 2; const fs = huge ? 110 : big ? 64 : 40;
   return `<div style="${card(p, `padding:8px 12px;display:flex;flex-direction:${big && w < 1.5 ? 'column' : 'row'};align-items:center;justify-content:center;gap:${big ? 10 : 12}px`)}">
@@ -315,9 +315,9 @@ if (DEMO && !trkIndex().length && !Q47.has('notrk')) {
   const line = (a, b, n, wob) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n + Math.sin(i / 3) * wob, a[1] + (b[1] - a[1]) * i / n + Math.cos(i / 4) * wob * 1.5]);
   const now = Date.now(), d = 86400000;
   store.set('trkIndex', [
-    Object.assign(mk('demo1', now - 2 * d - 9 * 3600e3, 34, line([48.5734, 7.7521], [48.6921, 7.7446], 90, 0.004)), { from: '12 Rue du Rhin, Strasbourg', to: 'Rue du Général Leclerc, Brumath' }),
-    Object.assign(mk('demo2', now - d - 5 * 3600e3, 22, line([48.5734, 7.7521], [48.4837, 7.6672], 70, 0.003)), { from: '12 Rue du Rhin, Strasbourg', to: 'Rue de la Gare, Geispolsheim' }),
-    Object.assign(mk('demo3', now - 3 * 3600e3, 48, line([48.5734, 7.7521], [48.7420, 7.3615], 140, 0.006)), { from: '12 Rue du Rhin, Strasbourg', to: 'Grand\'Rue, Saverne' })
+    Object.assign(mk('demo1', now - 2 * d - 9 * 3600e3, 34, line([48.5734, 7.7521], [48.6921, 7.7446], 90, 0.004)), { from: '12 Rue du Rhin, Strasbourg', to: 'Rue du Général Leclerc, Brumath', driver733: 0, co: 5.9, pr: 1.689 }),
+    Object.assign(mk('demo2', now - d - 5 * 3600e3, 22, line([48.5734, 7.7521], [48.4837, 7.6672], 70, 0.003)), { from: '12 Rue du Rhin, Strasbourg', to: 'Rue de la Gare, Geispolsheim', driver733: 1, co: 6.2, pr: 1.689 }),
+    Object.assign(mk('demo3', now - 3 * 3600e3, 48, line([48.5734, 7.7521], [48.7420, 7.3615], 140, 0.006)), { from: '12 Rue du Rhin, Strasbourg', to: 'Grand\'Rue, Saverne', driver733: 2, co: 5.6, pr: 1.689 })
   ]);
 }
 
@@ -373,7 +373,7 @@ document.addEventListener('DOMContentLoaded', () => { if (DEMO && Q47.has('still
 let amEl = null;
 function amClose() { if (amEl) { amEl.remove(); amEl = null; } }
 function amOpen(pk) {
-  if (moving()) { toast('Disponible à l\'arrêt'); return; }
+  if (moving() && !(window.__debloque830 && window.__debloque830())) { toast('Disponible à l\'arrêt'); return; }
   amClose(); const p = curP || palette(); const nm = (appInfo(pk) || {}).l || pk; const on = fFindApp(fCfg(), pk);
   amEl = document.createElement('div'); amEl.setAttribute('data-noswipe', '1'); amEl.setAttribute('data-act', 'am:x');
   amEl.style.cssText = 'position:absolute;inset:0;z-index:3000;background:#000000b3;display:flex;align-items:center;justify-content:center';
@@ -1113,9 +1113,6 @@ pressSync();
     <div style="font-size:11.5px;color:${p.mut}">Valeurs de l'étiquette sur le montant de ta porte conducteur.</div></div>`;
   return h.replace(`${smallBtn(p, 'planMail', 'Envoyer par e-mail', true)}`, blk + `${smallBtn(p, 'planMail', 'Envoyer par e-mail', true)}`);
 }; }
-// rappel du mois : au démarrage, si la vérification de pression est due
-setTimeout(() => { try { const r = planRows().find((x) => x.it.id === 'press'); const k = new Date().toISOString().slice(0, 7);
-  if (r && (r.st === 'late' || r.st === 'chk' || (r.days != null && r.days <= 2)) && brfMode() === 'off' && store.get('pressToast', '') !== k + new Date().getDate()) { store.set('pressToast', k + new Date().getDate()); toast(`🛞 Vérifie la pression des pneus : ${fr1b(pressF())} bar AV · ${fr1b(pressR())} bar AR (à froid)`); } } catch (e) { /* rien */ } }, 9000);
 
 // ---------- carnet des pleins ----------
 const fuelLog = () => (store.get('fuelLog', []) || []).slice().sort((a, b) => a.t - b.t);
@@ -1830,11 +1827,14 @@ let dgWel = false;                                   // vérification lancée de
   if (v === 'go' || v.indexOf('prof:') === 0) dgWel = false;
   return a0.apply(this, arguments); }; }
 
-// ================= 28. Le point au démarrage (Paramètres › Entretien › Le point au démarrage) =================
-// Au démarrage (lancement, réveil après une longue veille, contact remis après 10 min), une fenêtre montre seulement ce qui
-// demande ton attention : pense-bêtes, autonomie basse + station la moins chère, vigilance / pluie, pneus du mois, entretien
-// proche, résumé d'hier (1re fois de la journée). Rien à dire : rien ne s'affiche. Se ferme seule après 15 s ou dès que tu roules.
-function brfMode() { return store.get('brfMode', 'each'); }               // each : chaque démarrage · day : 1 fois par jour · off : jamais
+// ================= 28. Alertes et pense-bêtes (cloche + Entretien) =================
+// La fenêtre de notifications au démarrage (« Le point avant de partir ») est
+// supprimée complètement, à la demande de Roudousa : plus rien ne s'affiche
+// au lancement, au réveil ni au contact. Les mêmes informations utiles
+// (pense-bêtes, autonomie basse, vigilance, pneus, entretien proche) restent
+// disponibles dans la cloche en haut et dans Entretien, sans fenêtre imposée.
+// Aucune donnée n'est supprimée : pense-bêtes, carnet et réglages restent.
+function brfMode() { return 'off'; }               // fenêtre de démarrage supprimée, pour toujours
 function memoList() { return (store.get('memos', []) || []).filter((m) => m && m.id && m.txt); }
 const BRF_TONE = { warn: ['#3A2A12', '#F0B060'], ok: ['#1F3A14', '#B6DD8C'], bad: ['#4A1714', '#F7B4AE'], info: ['#16263D', '#8FB8EA'], n: ['#262830', ''] };
 let brfEl = null, brfT = 0, brfLeft = 0, brfKey = '', brfWant = null, brfFirst = false, brfTest = false, brfHier = null, brfSt = null, memoEl = null;
@@ -1859,7 +1859,7 @@ function brfHierCalc() {
 function brfRows() {
   const out = [], now = Date.now(), M = memoList();
   M.slice(0, 3).forEach((m) => out.push({ k: 'm' + m.id, tone: 'info', ic: '📝', t: 'Pense-bête : ' + m.txt, s: 'Noté ' + brfWhen(m.t), b: [['memo:done:' + m.id, '✓ Fait']] }));
-  if (M.length > 3) out.push({ k: 'mm' + M.length, tone: 'info', ic: '📝', t: `+ ${M.length - 3} autre${M.length > 4 ? 's' : ''} pense-bête${M.length > 4 ? 's' : ''}`, s: 'Paramètres → Entretien → Le point au démarrage', b: [] });
+  if (M.length > 3) out.push({ k: 'mm' + M.length, tone: 'info', ic: '📝', t: `+ ${M.length - 3} autre${M.length > 4 ? 's' : ''} pense-bête${M.length > 4 ? 's' : ''}`, s: 'Paramètres → Notifications et démarrage → Alertes et pense-bêtes', b: [] });
   try {   // carburant : autonomie donnée par la voiture
     const rg = car && now - car.ts < 30000 ? val(car.range) : null, lim = Number(store.get('brfRange', 100)) || 100;
     if (rg != null && rg > 0 && rg < lim) {
@@ -1879,75 +1879,11 @@ function brfRows() {
   const due = rows.filter((r) => r.it.id !== 'press' && (r.st === 'late' || r.st === 'soon')).sort((a, b) => (a.st === 'late' ? 0 : 1) - (b.st === 'late' ? 0 : 1) || urg(a) - urg(b));
   const lateOk = (r) => r.st === 'late' && r.last;                                   // en retard alors que c'est noté dans le carnet
   if (due.length) out.push({ k: 'e' + due.map((r) => r.it.id + r.st).join(), tone: due.some(lateOk) ? 'bad' : due.some((r) => r.st === 'late') ? 'warn' : 'n', ic: '🔧', t: due.slice(0, 2).map((r) => `${r.it.n} : ${r.st !== 'late' ? planLeft(r) : r.last ? 'en retard' : 'à vérifier (rien dans ton carnet)'}`).join(' · ') + (due.length > 2 ? ` · +${due.length - 2}` : ''), s: 'Entretien → Plan constructeur : touche « Valider » quand c\'est fait', b: [['brf:plan', 'Voir']] });
-  if (brfFirst && store.get('brfHier', true) && brfHier) {
-    const h = brfHier; out.push({ k: 'h', tone: 'ok', ic: '🚗', t: `Hier : ${h.n} trajet${h.n > 1 ? 's' : ''} · ${h.km < 20 ? fr1(h.km) : Math.round(h.km)} km · ${dur47(h.ms)}`, s: `Environ ${eur2(h.e)} d'essence`, b: [['brf:trips', 'Voir']] });
-  }
   return out;
 }
-function brfDraw(rows0) {
-  if (!brfEl) return;
-  const p = curP || palette(), rows = rows0 || brfRows();
-  if (!rows.length && !brfTest) { brfClose(); return; }
-  const key = JSON.stringify([rows.map((r) => [r.k, r.t, r.s, r.b.map((x) => x[0])]), brfLeft > 0, p.id]);
-  if (key === brfKey && brfEl.firstChild) { const c = brfEl.querySelector('[data-brfcount]'); if (c) c.textContent = brfLeft > 0 ? ` (${brfLeft})` : ''; return; }   // rien n'a changé : juste le compte à rebours
-  brfKey = key;
-  const now = new Date(), H = now.getHours(), name = profiles()[profIdx()] || '', light = !!p.light;
-  const J = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], Mo = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  const btn = (act, t, pri, big) => `<button data-act="${act}" style="flex:none;height:${big ? 52 : 42}px;padding:0 ${big ? 18 : 14}px;border-radius:${big ? 14 : 12}px;font-size:${big ? 16 : 14.5}px;font-weight:700;white-space:nowrap;${pri ? `background:${p.acc};color:${p.onAcc}` : `background:${light ? '#0000001a' : '#34363F'};color:${p.txt}`}">${t}</button>`;
-  const row = (r) => { const T = BRF_TONE[r.tone] || BRF_TONE.n, col = !light && T[1] ? T[1] : p.txt;
-    return `<div style="display:flex;align-items:center;gap:14px;padding:9px 14px;border-radius:14px;background:${p.card2};${r.tone !== 'n' ? `box-shadow:inset 4px 0 0 ${T[1]}` : ''}">
-      <div style="flex:none;width:44px;height:44px;border-radius:12px;background:${light ? (T[1] || '#888888') + '33' : T[0]};display:flex;align-items:center;justify-content:center;font-size:23px">${r.ic}</div>
-      <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:${col};${ell}">${esc(r.t)}</div><div style="font-size:13.5px;color:${p.mut};margin-top:2px;${ell}">${esc(r.s)}</div></div>${r.b.map(([a, t, pri]) => btn(a, t, pri)).join('')}</div>`; };
-  const z = gbFreeZone(); brfEl.style.justifyContent = z ? 'flex-start' : 'center'; brfEl.style.paddingLeft = z ? z.left + 'px' : '0';
-  brfEl.innerHTML = `<div data-act="brf:hold" style="width:${z ? Math.min(900, z.w) : 900}px;max-height:684px;box-sizing:border-box;background:${p.card};border-radius:24px;padding:18px 22px 14px;box-shadow:0 20px 60px #000c;display:flex;flex-direction:column;gap:9px;color:${p.txt}">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:2px"><div style="font-size:30px;line-height:1">${H >= 18 || H < 6 ? '🌙' : '☀️'}</div><div style="flex:1;min-width:0"><div style="font-size:24px;font-weight:800;${ell}">${H >= 18 || H < 5 ? 'Bonsoir' : 'Bonjour'} ${esc(name)}${z ? '' : ' · le point avant de partir'}</div><div style="font-size:14px;color:${p.mut}">${z ? 'Le point avant de partir' + (rows.length ? '' : ' : rien à signaler') : rows.length ? 'Seulement ce qui demande ton attention' : 'Rien à signaler : bonne route !'}</div></div><div style="flex:none;font-size:14px;color:${p.mut};text-align:right">${J[now.getDay()]} ${now.getDate()} ${Mo[now.getMonth()]}<br><b style="color:${p.txt};font-size:18px">${fmtTime(now)}</b></div></div>
-    <div class="scroll" style="display:flex;flex-direction:column;gap:9px;min-height:0;overflow:auto">${rows.map(row).join('')}</div>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:4px"><button data-act="brf:x" style="flex:1;height:52px;border-radius:14px;background:${p.acc};color:${p.onAcc};font-size:17px;font-weight:700">C'est parti<span data-brfcount style="opacity:.75;font-weight:600">${brfLeft > 0 ? ` (${brfLeft})` : ''}</span></button>${btn('memo:add', '＋ Pense-bête', false, true)}</div>
-    <div style="font-size:12.5px;color:${p.mut};text-align:center">Se ferme tout seul au bout de 15 s ou dès que tu roules · Réglage : Paramètres → Entretien → Le point au démarrage</div></div>`;
-}
-function brfClose() { clearInterval(brfT); brfT = 0; if (brfEl) { brfEl.remove(); brfEl = null; } brfTest = false; }
-function brfShow(src) {
-  if (brfEl || welEl) return false;
-  brfTest = src === 'test'; brfFirst = brfTest || store.get('brfDay', '') !== dayKey(Date.now());
-  brfHier = null; if (brfFirst) { try { brfHier = brfHierCalc(); } catch (e) { brfHier = null; } }
-  const rows = brfRows(); if (!rows.length && !brfTest) return false;
-  brfEl = document.createElement('div'); brfEl.id = 'brief'; brfEl.setAttribute('data-noswipe', '1'); brfEl.setAttribute('data-act', 'brf:hold');
-  brfEl.style.cssText = 'position:absolute;inset:0;z-index:3900;background:#000000b8;display:flex;align-items:center;justify-content:center';
-  $('stage').appendChild(brfEl);
-  if (!brfTest) store.set('brfDay', dayKey(Date.now()));
-  brfLeft = 15; brfKey = ''; brfDraw(rows);
-  brfT = displayEvery725(() => { if (!brfEl) return; if (moving()) { brfClose(); return; } if (brfLeft > 0 && --brfLeft === 0) { brfClose(); return; } brfDraw(); }, 1000);
-  dlogAdd('point', `le point au démarrage (${src}) : ${rows.length} ligne${rows.length > 1 ? 's' : ''}`);
-  return true;
-}
-let memoBan = null, memoBanT = 0;
-function brfBanner(M) {   // déjà en train de rouler au démarrage : seulement les pense-bêtes, en bandeau (à part : les autres messages ne l'effacent pas)
-  const p = curP || palette(); if (memoBan) memoBan.remove(); clearTimeout(memoBanT);
-  memoBan = document.createElement('div'); memoBan.id = 'memoBanner'; memoBan.setAttribute('data-act', 'memo:ban'); memoBan.setAttribute('data-noswipe', '1');
-  memoBan.style.cssText = `position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:3800;max-width:820px;display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:16px;background:#16263D;outline:2px solid #8FB8EA;box-shadow:0 10px 30px #000b;color:#fff`;
-  memoBan.innerHTML = `<span style="font-size:26px">📝</span><div style="min-width:0"><div style="font-size:19px;font-weight:800;${ell}">Pense-bête : ${esc(M[0].txt)}</div>${M.length > 1 ? `<div style="font-size:13px;color:#ffffffc8">+ ${M.length - 1} autre${M.length > 2 ? 's' : ''} · touche pour fermer</div>` : '<div style="font-size:13px;color:#ffffffc8">Touche pour fermer</div>'}</div>`;
-  $('stage').appendChild(memoBan); dlogAdd('point', 'pense-bête affiché en bandeau (déjà en train de rouler)');
-  memoBanT = setTimeout(() => { if (memoBan) { memoBan.remove(); memoBan = null; } }, 12000);
-}
-function brfArm(src) {
-  const m = brfMode(); if (m === 'off' || Q47.has('nw') || Q47.get('theme')) return;
-  if (m === 'day' && store.get('brfDay', '') === dayKey(Date.now())) return;
-  brfWant = { src, at: Date.now(), t0: Date.now() };
-}
-setInterval(() => {
-  if (!brfWant || brfEl) return;
-  if (welEl || editing || document.hidden) { if (Date.now() - brfWant.t0 > 10 * 60000) brfWant = null; else brfWant.at = Date.now(); return; }   // d'abord la bienvenue ; Waze devant : on attend le retour sur l'accueil (10 min max)
-  if (moving()) { const M = memoList(); if (M.length) brfBanner(M); brfWant = null; return; }
-  const age = Date.now() - brfWant.at; if (age < 2500) return;                  // laisse arriver les infos voiture, la météo, les stations
-  if (brfShow(brfWant.src) || age > 15000) brfWant = null;                      // toujours rien à dire au bout de 15 s : on n'insiste pas
-}, 1000);
-document.addEventListener('DOMContentLoaded', () => setTimeout(() => brfArm('lancement'), 800));
-{ let tk = Date.now(); setInterval(() => { const n = Date.now(), gap = n - tk; tk = n; if (gap > 30 * 60000) brfArm('réveil après une veille'); }, 5000); }
-{ let ig = null, offAt = 0; setInterval(() => {   // contact remis après au moins 10 min coupé (autoradio resté allumé)
-  if (!car || Date.now() - car.ts > 15000 || (car.ign !== 0 && car.ign !== 1)) return;
-  if (car.ign === 0 && ig !== 0) offAt = Date.now();
-  if (car.ign === 1 && ig === 0 && Date.now() - offAt > 10 * 60000) brfArm('contact');
-  ig = car.ign; }, 2000); }
+function brfClose() { clearInterval(brfT); brfT = 0; if (brfEl) { brfEl.remove(); brfEl = null; } brfTest = false; brfWant = null; }
+function brfShow() { return false; }   // fenêtre de démarrage supprimée : ne s'affiche plus, jamais
+function brfArm() { brfWant = null; }  // aucun affichage au lancement, au réveil ni au contact
 function brfPress() {
   const it = PLAN.find((x) => x.id === 'press'); if (!it) return;
   const log = store.get('serviceLog', []), km = kmNow();
@@ -1955,15 +1891,13 @@ function brfPress() {
   toast('🛞 Noté dans ton carnet : pression des pneus');
 }
 function brfAct(v) {
-  if (v === 'hold') { if (brfLeft > 0) { brfLeft = -1; brfDraw(); } return; }      // tu lis : plus de compte à rebours
   if (v === 'x') { brfClose(); return; }
   if (v === 'go') { const s = brfSt; brfClose(); if (!s || !s.lat) { toast('Station pas encore trouvée'); return; }
     let ok = false; try { ok = !!A && A.openUrl(`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`) !== false; } catch (e) { ok = false; }
     if (!ok) toast(A ? 'Waze introuvable' : `Aperçu : Waze vers ${brfStLbl(s)}`); return; }
-  if (v === 'press') { brfPress(); brfLeft = -1; brfKey = ''; brfDraw(); return; }
+  if (v === 'press') { brfPress(); return; }
   if (v === 'plan') { brfClose(); act('ssub:plan'); return; }
   if (v === 'trips') { brfClose(); act('tab:tracks'); return; }
-  if (v === 'test') { brfClose(); brfShow('test'); }
 }
 function memoClose() { if (memoEl) { memoEl.remove(); memoEl = null; } }
 function memoOpen() {
@@ -1975,7 +1909,7 @@ function memoOpen() {
   memoEl.innerHTML = `<div style="width:${z ? Math.min(780, z.w) : 780}px;box-sizing:border-box;${card(p, 'padding:18px 20px;display:flex;flex-direction:column;gap:12px')};color:${p.txt}">
     <div style="font-size:21px;font-weight:800">📝 Nouveau pense-bête</div>
     <input id="memoIn" maxlength="90" autocomplete="off" enterkeyhint="done" placeholder="Ex. : déposer le colis à la Poste" style="height:56px;border-radius:14px;border:2px solid ${p.acc};background:${p.card2};color:${p.txt};font-size:20px;padding:0 16px;outline:none;font-family:inherit">
-    <div style="font-size:13px;color:${p.mut}">Il s'affiche à chaque démarrage jusqu'à ce que tu touches « Fait ». Si ton clavier a un micro, tu peux le dicter.</div>
+    <div style="font-size:13px;color:${p.mut}">Il reste dans la cloche et le widget jusqu'à ce que tu touches « Fait ». Si ton clavier a un micro, tu peux le dicter.</div>
     <div style="display:flex;gap:10px;justify-content:flex-end">${b('memo:x', 'Annuler')}${b('memo:ok', 'Enregistrer', true)}</div></div>`;
   $('stage').appendChild(memoEl);
   const i = $('memoIn'); if (i) { i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); act('memo:ok'); } }); setTimeout(() => { try { i.focus(); } catch (e) { /* rien */ } }, 80); }
@@ -1983,9 +1917,9 @@ function memoOpen() {
 function memoAct(v) {
   if (v === 'noop') return;
   if (v === 'ban') { clearTimeout(memoBanT); if (memoBan) { memoBan.remove(); memoBan = null; } return; }
-  if (v === 'add') { if (brfEl) brfLeft = -1; memoOpen(); return; }
+  if (v === 'add') { memoOpen(); return; }
   if (v === 'x') { memoClose(); return; }
-  const after = () => { if (brfEl) { brfKey = ''; brfDraw(); } if (tab === 'home' || tab === 'settings') render(); };
+  const after = () => { if (tab === 'home' || tab === 'settings') render(); };
   if (v === 'ok') {
     const i = $('memoIn'), t = i ? i.value.trim().replace(/\s+/g, ' ').slice(0, 90) : ''; if (!t) { toast('Écris ton pense-bête'); return; }
     const L = memoList(); L.push({ id: Date.now().toString(36), txt: t, t: Date.now() }); store.set('memos', L.slice(-12)); memoClose();
@@ -1998,24 +1932,21 @@ GBLOCKS.memo = { n: 'Pense-bête', r: (p, w, h) => {
   const M = memoList(), tall = h >= 1.1;
   const add = `<button data-act="memo:add" aria-label="Ajouter un pense-bête" style="flex:none;height:44px;min-width:46px;padding:0 12px;border-radius:12px;background:${p.acc};color:${p.onAcc};font-size:15px;font-weight:700;white-space:nowrap">＋${tall ? ' Ajouter' : ''}</button>`;
   const done = (m) => `<button data-act="memo:done:${m.id}" aria-label="Fait" style="flex:none;height:40px;min-width:44px;padding:0 10px;border-radius:12px;background:${p.light ? '#0000001a' : '#34363F'};color:${p.txt};font-size:19px;font-weight:700">✓</button>`;
-  if (!tall) return `<div style="${card(p, 'padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px')}"><span style="font-size:24px">📝</span><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;${ell}">${M.length ? esc(M[0].txt) : 'Pense-bête'}</div><div style="font-size:12px;color:${p.mut};${ell}">${M.length ? (M.length > 1 ? `+ ${M.length - 1} autre${M.length > 2 ? 's' : ''} · ` : '') + 'affiché au démarrage' : 'Touche ＋ pour en écrire un'}</div></div>${M.length ? done(M[0]) : ''}${add}</div>`;
+  if (!tall) return `<div style="${card(p, 'padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px')}"><span style="font-size:24px">📝</span><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;${ell}">${M.length ? esc(M[0].txt) : 'Pense-bête'}</div><div style="font-size:12px;color:${p.mut};${ell}">${M.length ? (M.length > 1 ? `+ ${M.length - 1} autre${M.length > 2 ? 's' : ''} · ` : '') + 'dans la cloche et ici' : 'Touche ＋ pour en écrire un'}</div></div>${M.length ? done(M[0]) : ''}${add}</div>`;
   const n = Math.max(1, Math.floor(h * 2) - 1);
   const list = M.length ? M.slice(0, n).map((m) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:${p.card2}"><span style="flex:1;min-width:0;font-size:15px;font-weight:600;${ell}">${esc(m.txt)}</span>${done(m)}</div>`).join('') + (M.length > n ? `<div style="font-size:12px;color:${p.mut}">+ ${M.length - n} autre${M.length - n > 1 ? 's' : ''}</div>` : '')
-    : `<div style="font-size:13.5px;color:${p.mut}">Rien à retenir. Écris-en un garé : il ressortira au prochain démarrage.</div>`;
+    : `<div style="font-size:13.5px;color:${p.mut}">Rien à retenir. Écris-en un garé : il restera ici et dans la cloche.</div>`;
   return `<div style="${card(p, 'padding:10px 12px;display:flex;flex-direction:column;gap:8px')}"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">📝</span><div style="flex:1;font-size:17px;font-weight:800">Pense-bêtes</div>${add}</div><div style="display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden">${list}</div></div>`;
 } };
 FMIN.memo = [3, 1]; FSZ.memo = [[3, 1], [4, 2], [6, 2]];
 { const i = FORDER.indexOf('clock'); FORDER.splice(i >= 0 ? i + 1 : FORDER.length, 0, 'memo'); }
 { const cat = SETCATS.find(([n]) => n === 'Entretien');
-  if (cat) { const i = cat[1].findIndex(([n]) => n === 'Rappels'); cat[1].splice(i >= 0 ? i + 1 : cat[1].length, 0, ['Le point au démarrage', (p) => {
-    const m = brfMode(), seg = (pre, opts, cur) => opts.map(([k, l]) => chipBtn(p, pre + k, l, String(cur) === String(k))).join(''), M = memoList(), hier = store.get('brfHier', true);
+  if (cat) { const i = cat[1].findIndex(([n]) => n === 'Rappels'); cat[1].splice(i >= 0 ? i + 1 : cat[1].length, 0, ['Alertes et pense-bêtes', (p) => {
+    const seg = (pre, opts, cur) => opts.map(([k, l]) => chipBtn(p, pre + k, l, String(cur) === String(k))).join(''), M = memoList();
     const list = M.length ? M.map((x) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:12px;background:${p.card2}"><span style="font-size:18px">📝</span><span style="flex:1;min-width:0;font-size:15px;font-weight:600;${ell}">${esc(x.txt)}</span><span style="flex:none;font-size:12.5px;color:${p.mut}">${brfWhen(x.t)}</span>${chipBtn(p, 'memo:done:' + x.id, '✓ Fait')}</div>`).join('')
       : `<div style="font-size:14px;color:${p.mut};padding:4px 2px">Aucun pense-bête pour l'instant.</div>`;
     return `<div class="colns" style="display:flex;flex-direction:column;gap:8px;max-width:920px">
-      ${setRow(p, 'Afficher le point', 'Seulement s\'il y a quelque chose à te dire. Se ferme tout seul au bout de 15 s ou dès que tu roules.', `<span style="display:flex;gap:6px;flex-wrap:wrap">${seg('brfset:mode:', [['each', 'Chaque démarrage'], ['day', '1 fois par jour'], ['off', 'Jamais']], m)}</span>`)}
       ${setRow(p, 'Autonomie à signaler', `En dessous de ${store.get('brfRange', 100)} km, avec la station la moins chère et « Y aller ».`, `<span style="display:flex;gap:6px">${seg('brfset:rg:', [[60, '60 km'], [100, '100 km'], [150, '150 km']], store.get('brfRange', 100))}</span>`)}
-      ${setRow(p, 'Résumé de la veille', 'Au premier démarrage de la journée : trajets, km et essence d\'hier.', chipBtn(p, 'brfset:hier', hier ? 'Affiché' : 'Masqué', hier))}
-      ${setRow(p, 'Voir le point maintenant', 'Pour tester, même s\'il n\'y a rien à signaler.', chipBtn(p, 'brf:test', 'Afficher', true))}
       <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div style="font-size:17px;font-weight:700;flex:1">Pense-bêtes</div>${chipBtn(p, 'memo:add', '＋ Ajouter', true)}</div>
       ${list}
       <div style="font-size:12.5px;color:${p.mut}">Widget « Pense-bête » possible sur l'accueil : appui long sur l'accueil → ＋ Ajouter → Widgets.</div></div>`; }]); } }
@@ -2023,7 +1954,7 @@ FMIN.memo = [3, 1]; FSZ.memo = [[3, 1], [4, 2], [6, 2]];
   if (a.indexOf('brf:') === 0) { brfAct(a.slice(4)); return; }
   if (a.indexOf('memo:') === 0) { memoAct(a.slice(5)); return; }
   if (a.indexOf('brfset:') === 0) { const [, k, x] = a.split(':');
-    if (k === 'mode') store.set('brfMode', x); if (k === 'rg') store.set('brfRange', Number(x)); if (k === 'hier') store.set('brfHier', !store.get('brfHier', true));
+    if (k === 'rg') store.set('brfRange', Number(x));
     render(); return; }
   return a1.apply(this, arguments); }; }
 
@@ -2569,7 +2500,7 @@ document.addEventListener('pointerup', (e) => {
 // ================= 38. v7.6 : police de toute l'appli (59 au choix) =================
 const APP_FONTS = [["Roboto", "roboto", [400, 700]], ["Open Sans", "open-sans", [400, 700]], ["Lato", "lato", [400, 700]], ["Montserrat", "montserrat", [400, 700]], ["Poppins", "poppins", [400, 700]], ["Nunito", "nunito", [400, 700]], ["Raleway", "raleway", [400, 700]], ["Ubuntu", "ubuntu", [400, 700]], ["Oswald", "oswald", [400, 700]], ["Source Sans 3", "source-sans-3", [400, 700]], ["Work Sans", "work-sans", [400, 700]], ["Rubik", "rubik", [400, 700]], ["Mulish", "mulish", [400, 700]], ["Barlow", "barlow", [400, 700]], ["Barlow Condensed", "barlow-condensed", [400, 700]], ["Exo 2", "exo-2", [400, 700]], ["Titillium Web", "titillium-web", [400, 700]], ["Quicksand", "quicksand", [400, 700]], ["Josefin Sans", "josefin-sans", [400, 700]], ["Kanit", "kanit", [400, 700]], ["Manrope", "manrope", [400, 700]], ["DM Sans", "dm-sans", [400, 700]], ["Outfit", "outfit", [400, 700]], ["Lexend", "lexend", [400, 700]], ["Urbanist", "urbanist", [400, 700]], ["Sora", "sora", [400, 700]], ["Plus Jakarta Sans", "plus-jakarta-sans", [400, 700]], ["Archivo", "archivo", [400, 700]], ["Fira Sans", "fira-sans", [400, 700]], ["PT Sans", "pt-sans", [400, 700]], ["Noto Sans", "noto-sans", [400, 700]], ["Cabin", "cabin", [400, 700]], ["Karla", "karla", [400, 700]], ["Heebo", "heebo", [400, 700]], ["Saira", "saira", [400, 700]], ["Chakra Petch", "chakra-petch", [400, 700]], ["Audiowide", "audiowide", [400]], ["Electrolize", "electrolize", [400]], ["Michroma", "michroma", [400]], ["Russo One", "russo-one", [400]], ["Teko", "teko", [400, 700]], ["Bebas Neue", "bebas-neue", [400]], ["Anton", "anton", [400]], ["Righteous", "righteous", [400]], ["Comfortaa", "comfortaa", [400, 700]], ["Lobster", "lobster", [400]], ["Pacifico", "pacifico", [400]], ["Dancing Script", "dancing-script", [400, 700]], ["Merriweather", "merriweather", [400, 700]], ["Lora", "lora", [400, 700]], ["Share Tech Mono", "share-tech-mono", [400]], ["JetBrains Mono", "jetbrains-mono", [400, 700]], ["Caveat", "caveat", [400, 700]], ["Permanent Marker", "permanent-marker", [400]]];
 { const st = document.createElement('style');
-  st.textContent = APP_FONTS.map(([f, sl, ws]) => ws.map((w) => `@font-face{font-family:'${f}';src:url(fonts/${sl}-latin-${w}-normal.woff2) format('woff2');font-weight:${w === 400 ? '100 500' : '600 900'};font-display:swap}`).join('')).join('');
+  st.textContent = APP_FONTS.map(([f, sl, ws]) => ws.map((w) => `@font-face{font-family:'${f}';src:url(assets/fonts/${sl}-latin-${w}-normal.woff2) format('woff2');font-weight:${w === 400 ? '100 500' : '600 900'};font-display:swap}`).join('')).join('');
   document.head.appendChild(st); }
 const APP_FONTS_ALL = ['Inter', 'Rajdhani', 'Orbitron', 'Space Grotesk', 'Playfair Display'].concat(APP_FONTS.map((x) => x[0]));
 { const pal0 = palette; palette = function () { const p = pal0.apply(this, arguments); const f = store.get('appFont', ''); if (f && APP_FONTS_ALL.includes(f)) return Object.assign({}, p, { font: f }); return p; }; }
@@ -2600,9 +2531,9 @@ AR_TH.splice(1);   // plus de variantes de couleur : les dégradés les remplace
   return h.replace(/<div style="font-size:13px;color:[^"]*">Couleurs<\/div><div style="display:flex;gap:12px;flex-wrap:wrap">[\s\S]*?<\/button><\/div>/, two + gr); }; }
 
 
-// ================= 40. v7.9 : zones de danger, profils, accueil au démarrage, volume des alertes, assistant =================
+// ================= 40. v7.9 : zones de danger, profils (Abdou / Sakina), accueil au démarrage, volume des alertes, assistant =================
 // --- profils : noms par défaut ---
-{ const cur = store.get('profiles', null); if (!cur || JSON.stringify(cur) === JSON.stringify(DEFAULT_PROFILES)) store.set('profiles', ['Profil 1', 'Profil 2', 'Profil 3']); }
+{ const cur = store.get('profiles', null); if (!cur || JSON.stringify(cur) === JSON.stringify(DEFAULT_PROFILES)) store.set('profiles', ['Abdou', 'Sakina', 'Profil 3']); }
 // --- menu en touchant le nom / l'initiale en haut à gauche ---
 let pmEl = null;
 function pmClose() { if (pmEl) { pmEl.remove(); pmEl = null; } }
@@ -2619,7 +2550,7 @@ function pmOpen() {
 }
 document.addEventListener('pointerup', (e) => { if (e.target.closest && e.target.closest('#screen [data-k="hello"], #screen [data-k="avatar"]') && !pmEl && tab !== 'settings') setTimeout(pmOpen, 0); }, true);
 { const st = document.createElement('style'); st.textContent = '[data-k="hello"],[data-k="avatar"]{cursor:pointer;pointer-events:auto}'; document.head.appendChild(st); }
-// --- accueil au démarrage : « Bonsoir » + prénom du profil, date, heure, météo ---
+// --- accueil au démarrage : « Bonsoir Abdou », date, heure, météo ---
 { const wd0 = welDraw; welDraw = function () { wd0.apply(this, arguments); if (!welEl) return;
   const now = new Date(), H = now.getHours(), name = profiles()[profIdx()], J = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const wt = (document.querySelector('#screen [data-k="wTemp"]') || {}).textContent || '';
@@ -2717,7 +2648,7 @@ function asClose() { if (asEl) { asEl.remove(); asEl = null; } }
 function asDraw() {
   if (!asEl) return; const p = palette();
   const msgs = asLog.slice(-8).map(([who, t]) => who === 'me' ? `<div style="align-self:flex-end;background:${p.acc};color:${p.onAcc};border-radius:16px 16px 4px 16px;padding:9px 14px;font-size:17px;max-width:85%">${esc(t)}</div>` : `<div style="align-self:flex-start;background:#262a35;border-radius:16px 16px 16px 4px;padding:9px 14px;font-size:17px;max-width:85%">${esc(t)}</div>`).join('');
-  asEl.querySelector('[data-as-msgs]').innerHTML = msgs || `<div style="opacity:.7;font-size:16px;line-height:1.6">Exemples : « mets Soolking sur Spotify » · « emmène-moi au travail » · « luminosité 50 » · « volume des alertes 80 » · « profil 2 » · « quelle heure »</div>`;
+  asEl.querySelector('[data-as-msgs]').innerHTML = msgs || `<div style="opacity:.7;font-size:16px;line-height:1.6">Exemples : « mets Soolking sur Spotify » · « emmène-moi au travail » · « luminosité 50 » · « volume des alertes 80 » · « profil Sakina » · « quelle heure »</div>`;
 }
 function asOpen() {
   asClose(); const p = palette();

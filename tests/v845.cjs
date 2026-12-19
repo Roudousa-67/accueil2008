@@ -41,9 +41,9 @@ check('suppressions listées (visuels843 + onglets100)',
   && read('SUPPRESSIONS-845.txt').includes('sources_assets/onglets100.js'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.48', v4.includes("const APP_VERSION = '8.48';"));
-check('journal 8.48 en premier, 8.47 puis 8.46 ensuite',
-  v4.indexOf("['8.48'") >= 0 && v4.indexOf("['8.48'") < v4.indexOf("['8.47'") && v4.indexOf("['8.47'") < v4.indexOf("['8.46'")
+check('version 8.49', v4.includes("const APP_VERSION = '8.49';"));
+check('journal 8.49 en premier, 8.48 puis 8.47 ensuite',
+  v4.indexOf("['8.49'") >= 0 && v4.indexOf("['8.49'") < v4.indexOf("['8.48'") && v4.indexOf("['8.48'") < v4.indexOf("['8.47'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'"));
 check('journal 8.45 : thème comme avant, 100 enlevés, barre Waze gardée',
   v4.includes('Ton thème comme avant, les 100 enlevés')
