@@ -1,1 +1,6 @@
-{"apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.45/Accueil2008GT_v8.45.apk", "notes": "Version 8.45 : ton thème comme avant, les 100 enlevés. Les 100 visuels de la 8.43 sont retirés des paramètres (visuels843.js supprimé, plus de page « 100 visuels », bleu n°12 plus par défaut), chaque profil retrouve son thème d'avant, ses couleurs et son fond, anciens choix de visuels effacés. Solution barre du haut / recadrage Waze 8.44 gardée telle quelle.", "sha256": "", "version": "8.45"}
+{
+  "version": "8.45",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.45/Accueil2008GT_v8.45.apk",
+  "sha256": "b16e75df05e9c70dbb8f963c2dd065b4e2942035fb82e69acfd86dd431261850",
+  "notes": "Version 8.45 : ton thème comme avant, les 100 enlevés. Les 100 visuels de la 8.43 sont retirés des paramètres (visuels843.js supprimé, plus de page « 100 visuels », bleu n°12 plus par défaut), chaque profil retrouve son thème d'avant, ses couleurs et son fond, anciens choix de visuels effacés. Solution barre du haut / recadrage Waze 8.44 gardée telle quelle."
+}

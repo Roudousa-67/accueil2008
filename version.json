@@ -1,6 +1,6 @@
 {
-  "version": "8.44",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.44/Accueil2008GT_v8.44.apk",
-  "sha256": "5c276f245f9a6093dd3662d8ce175d3611d24eba57526eda71b128c4150bfd4d",
-  "notes": "Version 8.44 : Waze plein cadre, barre du haut cachée dès l'ouverture. Injection native : le service d'accessibilité détecte Waze dès qu'il passe devant, repose la bande de 72 px au-dessus de la barre du poste et recadre la fenêtre Waze dans le cadre (mode libre + redimensionnement natif, bounds relus, relances à 0/400/1200 ms). Cause du « Waze reste en grand » corrigée (cache gbLastRect périmé). Recadrage forcé à chaque ouverture/retour, surveillance 1,5 s. Réglages > GPS et Waze > première page « Waze plein cadre — barre cachée (8.44) » : Activer (une fois), Recadrer maintenant, Diagnostic service/bounds copiable. Activation automatique si pm grant accordé une fois."
+  "version": "8.45",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.45/Accueil2008GT_v8.45.apk",
+  "sha256": "b16e75df05e9c70dbb8f963c2dd065b4e2942035fb82e69acfd86dd431261850",
+  "notes": "Version 8.45 : ton thème comme avant, les 100 enlevés. Les 100 visuels de la 8.43 sont retirés des paramètres (visuels843.js supprimé, plus de page « 100 visuels », bleu n°12 plus par défaut), chaque profil retrouve son thème d'avant, ses couleurs et son fond, anciens choix de visuels effacés. Solution barre du haut / recadrage Waze 8.44 gardée telle quelle."
 }
