@@ -103,26 +103,26 @@ check('aucune balise visuels843 / onglets100 (les 100 toujours enlevés)',
   idx.indexOf('visuels843') === -1 && idx.indexOf('onglets100') === -1);
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.47', v4.includes("const APP_VERSION = '8.47';"));
-check('journal 8.47 en premier, 8.46 puis 8.45 ensuite',
-  v4.indexOf("['8.47'") >= 0 && v4.indexOf("['8.47'") < v4.indexOf("['8.46'")
-  && v4.indexOf("['8.46'") < v4.indexOf("['8.45'"));
+check('version 8.48', v4.includes("const APP_VERSION = '8.48';"));
+check('journal 8.48 en premier, 8.47 puis 8.46 ensuite',
+  v4.indexOf("['8.48'") >= 0 && v4.indexOf("['8.48'") < v4.indexOf("['8.47'")
+  && v4.indexOf("['8.47'") < v4.indexOf("['8.46'"));
 check('journal 8.47 : choix clair, cadre, jamais plein écran grand',
   v4.includes('Autre solution pour la barre du haut')
   && v4.includes('jamais en plein écran grand')
   && v4.includes('overscan réversible'));
-const rel = JSON.parse(read('distribution/release847.json'));
-check('release 8.47, sha vide avant publication ou 64 hex après',
-  rel.version === '8.47' && rel.apk.includes('v8.47')
+const rel = JSON.parse(read('distribution/release848.json'));
+check('release 8.48, sha vide avant publication ou 64 hex après',
+  rel.version === '8.48' && rel.apk.includes('v8.48')
   && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
-check('notes release 8.47 : 3 voies + cadre + retours',
-  rel.notes.includes('compagnon Force Barre recommandé')
-  && rel.notes.includes('overscan réversible -72')
-  && rel.notes.includes('jamais plein écran grand'));
+check('notes release 8.48 : Voiture allégée, sans doublon Outils',
+  rel.notes.includes('page Voiture allégée')
+  && rel.notes.includes('sans doublon dans Outils')
+  && rel.notes.includes('thème comme avant'));
 const pkg = JSON.parse(read('tests/package.json'));
-check('package.json : v847 après v846 dans npm test',
-  pkg.scripts.test.indexOf('node v846.cjs') >= 0
-  && pkg.scripts.test.indexOf('node v846.cjs') < pkg.scripts.test.indexOf('node v847.cjs'));
+check('package.json : v848 après v847 dans npm test',
+  pkg.scripts.test.indexOf('node v847.cjs') >= 0
+  && pkg.scripts.test.indexOf('node v847.cjs') < pkg.scripts.test.indexOf('node v848.cjs'));
 
 if (fails) { console.error(fails + ' échec(s) v847'); process.exit(1); }
 console.log('v847 OK');

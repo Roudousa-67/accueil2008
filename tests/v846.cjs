@@ -77,25 +77,25 @@ check('aucune balise visuels843 / onglets100 (les 100 toujours enlevés)',
   idx.indexOf('visuels843') === -1 && idx.indexOf('onglets100') === -1);
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.47', v4.includes("const APP_VERSION = '8.47';"));
-check('journal 8.47 en premier, 8.46 puis 8.45 ensuite',
-  v4.indexOf("['8.47'") >= 0 && v4.indexOf("['8.47'") < v4.indexOf("['8.46'")
-  && v4.indexOf("['8.46'") < v4.indexOf("['8.45'"));
+check('version 8.48', v4.includes("const APP_VERSION = '8.48';"));
+check('journal 8.48 en premier, 8.47 puis 8.46 ensuite',
+  v4.indexOf("['8.48'") >= 0 && v4.indexOf("['8.48'") < v4.indexOf("['8.47'")
+  && v4.indexOf("['8.47'") < v4.indexOf("['8.46'"));
 check('journal 8.46 : Shizuku barre du haut seulement, Waze dans le cadre',
   v4.includes('Plan C n°2 Shizuku') && v4.includes('immersive.status seulement')
   && v4.includes('jamais en plein écran grand'));
-const rel = JSON.parse(read('distribution/release847.json'));
-check('release 8.47, sha vide avant publication ou 64 hex après',
-  rel.version === '8.47' && rel.apk.includes('v8.47')
+const rel = JSON.parse(read('distribution/release848.json'));
+check('release 8.48, sha vide avant publication ou 64 hex après',
+  rel.version === '8.48' && rel.apk.includes('v8.48')
   && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
-check('notes release 8.47 : status/cadre gardés',
-  rel.notes.includes('Barre du haut seulement')
-  && rel.notes.includes('jamais plein écran grand')
-  && rel.notes.includes('recadrage automatique'));
+check('notes release 8.48 : tuiles enlevées, données gardées',
+  rel.notes.includes('Notice de la 2008')
+  && rel.notes.includes('Schéma de la voiture')
+  && rel.notes.includes('Rien n’est supprimé'));
 const pkg = JSON.parse(read('tests/package.json'));
-check('package.json : v847 après v846 dans npm test',
-  pkg.scripts.test.indexOf('node v846.cjs') >= 0
-  && pkg.scripts.test.indexOf('node v846.cjs') < pkg.scripts.test.indexOf('node v847.cjs'));
+check('package.json : v848 après v847 dans npm test',
+  pkg.scripts.test.indexOf('node v847.cjs') >= 0
+  && pkg.scripts.test.indexOf('node v847.cjs') < pkg.scripts.test.indexOf('node v848.cjs'));
 
 if (fails) { console.error(fails + ' échec(s) v846'); process.exit(1); }
 console.log('v846 OK');

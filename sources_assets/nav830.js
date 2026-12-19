@@ -49,7 +49,13 @@
   return a[5];
  }
  const all = () => A.filter(a => !a[6] || safe(a[6], true)).concat(extra());
- const appsOf = g => all().filter(a => a[1] === g);
+ /* 8.48 (demande Roudousa, points 1 et 2 sur la capture Voiture) :
+    les tuiles « Notice de la 2008 » et « Schéma de la voiture » sont
+    enlevées de la page Voiture seulement. Leurs définitions restent
+    dans A : fonctions, données et accès par la recherche inchangés,
+    et extra() ne les recrée pas en doublon dans Outils. */
+ const sansTuileVoiture = new Set(['notice', 'schema']);
+ const appsOf = g => all().filter(a => a[1] === g && !(g === 'car' && sansTuileVoiture.has(a[0])));
  // la mini-appli affichée, devinée d'après l'écran (marche aussi quand on arrive par la recherche ou un raccourci)
  function current() {
   if (typeof tab === 'undefined' || tab === 'home' || GN[tab]) return null;
@@ -146,5 +152,5 @@
   if (c) { tab = c[1]; render(); return; }
   return bk0 && bk0.apply(this, arguments);
  };
- window.Nav830 = { G, A, all, appsOf, current, groupOf, bar, page, open, has: t => !!GN[t], subsOf };
+ window.Nav830 = { G, A, all, appsOf, sansTuileVoiture, current, groupOf, bar, page, open, has: t => !!GN[t], subsOf };
 })();
