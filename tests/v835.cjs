@@ -22,7 +22,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.43', 'version');
+ assert.equal(run('APP_VERSION'), '8.44', 'version');
 
  // --- Plein écran 8.35 : marges minimales, contenu étiré, recadrage exact
  const plein = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'plein835.js'), 'utf8');
@@ -100,7 +100,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  assert.ok(rel.notes.trim().length > 0, 'notes 8.35 présentes');
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
  assert.ok(v4.includes("['8.35'"), 'journal 8.35');
- assert.ok(v4.indexOf("['8.43'") >= 0 && v4.indexOf("['8.43'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"), 'journal : 8.43 en premier, 8.42 ensuite');
+ assert.ok(v4.indexOf("['8.44'") >= 0 && v4.indexOf("['8.44'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"), 'journal : 8.43 en premier, 8.42 ensuite');
  const dash = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'dashcam833.js'), 'utf8');
  assert.ok(!/demo830|dashcam-demo|EXEMPLE DÉMO|sim830|test830/i.test(dash), 'aucun exemple dans dashcam livrée');
  assert.ok(!/demo830|dashcam-demo|EXEMPLE DÉMO|sim830|test830/i.test(plein), 'aucun exemple dans plein835');

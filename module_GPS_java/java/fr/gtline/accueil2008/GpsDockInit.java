@@ -479,6 +479,124 @@ public final class GpsDockInit extends ContentProvider {
             return ok;
         }
 
+
+        /** 8.44 : état complet Waze/barre — service, bande, bounds réels
+         *  de la tâche Waze, mode fenêtre, policy_control, cible cadre. */
+        @JavascriptInterface public String waze844Etat(String pkg) {
+            JSONObject out = new JSONObject();
+            try {
+                String cible = (pkg == null || pkg.length() == 0) ? "com.waze" : pkg;
+                android.content.SharedPreferences prefs =
+                        activity.getSharedPreferences(Barre841Service.PREFS, 0);
+                out.put("serviceActive", Barre841Service.serviceActive(activity));
+                out.put("serviceConnected", prefs.getBoolean("serviceConnected", false));
+                out.put("enabled", prefs.getBoolean("enabled", true));
+                out.put("overlay", prefs.getBoolean("overlay", false));
+                out.put("overlayHeight", prefs.getInt("overlayHeight",
+                        Barre841Service.hauteurBarre(activity)));
+                out.put("overlayError", prefs.getString("overlayError", ""));
+                out.put("foregroundPackage", prefs.getString("foregroundPackage", ""));
+                String policy = policyLire839(activity);
+                out.put("policy", policy == null ? "" : policy);
+                out.put("writeSecureSettings",
+                        activity.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                        == PackageManager.PERMISSION_GRANTED);
+                ActivityManager.RunningTaskInfo task = tache844(activity, cible);
+                out.put("taskId", task == null ? -1 : task.id);
+                out.put("mode", task == null ? -1 : mode844(task));
+                Rect b = task == null ? null : bounds844(task);
+                if (b != null) {
+                    org.json.JSONArray arr = new org.json.JSONArray();
+                    arr.put(b.left); arr.put(b.top); arr.put(b.right); arr.put(b.bottom);
+                    out.put("bounds", arr);
+                }
+                out.put("cible", prefs.getString("cible844", ""));
+                out.put("dernierRecadrage", prefs.getString("dernier844", ""));
+            } catch (Throwable ignored) { }
+            return out.toString();
+        }
+
+        /** 8.44 : recadrage forcé de Waze dans le cadre. Mémorise la
+         *  cible (le service d'accessibilité la ré-applique dès que
+         *  Waze passe devant), mode libre + resizeTask, bounds relus. */
+        @JavascriptInterface public String waze844Recadrer(
+                String pkg, int left, int top, int right, int bottom) {
+            String cible = (pkg == null || pkg.length() == 0) ? "com.waze" : pkg;
+            Rect r = new Rect(left, top, right, bottom);
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0).edit()
+                        .putString("cible844", cible + "|" + left + "," + top
+                                + "," + right + "," + bottom)
+                        .putBoolean("enabled", true).apply();
+                Barre841Service.demanderRefresh(activity);
+            } catch (Throwable ignored) { }
+            JSONObject res = recadrer844(activity, cible, r);
+            immersive(activity);
+            return res.toString();
+        }
+
+        /** 8.44 : activation automatique tentée. Si WRITE_SECURE_SETTINGS
+         *  a été accordée une fois (pm grant), on active nous-mêmes le
+         *  service d'accessibilité (CanReader gardé) et on écrit
+         *  policy_control immersive.full. Sinon, on le dit honnêtement :
+         *  le toucher unique dans Accessibilité reste nécessaire. */
+        @JavascriptInterface public String waze844Activer(boolean on) {
+            JSONObject out = new JSONObject();
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0)
+                        .edit().putBoolean("enabled", on).apply();
+                boolean permission = activity.checkSelfPermission(
+                        "android.permission.WRITE_SECURE_SETTINGS")
+                        == PackageManager.PERMISSION_GRANTED;
+                out.put("writeSecureSettings", permission);
+                boolean service = Barre841Service.serviceActive(activity);
+                if (on && permission && !service) {
+                    String liste = Settings.Secure.getString(
+                            activity.getContentResolver(),
+                            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                    String nous = activity.getPackageName() + "/"
+                            + Barre841Service.class.getName();
+                    String can = activity.getPackageName() + "/"
+                            + activity.getPackageName() + ".CanReader";
+                    java.util.LinkedHashSet<String> items =
+                            new java.util.LinkedHashSet<String>();
+                    if (liste != null) {
+                        for (String item : liste.split(":")) {
+                            if (item.trim().length() > 0) items.add(item.trim());
+                        }
+                    }
+                    items.add(can);
+                    items.add(nous);
+                    StringBuilder sb = new StringBuilder();
+                    for (String item : items) {
+                        if (sb.length() > 0) sb.append(":");
+                        sb.append(item);
+                    }
+                    Settings.Secure.putString(activity.getContentResolver(),
+                            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                            sb.toString());
+                    Settings.Secure.putInt(activity.getContentResolver(),
+                            Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+                    service = Barre841Service.serviceActive(activity);
+                }
+                if (on && permission) {
+                    try {
+                        Settings.Global.putString(activity.getContentResolver(),
+                                "policy_control",
+                                "immersive.full=com.waze," + activity.getPackageName());
+                    } catch (Throwable refused) { }
+                }
+                out.put("serviceActive", service);
+                out.put("besoinToucher", on && !service);
+                Barre841Service.demanderRefresh(activity);
+                if (on) immersive(activity);
+            } catch (Throwable e) {
+                try { out.put("erreur", e.getClass().getSimpleName()); }
+                catch (Throwable ignored) { }
+            }
+            return out.toString();
+        }
+
         @JavascriptInterface public String diagnostic835() {
             return diagnosticAutoradio835(activity);
         }
@@ -813,6 +931,151 @@ public final class GpsDockInit extends ContentProvider {
         } catch (Throwable ignored) { }
     }
 
+
+    /** 8.44 : tâche d'un paquet (Waze), bounds et mode fenêtre réels. */
+    private static ActivityManager.RunningTaskInfo tache844(Context c, String pkg) {
+        try {
+            ActivityManager am = (ActivityManager)
+                    c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return null;
+            for (ActivityManager.RunningTaskInfo task : am.getRunningTasks(50)) {
+                if ((task.baseActivity != null
+                        && pkg.equals(task.baseActivity.getPackageName()))
+                        || (task.topActivity != null
+                        && pkg.equals(task.topActivity.getPackageName()))) {
+                    return task;
+                }
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static Object windowConfig844(ActivityManager.RunningTaskInfo task)
+            throws Exception {
+        Object config = task.getClass().getField("configuration").get(task);
+        return config.getClass().getField("windowConfiguration").get(config);
+    }
+
+    private static Rect bounds844(ActivityManager.RunningTaskInfo task) {
+        try {
+            Object wc = windowConfig844(task);
+            Object b = wc.getClass().getMethod("getBounds").invoke(wc);
+            return b instanceof Rect ? new Rect((Rect) b) : null;
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private static int mode844(ActivityManager.RunningTaskInfo task) {
+        try {
+            Object wc = windowConfig844(task);
+            return ((Integer) wc.getClass().getMethod("getWindowingMode")
+                    .invoke(wc)).intValue();
+        } catch (Throwable ignored) { return -1; }
+    }
+
+    private static Object serviceTaches844() throws Exception {
+        try {
+            Method m = Class.forName("android.app.ActivityTaskManager")
+                    .getDeclaredMethod("getService");
+            m.setAccessible(true);
+            return m.invoke(null);
+        } catch (Throwable absent) {
+            return Class.forName("android.app.ActivityManager")
+                    .getMethod("getService").invoke(null);
+        }
+    }
+
+    private static org.json.JSONArray boundsJson844(Rect b) {
+        org.json.JSONArray arr = new org.json.JSONArray();
+        if (b != null) { arr.put(b.left); arr.put(b.top); arr.put(b.right); arr.put(b.bottom); }
+        return arr;
+    }
+
+    /** 8.44 : forcer une tâche (Waze) dans les bounds du cadre.
+     *  Mode libre (5) si besoin, resizeTask, puis relecture des bounds
+     *  réels : ok seulement si l'écart final est <= 16 px. Le résultat
+     *  est mémorisé pour le diagnostic. Jamais de faux succès. */
+    static JSONObject recadrer844(Context c, String pkg, Rect cible) {
+        JSONObject out = new JSONObject();
+        String erreur = "";
+        try {
+            out.put("cible", boundsJson844(cible));
+            if (pkg == null || cible == null
+                    || cible.right - cible.left < 60
+                    || cible.bottom - cible.top < 60) {
+                out.put("ok", false);
+                out.put("erreur", "cible invalide");
+                return out;
+            }
+            GpsDock.HiddenApi.exemptAll();
+            ActivityManager.RunningTaskInfo task = tache844(c, pkg);
+            if (task == null) {
+                out.put("ok", false);
+                out.put("erreur", "tâche " + pkg + " introuvable (Waze pas ouvert)");
+                return out;
+            }
+            Rect avant = bounds844(task);
+            out.put("avant", boundsJson844(avant));
+            out.put("mode", mode844(task));
+            Object service = serviceTaches844();
+            if (mode844(task) != 5) {
+                try {
+                    Method setMode = service.getClass().getMethod(
+                            "setTaskWindowingMode", int.class, int.class, boolean.class);
+                    setMode.setAccessible(true);
+                    setMode.invoke(service, task.id, 5, false);
+                } catch (Throwable refused) {
+                    erreur = "mode libre refusé : " + refused.getClass().getSimpleName();
+                }
+            }
+            Method resize = service.getClass().getMethod(
+                    "resizeTask", int.class, Rect.class, int.class);
+            resize.setAccessible(true);
+            resize.invoke(service, task.id, new Rect(cible), 0);
+            // Relecture : le poste peut restaurer Waze en grand juste après.
+            ActivityManager.RunningTaskInfo relu = tache844(c, pkg);
+            Rect apres = relu == null ? null : bounds844(relu);
+            out.put("apres", boundsJson844(apres));
+            if (relu != null) out.put("mode", mode844(relu));
+            boolean ok = apres != null
+                    && Math.abs(apres.left - cible.left) <= 16
+                    && Math.abs(apres.top - cible.top) <= 16
+                    && Math.abs(apres.right - cible.right) <= 16
+                    && Math.abs(apres.bottom - cible.bottom) <= 16;
+            out.put("ok", ok);
+            if (!ok && erreur.length() == 0) {
+                erreur = "bounds relus hors cadre : " + apres;
+            }
+            out.put("erreur", erreur);
+        } catch (Throwable e) {
+            try {
+                out.put("ok", false);
+                out.put("erreur", e.getClass().getSimpleName()
+                        + (e.getMessage() != null ? " : " + e.getMessage() : ""));
+            } catch (Throwable ignored) { }
+        }
+        try {
+            c.getSharedPreferences(Barre841Service.PREFS, 0).edit()
+                    .putString("dernier844", out.toString())
+                    .putLong("dernier844At", System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
+    /** 8.44 : cible cadre mémorisée par le pont JS (pkg|l,t,r,b). */
+    static Rect cible844(Context c, String[] pkgOut) {
+        try {
+            String v = c.getSharedPreferences(Barre841Service.PREFS, 0)
+                    .getString("cible844", "");
+            if (v == null || v.indexOf('|') < 0) return null;
+            String[] parts = v.split("\\|");
+            String[] nums = parts[1].split(",");
+            if (nums.length != 4) return null;
+            if (pkgOut != null && pkgOut.length > 0) pkgOut[0] = parts[0];
+            return new Rect(Integer.parseInt(nums[0]), Integer.parseInt(nums[1]),
+                    Integer.parseInt(nums[2]), Integer.parseInt(nums[3]));
+        } catch (Throwable ignored) { return null; }
+    }
+
     /** 8.39 : lire policy_control (lecture libre, sans permission). */
     private static String policyLire839(Activity a) {
         try {
@@ -1133,6 +1396,17 @@ public final class GpsDockInit extends ContentProvider {
                         bprefs.getString("overlayError", ""));
                 put835(json, "barre841ForegroundPackage",
                         bprefs.getString("foregroundPackage", ""));
+                // 8.44 : Waze plein cadre — bounds réels vs cible, dernier recadrage.
+                put835(json, "waze844Cible", bprefs.getString("cible844", ""));
+                put835(json, "waze844Dernier", bprefs.getString("dernier844", ""));
+                ActivityManager.RunningTaskInfo wazeTask = tache844(a, "com.waze");
+                put835(json, "waze844TaskId",
+                        Integer.valueOf(wazeTask == null ? -1 : wazeTask.id));
+                put835(json, "waze844Mode",
+                        Integer.valueOf(wazeTask == null ? -1 : mode844(wazeTask)));
+                Rect wazeBounds = wazeTask == null ? null : bounds844(wazeTask);
+                put835(json, "waze844Bounds",
+                        wazeBounds == null ? "" : wazeBounds.toShortString());
             } catch (Throwable ignored) { }
             // --- Capacités plein écran du poste ---
             int sdk = Build.VERSION.SDK_INT;
@@ -1223,7 +1497,13 @@ public final class GpsDockInit extends ContentProvider {
                 // Ré-application forcée : si le poste a retiré la bande
                 // (changement de fenêtre Waze, retour d'Android Auto),
                 // on la repose. Vérification légère toutes les 2 s.
-                if (actif() && !pose) poser();
+                if (actif() && (!pose || bande == null
+                        || !bande.isAttachedToWindow())) {
+                    pose = false;
+                    poser();
+                }
+                // 8.44 : Waze devant et hors cadre = recadrage immédiat.
+                if (actif()) recadrerSiGrand844();
                 handler.postDelayed(this, 2000L);
             }
         };
@@ -1294,8 +1574,34 @@ public final class GpsDockInit extends ContentProvider {
             }
             // Waze ou l'accueil passe devant : la bande doit rester dessus.
             if (actif()) {
-                if (!pose) poser();
+                if (!pose || bande == null || !bande.isAttachedToWindow()) {
+                    pose = false;
+                    poser();
+                }
                 majSalutation();
+                // 8.44 : détection Waze — dès qu'il passe devant, on le
+                // recadre dans le cadre (il s'ouvre d'abord en grand),
+                // relances à 400 et 1 200 ms le temps qu'il se pose.
+                String[] ciblePkg = new String[]{""};
+                Rect cible = cible844(this, ciblePkg);
+                if (cible != null && pkg != null
+                        && ciblePkg[0].equals(pkg.toString())) {
+                    recadrer844(this, ciblePkg[0], cible);
+                    final String p2 = ciblePkg[0];
+                    final Rect c2 = new Rect(cible);
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            if (actif()) { poser(); recadrer844(
+                                    Barre841Service.this, p2, c2); }
+                        }
+                    }, 400L);
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            if (actif()) recadrer844(
+                                    Barre841Service.this, p2, c2);
+                        }
+                    }, 1200L);
+                }
             }
         }
 
@@ -1396,9 +1702,35 @@ public final class GpsDockInit extends ContentProvider {
             horloge.setText(new SimpleDateFormat("HH:mm", Locale.FRANCE).format(new Date()));
         }
 
-        /** Pose la bande au-dessus de la barre système. Idempotent. */
+        /** 8.44 : si Waze est devant et plus grand que le cadre
+         *  mémorisé (écart > 16 px), le recadrer tout de suite. */
+        private void recadrerSiGrand844() {
+            try {
+                String[] ciblePkg = new String[]{""};
+                Rect cible = cible844(this, ciblePkg);
+                if (cible == null) return;
+                String devant = prefs().getString("foregroundPackage", "");
+                if (!ciblePkg[0].equals(devant)) return;
+                ActivityManager.RunningTaskInfo task = tache844(this, ciblePkg[0]);
+                if (task == null) return;
+                Rect b = bounds844(task);
+                if (b == null
+                        || Math.abs(b.left - cible.left) > 16
+                        || Math.abs(b.top - cible.top) > 16
+                        || Math.abs(b.right - cible.right) > 16
+                        || Math.abs(b.bottom - cible.bottom) > 16) {
+                    recadrer844(this, ciblePkg[0], cible);
+                }
+            } catch (Throwable ignored) { }
+        }
+
+        /** Pose la bande au-dessus de la barre système. Idempotent.
+         *  8.44 : si le poste a détaché la bande sans nous prévenir,
+         *  on la repose au lieu de croire qu'elle est toujours là. */
         private synchronized void poser() {
-            if (pose || wm == null) return;
+            if (pose && bande != null && bande.isAttachedToWindow()) return;
+            if (wm == null) return;
+            pose = false;
             int hauteur = hauteurBarre(this);
             try {
                 bande = construireBande(hauteur);

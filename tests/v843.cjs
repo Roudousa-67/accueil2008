@@ -83,9 +83,9 @@ check('polices double chemin APK fonts/ + aperçu assets/fonts/',
 
 /* Version, journal, balises, release, package.json. */
 const v4 = read('sources_assets/v4.js');
-check('version 8.43', v4.includes("const APP_VERSION = '8.43';"));
-check('journal 8.43 en premier, 8.42 ensuite',
-  v4.indexOf("['8.43'") >= 0 && v4.indexOf("['8.43'") < v4.indexOf("['8.42'")
+check('version 8.44', v4.includes("const APP_VERSION = '8.44';"));
+check('journal 8.44 en premier, 8.43 ensuite',
+  v4.indexOf("['8.44'") >= 0 && v4.indexOf("['8.44'") < v4.indexOf("['8.43'") && v4.indexOf("['8.43'") < v4.indexOf("['8.42'")
   && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"));
 check('journal 8.43 : 100 visuels, bleu n°12, couleurs, profil',
   v4.includes('Les 100 visuels codés dans les paramètres')
