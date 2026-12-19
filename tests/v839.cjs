@@ -23,7 +23,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const t = make({ canvas: true, extraScripts: extra }), { run, w } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.44', 'version 8.43');
+ assert.equal(run('APP_VERSION'), '8.45', 'version 8.43');
 
  // --- Lecture policy_control : cas réels
  const couvre = v => run('Ecran837.policyCouvreWaze839(' + JSON.stringify(v) + ')');
@@ -109,7 +109,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
   assert.ok(r.sha256 === '' || /^[0-9a-f]{64}$/.test(r.sha256), prev + ': sha256 vide ou rempli');
  }
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.44'") >= 0 && v4.indexOf("['8.44'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"),
+ assert.ok(v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"),
   'journal 8.43 en premier, 8.42 ensuite');
  ok('fin');
  console.log('v839 ok'); process.exit(0);

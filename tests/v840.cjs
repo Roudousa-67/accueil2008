@@ -26,8 +26,8 @@ check('mesure démarrage Accueil visible', js.includes('Accueil visible en') && 
 check('honnête K706 non garanti', js.includes('K706') && js.includes('pas garantie'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.43 (8.42 dépassée)', v4.includes("const APP_VERSION = '8.44';"));
-check('journal 8.43 en premier, 8.42 puis 8.41 ensuite', v4.indexOf("['8.44'") >= 0 && v4.indexOf("['8.44'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'") && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"));
+check('version 8.43 (8.42 dépassée)', v4.includes("const APP_VERSION = '8.45';"));
+check('journal 8.43 en premier, 8.42 puis 8.41 ensuite', v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'") && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"));
 const idx = read('sources_assets/index.html');
 check('balise accueil840 après perf837', idx.indexOf('src="perf837.js"') >= 0 && idx.indexOf('src="perf837.js"') < idx.indexOf('src="accueil840.js"'));
 check('tvvolant/pip différés', idx.includes('data-perf837="tvvolant830.js"') && idx.includes('data-perf837="pip830.js"'));

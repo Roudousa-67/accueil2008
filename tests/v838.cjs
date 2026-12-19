@@ -24,7 +24,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const t = make({ canvas: true, extraScripts: extra }), { run, w } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.44', 'version 8.43');
+ assert.equal(run('APP_VERSION'), '8.45', 'version 8.43');
 
  // --- Écran réel K706 : 1280×720, densité 1, diagnostic réel
  Object.defineProperty(w, 'innerWidth', { value: 1280, configurable: true });
@@ -105,7 +105,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
    prev + ': sha256 vide avant publication ou empreinte remplie après');
  }
  const v4 = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'v4.js'), 'utf8');
- assert.ok(v4.indexOf("['8.44'") >= 0 && v4.indexOf("['8.44'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"),
+ assert.ok(v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'"),
   'journal 8.43 en premier, 8.42 ensuite');
 
  // --- Aucun démo/secret/workflow dans les fichiers publiés

@@ -70,16 +70,16 @@ check('diagnostic natif bounds/mode/cible/dernier',
 check('ne lit pas le contenu écran', !svc.includes('getRootInActiveWindow'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.44', v4.includes("const APP_VERSION = '8.44';"));
-check('journal 8.44 en premier, 8.43 ensuite',
-  v4.indexOf("['8.44'") >= 0 && v4.indexOf("['8.44'") < v4.indexOf("['8.43'")
-  && v4.indexOf("['8.43'") < v4.indexOf("['8.42'"));
+check('version 8.45', v4.includes("const APP_VERSION = '8.45';"));
+check('journal 8.45 en premier, 8.44 puis 8.43 ensuite',
+  v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.44'")
+  && v4.indexOf("['8.44'") < v4.indexOf("['8.43'"));
 check('journal 8.44 : plein cadre, barre, diagnostic',
   v4.includes('Waze plein cadre') && v4.includes('reste en grand'));
 const idx = read('sources_assets/index.html');
-check('balise waze844 après visuels843',
-  idx.indexOf('src="visuels843.js"') >= 0
-  && idx.indexOf('src="visuels843.js"') < idx.indexOf('src="waze844.js"'));
+check('balise waze844 gardée, visuels843 retirée (8.45)',
+  idx.indexOf('src="waze844.js"') >= 0
+  && idx.indexOf('src="visuels843.js"') === -1);
 const rel = JSON.parse(read('distribution/release844.json'));
 check('release 8.44, sha vide avant publication ou 64 hex après',
   rel.version === '8.44' && rel.apk.includes('v8.44')
