@@ -1,6 +1,6 @@
 {
-  "version": "8.45",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.45/Accueil2008GT_v8.45.apk",
-  "sha256": "b16e75df05e9c70dbb8f963c2dd065b4e2942035fb82e69acfd86dd431261850",
-  "notes": "Version 8.45 : ton thème comme avant, les 100 enlevés. Les 100 visuels de la 8.43 sont retirés des paramètres (visuels843.js supprimé, plus de page « 100 visuels », bleu n°12 plus par défaut), chaque profil retrouve son thème d'avant, ses couleurs et son fond, anciens choix de visuels effacés. Solution barre du haut / recadrage Waze 8.44 gardée telle quelle."
+  "version": "8.46",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.46/Accueil2008GT_v8.46.apk",
+  "sha256": "b0a96962c6ac6e2111a849d6c27c08b1057614307a96b955692d486f0f8b91a8",
+  "notes": "Version 8.46 : Plan C n°2 Shizuku, barre du haut seulement. Page Réglages › GPS et Waze › Plan C n°2 Shizuku : installation officielle (Play/site/GitHub RikkaApps), démarrage sans root (débogage sans fil ou PC), autorisation toujours, forcer barre du haut cachée en immersive.status uniquement — Waze reste dans son cadre, jamais plein écran grand. Surveillance continue des bounds (500 ms + redimensionnement/rotation) avec recadrage automatique dans le cadre. Compagnon Force Barre (Plan B) gardé et corrigé en barre du haut seulement. Bande/recadrage 8.44-8.45 et thème comme avant inchangés."
 }
