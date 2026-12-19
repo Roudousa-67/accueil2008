@@ -24,7 +24,7 @@
    3) Activation automatique tentée au démarrage : si la permission
       WRITE_SECURE_SETTINGS a été accordée une fois (pm grant), l'app
       active elle-même le service d'accessibilité (en gardant
-      CanReader) et écrit policy_control immersive.full. Sinon, le
+      CanReader) et écrit policy_control immersive.status (barre du haut seulement, Waze reste dans le cadre). Sinon, le
       bouton évident ci-dessous ouvre Accessibilité : Android exige
       ce toucher unique, aucune app ne peut s'activer seule sans ça.
    4) Premier plan : accueil ramené devant + immersif ré-appliqué.
@@ -40,7 +40,7 @@
  const CMD = {
   grant: 'adb shell pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS',
   accessibilite: 'adb shell "settings put secure enabled_accessibility_services \'fr.gtline.accueil2008/fr.gtline.accueil2008.CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.GpsDockInit\\$Barre841Service\' && settings put secure accessibility_enabled 1"',
-  full: 'adb shell settings put global policy_control immersive.full=com.waze,fr.gtline.accueil2008',
+  status: 'adb shell settings put global policy_control immersive.status=com.waze,fr.gtline.accueil2008',
   off: 'adb shell settings put global policy_control null'
  };
 
@@ -203,7 +203,7 @@
   if (a === 'waze844:diag') { copier(diagnosticTexte(), 'Diagnostic copié : colle-le dans un message, on voit service, bounds réels et cadre.'); return true; }
   if (a === 'waze844:cmd:grant') { copier(CMD.grant, 'Commande copiée : après ce pm grant unique, l’application active elle-même le service et le plein écran, sans PC ensuite.'); return true; }
   if (a === 'waze844:cmd:accessibilite') { copier(CMD.accessibilite, 'Commande copiée : active le service barre du haut en gardant la lecture ordinateur de bord, guillemets compris.'); return true; }
-  if (a === 'waze844:cmd:full') { copier(CMD.full, 'Commande copiée : plein écran forcé haut + bas pour Waze et l’accueil.'); return true; }
+  if (a === 'waze844:cmd:status') { copier(CMD.status, 'Commande copiée : barre du haut cachée seulement (immersive.status), Waze reste dans le cadre.'); return true; }
   if (a === 'waze844:cmd:off') { copier(CMD.off, 'Commande de retour copiée : policy_control remis à zéro.'); return true; }
   return false;
  };
@@ -292,7 +292,7 @@
       + chipBtn(p, 'waze844:cmd:accessibilite', 'Copier l’activation ADB'))
    + setRow(p, 'Plein écran forcé policy_control',
       'En plus de la bande : le système force l’immersif haut + bas pour Waze dès qu’il s’ouvre. ' + CMD.full + ' · Retour normal : ' + CMD.off,
-      chipBtn(p, 'waze844:cmd:full', 'Copier haut + bas')
+      chipBtn(p, 'waze844:cmd:status', 'Copier barre du haut')
       + chipBtn(p, 'waze844:cmd:off', 'Copier le retour'));
  };
 

@@ -5,7 +5,7 @@
    (mode libre + resizeTask + bounds relus, écart <= 16 px), cible
    mémorisée ré-appliquée à 0/400/1200 ms et en surveillance,
    activation auto si WRITE_SECURE_SETTINGS accordée (CanReader
-   gardé), policy immersive.full. JS : gbLastRect périmé effacé (cause
+   gardé), policy immersive.status (barre du haut seulement, correction 8.46). JS : gbLastRect périmé effacé (cause
    du bug), rafale ouverture/retour/focus, surveillance 1,5 s, page
    évidente en premier dans GPS et Waze, diagnostic service/bounds. */
 const fs = require('fs');
@@ -35,10 +35,10 @@ check('page évidente en premier dans GPS et Waze, gros boutons',
 check('diagnostic service/bounds copiable',
   js.includes('Diagnostic Waze 8.44') && js.includes('bounds réels')
   && js.includes('waze844:diag'));
-check('ADB grant + accessibilité + full + retour',
+check('ADB grant + accessibilité + status + retour (8.46 : haut seulement)',
   js.includes('pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS')
   && js.includes('CanReader:fr.gtline.accueil2008/fr.gtline.accueil2008.GpsDockInit')
-  && js.includes('policy_control immersive.full=com.waze,fr.gtline.accueil2008')
+  && js.includes('policy_control immersive.status=com.waze,fr.gtline.accueil2008')
   && js.includes('policy_control null'));
 check('premier plan + immersif', js.includes('barre841PremierPlan') && js.includes('gpsImmersive'));
 check('recherche réglages indexée', js.includes('Settings720.index = null'));
@@ -61,18 +61,18 @@ check('overlay reposé si détaché par le poste',
   svc.includes('isAttachedToWindow') && svc.includes('TYPE_ACCESSIBILITY_OVERLAY'));
 check('surveillance native Waze en grand',
   svc.includes('recadrerSiGrand844') && svc.includes('> 16'));
-check('activation auto garde CanReader, policy full',
+check('activation auto garde CanReader, policy status (8.46)',
   svc.includes('ENABLED_ACCESSIBILITY_SERVICES') && svc.includes('.CanReader')
-  && svc.includes('immersive.full=com.waze,'));
+  && svc.includes('immersive.status=com.waze,') && !svc.includes('"immersive.full='));
 check('diagnostic natif bounds/mode/cible/dernier',
   svc.includes('waze844Bounds') && svc.includes('waze844Mode')
   && svc.includes('waze844Cible') && svc.includes('waze844Dernier'));
 check('ne lit pas le contenu écran', !svc.includes('getRootInActiveWindow'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.45', v4.includes("const APP_VERSION = '8.45';"));
-check('journal 8.45 en premier, 8.44 puis 8.43 ensuite',
-  v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.44'")
+check('version 8.46', v4.includes("const APP_VERSION = '8.46';"));
+check('journal 8.46 en premier, 8.45 puis 8.44 ensuite',
+  v4.indexOf("['8.46'") >= 0 && v4.indexOf("['8.46'") < v4.indexOf("['8.45'") && v4.indexOf("['8.45'") < v4.indexOf("['8.44'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'"));
 check('journal 8.44 : plein cadre, barre, diagnostic',
   v4.includes('Waze plein cadre') && v4.includes('reste en grand'));

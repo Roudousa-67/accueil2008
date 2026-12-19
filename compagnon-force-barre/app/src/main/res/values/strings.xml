@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Accueil 2008 Force Barre</string>
+    <string name="service_name">Accueil 2008 Force Barre — barre du haut</string>
+    <string name="service_description">Quand Waze s\'ouvre, pose une bande opaque de 72 px au-dessus de la barre du haut du poste pour la cacher, et recadre Waze automatiquement dans son cadre. Aucune donnée n\'est lue ni envoyée : seuls le nom de l\'application devant et la taille de sa fenêtre sont utilisés.</string>
+</resources>

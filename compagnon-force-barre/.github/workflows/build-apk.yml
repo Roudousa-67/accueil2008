@@ -1,0 +1,41 @@
+name: Construire le compagnon Force Barre
+
+on:
+  push:
+    tags:
+      - "compagnon-force-barre-*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v3
+      - name: Compiler l'APK
+        working-directory: compagnon-force-barre
+        run: gradle :app:assembleDebug --stacktrace
+      - name: Nommer l'APK
+        run: cp compagnon-force-barre/app/build/outputs/apk/debug/app-debug.apk Accueil2008ForceBarre.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Accueil2008ForceBarre
+          path: Accueil2008ForceBarre.apk
+      - name: Publier la release (tag seulement)
+        if: startsWith(github.ref, 'refs/tags/compagnon-force-barre-')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Accueil2008ForceBarre.apk
+          body: |
+            Application compagnon séparée « Accueil 2008 Force Barre » 1.0.
+            Bande opaque 72 px au-dessus de la barre du poste quand Waze
+            s'ouvre, détection Waze, recadrage automatique, démarrage
+            automatique, diagnostic. Activation une fois dans
+            Accessibilité après installation.

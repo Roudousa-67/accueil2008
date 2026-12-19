@@ -538,7 +538,7 @@ public final class GpsDockInit extends ContentProvider {
         /** 8.44 : activation automatique tentée. Si WRITE_SECURE_SETTINGS
          *  a été accordée une fois (pm grant), on active nous-mêmes le
          *  service d'accessibilité (CanReader gardé) et on écrit
-         *  policy_control immersive.full. Sinon, on le dit honnêtement :
+         *  policy_control immersive.status (barre du haut seulement, Waze reste dans le cadre). Sinon, on le dit honnêtement :
          *  le toucher unique dans Accessibilité reste nécessaire. */
         @JavascriptInterface public String waze844Activer(boolean on) {
             JSONObject out = new JSONObject();
@@ -583,7 +583,7 @@ public final class GpsDockInit extends ContentProvider {
                     try {
                         Settings.Global.putString(activity.getContentResolver(),
                                 "policy_control",
-                                "immersive.full=com.waze," + activity.getPackageName());
+                                "immersive.status=com.waze," + activity.getPackageName());
                     } catch (Throwable refused) { }
                 }
                 out.put("serviceActive", service);
@@ -595,6 +595,144 @@ public final class GpsDockInit extends ContentProvider {
                 catch (Throwable ignored) { }
             }
             return out.toString();
+        }
+
+
+        /** 8.46 Plan C n°2 Shizuku : barre du haut SEULEMENT.
+         *  Waze reste dans son cadre, jamais plein écran grand :
+         *  immersive.status uniquement, aucun immersive.full écrit
+         *  par ce pont. Appels Shizuku par réflexion (aucune
+         *  dépendance de compilation ; API officielle rikka.shizuku
+         *  si le manifeste/gradle 8.46 l'embarque, voir
+         *  paquet-846-shizuku/INTEGRATION-NATIVE-8.46.md). */
+        private Object shizuku846Appel(String methode, Class<?>[] types, Object[] args) {
+            try {
+                Class<?> c = Class.forName("rikka.shizuku.Shizuku");
+                java.lang.reflect.Method m = c.getMethod(methode, types);
+                return m.invoke(null, args);
+            } catch (Throwable absent) { return null; }
+        }
+        private boolean shizuku846Demarre() {
+            Object v = shizuku846Appel("pingBinder", new Class<?>[0], new Object[0]);
+            return v instanceof Boolean && ((Boolean) v).booleanValue();
+        }
+        private boolean shizuku846Ecrire(String valeur) {
+            // 1) Shell Shizuku (uid 2000) si autorisé : settings put.
+            try {
+                Class<?> c = Class.forName("rikka.shizuku.Shizuku");
+                String cmd = valeur == null
+                        ? "settings put global policy_control null"
+                        : "settings put global policy_control '" + valeur + "'";
+                java.lang.reflect.Method m = c.getMethod("newProcess",
+                        String[].class, String[].class, String.class);
+                Object proc = m.invoke(null,
+                        new String[]{"sh", "-c", cmd}, null, null);
+                if (proc instanceof Process) {
+                    int code = ((Process) proc).waitFor();
+                    if (code == 0) return true;
+                }
+            } catch (Throwable ignore) { }
+            // 2) Écriture directe si WRITE_SECURE_SETTINGS accordée.
+            try {
+                return Settings.Global.putString(
+                        activity.getContentResolver(), "policy_control", valeur);
+            } catch (Throwable refuse) { return false; }
+        }
+        private org.json.JSONArray shizuku846Bounds(Rect b) {
+            if (b == null) return null;
+            org.json.JSONArray a = new org.json.JSONArray();
+            a.put(b.left); a.put(b.top); a.put(b.right); a.put(b.bottom);
+            return a;
+        }
+        @JavascriptInterface public String shizuku846Etat() {
+            JSONObject out = new JSONObject();
+            try {
+                out.put("installe", packagePresent835(
+                        activity.getPackageManager(), "moe.shizuku.privileged.api"));
+                boolean demarre = shizuku846Demarre();
+                out.put("serviceDemarre", demarre);
+                Object uid = shizuku846Appel("getUid", new Class<?>[0], new Object[0]);
+                out.put("uid", uid instanceof Number ? ((Number) uid).intValue() : -1);
+                Object ver = shizuku846Appel("getVersion", new Class<?>[0], new Object[0]);
+                out.put("version", ver instanceof Number ? ((Number) ver).intValue() : -1);
+                Object perm = shizuku846Appel("checkSelfPermission",
+                        new Class<?>[0], new Object[0]);
+                out.put("autorise", perm instanceof Number
+                        && ((Number) perm).intValue() == PackageManager.PERMISSION_GRANTED);
+                String policy = policyLire839(activity);
+                out.put("policy", policy == null ? "" : policy);
+                ActivityManager.RunningTaskInfo task = tache844(activity, "com.waze");
+                Rect b = task == null ? null : bounds844(task);
+                if (b != null) out.put("boundsWaze", shizuku846Bounds(b));
+                String[] pkgOut = new String[1];
+                Rect cadre = cible844(activity, pkgOut);
+                if (cadre != null) {
+                    out.put("cadre", shizuku846Bounds(cadre));
+                    if (b != null) out.put("ecart", Math.max(
+                            Math.max(Math.abs(b.left - cadre.left), Math.abs(b.top - cadre.top)),
+                            Math.max(Math.abs(b.right - cadre.right), Math.abs(b.bottom - cadre.bottom))));
+                }
+                out.put("derniereErreur", activity.getSharedPreferences(
+                        Barre841Service.PREFS, 0).getString("shizuku846Erreur", ""));
+            } catch (Throwable e) {
+                try { out.put("derniereErreur", e.getClass().getSimpleName()); }
+                catch (Throwable ignore) { }
+            }
+            return out.toString();
+        }
+        @JavascriptInterface public boolean shizuku846Demander() {
+            if (!shizuku846Demarre()) return false;
+            Object v = shizuku846Appel("requestPermission",
+                    new Class<?>[]{int.class}, new Object[]{Integer.valueOf(846)});
+            return v != null || shizuku846Demarre();
+        }
+        private String shizuku846Appliquer(boolean activer) {
+            JSONObject out = new JSONObject();
+            String avant = policyLire839(activity);
+            String cible = policyCible839(avant, activer, activity.getPackageName());
+            ActivityManager.RunningTaskInfo task = tache844(activity, "com.waze");
+            Rect boundsAvant = task == null ? null : bounds844(task);
+            boolean ecrit = shizuku846Ecrire(cible);
+            String apres = policyLire839(activity);
+            boolean ok = ecrit && (activer
+                    ? policyCouvreWaze839(apres)
+                    : !policyCouvreWaze839(apres));
+            String erreur = ok ? "" : (shizuku846Demarre()
+                    ? "écriture refusée ou non relue : autorise Accueil 2008 GT toujours dans Shizuku"
+                    : "Shizuku pas démarré ou pont absent : démarre Shizuku puis autorise Accueil 2008 GT");
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0).edit()
+                        .putString("shizuku846Erreur", erreur).apply();
+                out.put("ok", ok);
+                out.put("avant", avant == null ? "" : avant);
+                out.put("apres", apres == null ? "" : apres);
+                if (boundsAvant != null) out.put("boundsAvant", shizuku846Bounds(boundsAvant));
+                // Waze ne doit pas grandir : écart > 16 px = recadrage cadre.
+                String[] pkgOut = new String[1];
+                Rect cadre = cible844(activity, pkgOut);
+                ActivityManager.RunningTaskInfo relu = tache844(activity, "com.waze");
+                Rect boundsApres = relu == null ? null : bounds844(relu);
+                if (cadre != null && boundsApres != null) {
+                    int ecart = Math.max(
+                            Math.max(Math.abs(boundsApres.left - cadre.left),
+                                     Math.abs(boundsApres.top - cadre.top)),
+                            Math.max(Math.abs(boundsApres.right - cadre.right),
+                                     Math.abs(boundsApres.bottom - cadre.bottom)));
+                    out.put("ecart", ecart);
+                    if (ecart > 16) out.put("recadrage",
+                            recadrer844(activity, "com.waze", cadre));
+                }
+                if (boundsApres != null) out.put("boundsApres", shizuku846Bounds(boundsApres));
+                out.put("erreur", erreur);
+            } catch (Throwable ignore) { }
+            Barre841Service.demanderRefresh(activity);
+            return out.toString();
+        }
+        @JavascriptInterface public String shizuku846ForcerBarre() {
+            return shizuku846Appliquer(true);
+        }
+        @JavascriptInterface public String shizuku846Retirer() {
+            return shizuku846Appliquer(false);
         }
 
         @JavascriptInterface public String diagnostic835() {
