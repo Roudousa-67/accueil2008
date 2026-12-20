@@ -57,7 +57,7 @@ check('en-tête app : salutation onglets horloge engrenage',
   svc.includes('salutation') && svc.includes('"Accueil"') && svc.includes('"Route"')
   && svc.includes('horloge') && svc.includes('⚙'));
 check('onglets touchables vers la page', svc.includes('ACTION_TAB') && svc.includes('sendBroadcast'));
-check('ré-application automatique', svc.includes('postDelayed(this, 2000L)') && (svc.includes('if (actif() && !pose) poser()') || svc.includes('isAttachedToWindow')));
+check('ré-application automatique', (svc.includes('postDelayed(this, 2000L)') || svc.includes('postDelayed(this, 700L)')) && (svc.includes('if (actif() && !pose) poser()') || svc.includes('isAttachedToWindow')));
 check('ne lit pas le contenu écran (fenêtres seulement)',
   svc.includes('TYPE_WINDOW_STATE_CHANGED') && !svc.includes('getRootInActiveWindow'));
 

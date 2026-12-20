@@ -83,7 +83,7 @@
    G('Panneaux', 'sign', 'blue', [[N, "Panneaux d'autoroute"], [N, "Panneaux dans l'image"]]),
    G('Assistant vocal', 'mic', 'purple', [[N, 'Assistant vocal']])],
   [G('Ma voiture', 'car', 'teal', [[V, 'Apprendre ma voiture'], [V, 'Données CAN'], [V, 'Alertes'], [V, 'Tension batterie'], [V, "Applis de l'autoradio"]]),
-   G('Entretien', 'wrench', 'yellow', [['Entretien', 'Rappels'], ['Entretien', 'Le point au démarrage']]),
+   G('Entretien', 'wrench', 'yellow', [['Entretien', 'Rappels'], ['Entretien', 'Alertes et pense-bêtes']]),
    G('Trajets', 'route', 'orange', [['Trajets', 'Enregistrement des trajets'], ['Trajets', 'Organisation et données'], ['Trajets', 'Péages (estimation)']]),
    G('Carburant et tickets', 'fuel', 'orange', [['Carburant et tickets', 'Carburant et stations'], ['Carburant et tickets', 'Transfert depuis le téléphone'], ['Carburant et tickets', 'Budget de la voiture']]),
    G('Météo', 'cloud', 'blue', [['Météo', 'Actualisation'], ['Météo', 'Affichage et vigilance'], ['Météo', 'Météo devant toi']])],
