@@ -22,7 +22,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const t = make({ canvas: true, extraScripts: extra }), { run, w } = t;
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.50', 'version 8.43');
+ assert.equal(run('APP_VERSION'), '8.52', 'version 8.43');
  console.log('chargement complet jsdom (tous modules): ' + (Date.now() - t0) + ' ms');
 
  // --- index : différés perf837, ecran/perf chargés, aucun démo/comparateur

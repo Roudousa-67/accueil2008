@@ -32,7 +32,7 @@ check('thème d’avant réappliqué (palette d’origine, render)',
   js.includes('palette()') && js.includes('render()'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.50';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.52';"));
 check('journal 8.50 en premier, 8.49 puis 8.48 ensuite (historique gardé)',
   v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'") && v4.indexOf("['8.49'") < v4.indexOf("['8.48'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'")

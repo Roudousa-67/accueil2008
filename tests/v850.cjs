@@ -82,11 +82,11 @@ check('package.json : v850 après v849 dans npm test',
   pkg.scripts.test.indexOf('node v849.cjs') >= 0
   && pkg.scripts.test.indexOf('node v849.cjs') < pkg.scripts.test.indexOf('node v850.cjs'));
 
-const qr = read('sources_assets/reglagesrapides851.js');
+const qr = read('sources_assets/reglagesrapides852.js');
 check('réglages rapides : glisser du haut 16px, panneau, fermer dehors/haut',
   qr.includes('qr850edge') && qr.includes('height:16px')
   && qr.includes('e.clientY - y0 > 42') && qr.includes('qr850fond')
-  && qr.includes('sy - e.clientY > 70') && qr.includes('ReglagesRapides851'));
+  && qr.includes('sy - e.clientY > 70') && qr.includes('ReglagesRapides852'));
 check('réglages rapides iPhone : ronds BT/Wi-Fi/avion/4G/localisation/DND/rotation/veille, curseurs verticaux, reboot confirmé',
   qr.includes('qr850rond') && qr.includes("['avion', 'Mode avion']")
   && qr.includes("['donnees', 'Données 4G']") && qr.includes("['localisation', 'Localisation']")
@@ -97,8 +97,8 @@ check('réglages rapides iPhone : ronds BT/Wi-Fi/avion/4G/localisation/DND/rotat
 check('réglages rapides : lampe seulement si flash réel (lampeDispo)',
   qr.includes("['lampe', 'Lampe']") && qr.includes('etat.lampeDispo'));
 check('réglages rapides : icônes SVG inline, aucun glyphe/emoji en carré',
-  qr.includes("bluetooth: svg('<path d=\"M6.5 6.5")
-  && qr.includes("volume: svg('<path d=\"M11 5")
+  qr.includes("bluetooth: svg('<path d=\"M7.2 6.2")
+  && qr.includes("volume: svg('<path d=\"M11.2 4.1")
   && qr.includes('IC[k]') && qr.includes('IC.soleil') && qr.includes('IC.volume')
   && !/[ᛒ📶☀️🔊⚙️↻]/.test(qr.replace(/\/\/[^\n]*/g, '')));
 check('réglages rapides verre liquide : milieu transparent, backdrop blur, bord lumineux, voir dessous',
@@ -108,7 +108,7 @@ check('réglages rapides verre liquide : milieu transparent, backdrop blur, bord
   && qr.includes('background:rgba(4,8,16,.18)') && !qr.includes('rgba(22,26,36,.92)'));
 check('index : reglagesrapides850 après affichages850',
   idx.indexOf('affichages850.js') >= 0
-  && idx.indexOf('affichages850.js') < Math.max(idx.indexOf('reglagesrapides851.js'),idx.indexOf('reglagesrapides851.js')));
+  && idx.indexOf('affichages850.js') < Math.max(idx.indexOf('reglagesrapides852.js'),idx.indexOf('reglagesrapides852.js')));
 check('natif réglages rapides : état, curseurs, ronds, veille, reboot Shizuku/root',
   java.includes('quick850Etat') && java.includes('quick850Luminosite')
   && java.includes('quick850Volume') && java.includes('quick850Bluetooth')
@@ -132,7 +132,7 @@ check('IPTV progressive : Direct puis Films/Séries idle, indicateur discret, no
   iptv.includes("refresh(TV, 'live', true)") && iptv.includes('requestIdleCallback')
   && iptv.includes('iptv850ind') && iptv.includes('TV.D.busy[t] = false'));
 check('index/journal/release : iptvrapide850 annoncé',
-  Math.max(idx.indexOf('reglagesrapides851.js'),idx.indexOf('reglagesrapides851.js')) < idx.indexOf('iptvrapide850.js')
+  Math.max(idx.indexOf('reglagesrapides852.js'),idx.indexOf('reglagesrapides852.js')) < idx.indexOf('iptvrapide850.js')
   && v4.includes('Télé plus rapide : ouverture instantanée')
   && rel.notes.includes('IPTV instantanée'));
 
