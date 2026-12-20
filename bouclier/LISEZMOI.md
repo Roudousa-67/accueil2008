@@ -11,7 +11,15 @@ Appli Android (7.0 et plus) qui bloque les sites pornographiques dans toutes les
 - Les adresses des DNS publics connus (8.8.8.8, 1.1.1.1, 9.9.9.9…) sont aussi routées dans le tunnel : le DNS en clair vers eux est filtré, le DNS chiffré vers eux est coupé.
 - PIN optionnel (haché + salé) pour arrêter la protection ou changer les réglages. Relance au démarrage du téléphone.
 
+## Protection intelligente (2.0)
+
+Service d'accessibilité `ServiceVision` : modèle d'images embarqué (GantMan/nsfw_model 1.2.0, MIT, téléchargé et vérifié par SHA-256 au moment du build), TensorFlow Lite 2.16.1 (Apache 2.0), blocage de Reels/Shorts par identifiants de vues, mots interdits, garde des réglages. Règles testables dans `Regles.java`.
+
 ## Limites connues
+
+- Le modèle d'images se trompe parfois (précision de validation annoncée par son auteur : environ 92 %).
+- Les identifiants de vues de YouTube, Instagram et Facebook peuvent changer à une mise à jour de ces applis.
+- Le démarrage en mode sans échec désactive les services d'accessibilité tiers.
 
 - Un autre VPN remplace celui-ci (Android n'en garde qu'un). Parade : réglages VPN → « VPN permanent » + « Bloquer les connexions sans VPN ».
 - Sans compte « propriétaire de l'appareil », l'appli peut être désinstallée.

@@ -17,6 +17,7 @@ public final class TestsBouclier {
         filtre();
         reseaux();
         config();
+        regles();
         dns();
         paquet();
         System.out.println(ok + " contrôles réussis");
@@ -96,6 +97,50 @@ public final class TestsBouclier {
         verifier(!Config.affaiblit(base(), k), "changer de DNS familial");
         verifier(Config.delaiValide(240) && !Config.delaiValide(7), "délais permis");
         verifier(Config.libelleDelai(60).equals("1 سا") && Config.libelleDelai(15).equals("15 د"), "libellés");
+    }
+
+    private static void regles() {
+        verifier(Regles.texteInterdit("افلام سكس"), "سكس");
+        verifier(Regles.texteInterdit("أفلام إباحية"), "إباحية avec hamza");
+        verifier(Regles.texteInterdit("سكسي"), "préfixe arabe");
+        verifier(Regles.texteInterdit("xvideos.com"), "adresse");
+        verifier(Regles.texteInterdit("https://www.sex-cam.net/x"), "URL avec tiret");
+        verifier(Regles.texteInterdit("NUDE pics"), "mot latin, majuscules");
+        verifier(Regles.texteInterdit("porno français"), "porno");
+        verifier(Regles.texteInterdit("Pornhub"), "marque");
+        verifier(!Regles.texteInterdit("Essex county weather"), "Essex");
+        verifier(!Regles.texteInterdit("نيكل وتقنيك"), "pas de faux positif نيك");
+        verifier(!Regles.texteInterdit("recette couscous"), "texte normal");
+        verifier(!Regles.texteInterdit("مرحبا كيف راك"), "arabe normal");
+        verifier(!Regles.texteInterdit(""), "vide");
+
+        verifier(Regles.appliBloquee("com.zhiliaoapp.musically", Collections.<String>emptySet(), true), "TikTok via sections");
+        verifier(!Regles.appliBloquee("com.zhiliaoapp.musically", Collections.<String>emptySet(), false), "TikTok libre");
+        verifier(Regles.appliBloquee("org.telegram.messenger", Config.ensemble("telegram"), false), "Telegram app");
+        verifier(!Regles.appliBloquee("com.whatsapp", Config.ensemble("telegram", "x"), true), "WhatsApp libre");
+
+        verifier(Regles.ecranDangereux("com.android.settings", Arrays.asList("معلومات التطبيق", "درع", "إلغاء التثبيت"), false), "page appli AR");
+        verifier(Regles.ecranDangereux("com.android.settings", Arrays.asList("درع", "Forcer l'arrêt"), false), "forcer l'arrêt FR");
+        verifier(Regles.ecranDangereux("com.android.settings", Arrays.asList("درع", "Use درع"), true), "page accessibilité");
+        verifier(Regles.ecranDangereux("com.google.android.packageinstaller", Arrays.asList("Uninstall درع?"), false), "boîte de désinstallation");
+        verifier(!Regles.ecranDangereux("com.android.settings", Arrays.asList("درع", "Chrome", "WhatsApp"), false), "liste des applis");
+        verifier(!Regles.ecranDangereux("com.android.settings", Arrays.asList("Chrome", "Uninstall"), true), "autre appli");
+        verifier(!Regles.ecranDangereux("com.whatsapp", Arrays.asList("درع", "حذف"), true), "hors réglages");
+
+        verifier(Regles.imageInterdite(new float[] {0, 0.1f, 0.1f, 0.75f, 0.05f}, false), "porno");
+        verifier(!Regles.imageInterdite(new float[] {0.02f, 0, 0.96f, 0, 0.02f}, true), "neutre");
+        verifier(!Regles.imageInterdite(new float[] {0, 0, 0.3f, 0.05f, 0.65f}, false), "sexy en mode normal");
+        verifier(Regles.imageInterdite(new float[] {0, 0, 0.3f, 0.05f, 0.65f}, true), "sexy en mode strict");
+
+        Config k = base();
+        Config m = base(); m.ia = false;
+        verifier(Config.affaiblit(k, m), "couper l'IA");
+        m = base(); m.iaStricte = false;
+        verifier(Config.affaiblit(k, m), "IA moins stricte");
+        m = base(); m.garde = false;
+        verifier(Config.affaiblit(k, m), "couper la garde");
+        Config faible = base(); faible.mots = false;
+        verifier(!Config.affaiblit(faible, base()), "réactiver = renforcer");
     }
 
     private static void dns() {

@@ -51,6 +51,11 @@ final class Reglages {
         int d = p.getInt("delai", 30);
         k.delai = Config.delaiValide(d) ? d : 30;
         k.reseaux = new LinkedHashSet<>(p.getStringSet("reseaux", new LinkedHashSet<String>()));
+        k.ia = p.getBoolean("ia", true);
+        k.iaStricte = p.getBoolean("iaStricte", true);
+        k.sections = p.getBoolean("sections", true);
+        k.mots = p.getBoolean("mots", true);
+        k.garde = p.getBoolean("garde", true);
         return k;
     }
 
@@ -62,6 +67,11 @@ final class Reglages {
             .putString("autorises", k.autorises)
             .putInt("delai", k.delai)
             .putStringSet("reseaux", new LinkedHashSet<>(k.reseaux))
+            .putBoolean("ia", k.ia)
+            .putBoolean("iaStricte", k.iaStricte)
+            .putBoolean("sections", k.sections)
+            .putBoolean("mots", k.mots)
+            .putBoolean("garde", k.garde)
             .apply();
     }
 
@@ -94,6 +104,42 @@ final class Reglages {
         if (attenteRestante(c) != 0) return 0;
         long debut = prefs(c).getLong("attente", 0);
         return Math.max(0, debut + config(c).delai * 60_000L + FENETRE_MS - SystemClock.elapsedRealtime());
+    }
+
+    /** Millisecondes restantes de la fenêtre ouverte (après attente ou au démarrage), 0 si fermée. */
+    static long fenetreRestante(Context c) {
+        long ouvert = prefs(c).getLong("ouvert", 0);
+        long reste = ouvert - SystemClock.elapsedRealtime();
+        long a = reste > 0 && reste <= FENETRE_MAX_MS ? reste : 0;
+        return Math.max(a, ouvertureRestante(c));
+    }
+
+    /** Ouvre la protection 5 minutes (après attente et PIN) : réglages et désinstallation permis. */
+    static void ouvrirFenetre(Context c) {
+        ouvrirFenetre(c, FENETRE_MS);
+    }
+
+    /** Au démarrage de la protection : le temps de régler le VPN permanent et l'accessibilité. */
+    static void ouvrirFenetre(Context c, long duree) {
+        prefs(c).edit().putLong("ouvert", SystemClock.elapsedRealtime() + Math.min(duree, FENETRE_MAX_MS)).apply();
+    }
+
+    static final long FENETRE_MAX_MS = 15 * 60 * 1000L;
+
+    /** Vrai si l'utilisateur a le droit, en ce moment, de toucher aux réglages de درع dans Android. */
+    static boolean fenetreOuverte(Context c) {
+        long ouvert = prefs(c).getLong("ouvert", 0);
+        long maintenant = SystemClock.elapsedRealtime();
+        if (ouvert > 0 && maintenant < ouvert && ouvert - maintenant <= FENETRE_MAX_MS) return true;
+        return ouvertureRestante(c) > 0;
+    }
+
+    /** La protection des réglages s'applique s'il y a une attente ou un PIN, et qu'aucune fenêtre n'est ouverte. */
+    static boolean verrouille(Context c) {
+        Config k = config(c);
+        if (!k.garde || !actif(c)) return false;
+        if (k.delai == 0 && !pinDefini(c)) return false;
+        return !fenetreOuverte(c);
     }
 
     static void demarrerAttente(Context c) {

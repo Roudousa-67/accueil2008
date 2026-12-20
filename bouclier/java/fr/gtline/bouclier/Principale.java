@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.content.ComponentName;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
@@ -45,6 +46,14 @@ public final class Principale extends Activity {
     private RadioButton cleanbrowsing;
     private CheckBox recherche;
     private final Map<String, CheckBox> reseaux = new LinkedHashMap<>();
+    private CheckBox ia;
+    private RadioButton iaStricte;
+    private RadioButton iaNormale;
+    private CheckBox sections;
+    private CheckBox mots;
+    private CheckBox garde;
+    private TextView etatVision;
+    private Button boutonVision;
     private EditText bloques;
     private EditText autorises;
     private Button boutonPin;
@@ -62,6 +71,10 @@ public final class Principale extends Activity {
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 2);
+        }
+        if (!Reglages.prefs(this).getBoolean("v2", false)) { // première ouverture de la 2.0 : temps de tout régler
+            Reglages.ouvrirFenetre(this, 10 * 60 * 1000L);
+            Reglages.prefs(this).edit().putBoolean("v2", true).apply();
         }
         setContentView(construire());
         remplir();
@@ -173,6 +186,36 @@ public final class Principale extends Activity {
             reseaux.put(r.getKey(), c);
         }
 
+        texte(l, "👁️ الحماية الذكية", 17, true);
+        texte(l, "تشوف الشاشة فكامل التطبيقات (Instagram، X، Telegram، المتصفح…) وتخبّي واش ما يلزمش. "
+            + "كلش يتحسب فالتيليفون، حتى صورة ما تخرج ولا تتسجّل.", 12, false);
+        etatVision = texte(l, "", 15, true);
+        boutonVision = bouton(l, "⚙️ فعّل الحماية الذكية (إمكانية الوصول)", v -> ouvrirAccessibilite());
+        texte(l, "إذا Android قالك «إعداد مقيّد»: معلومات التطبيق ← ⋮ ← «السماح بالإعدادات المقيدة»، ومن بعد عاود.", 12, false);
+        ia = new CheckBox(this);
+        ia.setText("🤖 كشف الصور العارية بالذكاء الاصطناعي (Android 11 وفوق)");
+        l.addView(ia);
+        RadioGroup groupeIa = new RadioGroup(this);
+        iaStricte = new RadioButton(this);
+        iaStricte.setId(View.generateViewId());
+        iaStricte.setText("صارم: حتى المايوهات واللانجري والصور المثيرة");
+        iaNormale = new RadioButton(this);
+        iaNormale.setId(View.generateViewId());
+        iaNormale.setText("عادي: غير الإباحي الصريح");
+        groupeIa.addView(iaStricte);
+        groupeIa.addView(iaNormale);
+        groupeIa.setPadding(dp(24), 0, 0, 0);
+        l.addView(groupeIa);
+        sections = new CheckBox(this);
+        sections.setText("🎬 حجب Reels (Instagram، Facebook) و Shorts (YouTube) و TikTok");
+        l.addView(sections);
+        mots = new CheckBox(this);
+        mots.setText("⌨️ حجب البحث بالكلمات القبيحة (عربي، فرنسي، إنجليزي)");
+        l.addView(mots);
+        garde = new CheckBox(this);
+        garde.setText("🔐 منع حذف درع ولا إيقافو من الإعدادات وقت القفل");
+        l.addView(garde);
+
         texte(l, "مواقع زيد احجبها (وحد فكل سطر)", 17, true);
         bloques = zone(l, "exemple.com");
         texte(l, "مواقع تحجبت بالغلط وحاب تسمحلها", 17, true);
@@ -192,6 +235,11 @@ public final class Principale extends Activity {
             + "3. فعّل «حظر الاتصالات بدون VPN».\n"
             + "4. حط رمز PIN هنا وعطيه لواحد تثق فيه.", 14, false);
         bouton(l, "⚙️ فتح إعدادات VPN", v -> ouvrirVpn());
+        bouton(l, "🔓 افتح الحماية 5 دقايق (باش تبدّل فـ Android ولا تحذف)", v -> avecDelai(() -> {
+            Reglages.ouvrirFenetre(this);
+            afficherEtat();
+            Toast.makeText(this, "مفتوحة 5 دقايق", Toast.LENGTH_LONG).show();
+        }));
 
         texte(l, "التجربة: بعد التشغيل، حل nudity.testcategory.com فالمتصفح، لازم ما يتحلش.", 12, false);
         return defil;
@@ -208,6 +256,12 @@ public final class Principale extends Activity {
         for (Map.Entry<String, CheckBox> r : reseaux.entrySet()) r.getValue().setChecked(k.reseaux.contains(r.getKey()));
         bloques.setText(k.bloques);
         autorises.setText(k.autorises);
+        ia.setChecked(k.ia);
+        if (k.iaStricte) iaStricte.setChecked(true);
+        else iaNormale.setChecked(true);
+        sections.setChecked(k.sections);
+        mots.setChecked(k.mots);
+        garde.setChecked(k.garde);
     }
 
     private Config lireFormulaire() {
@@ -219,6 +273,11 @@ public final class Principale extends Activity {
         for (Map.Entry<String, CheckBox> r : reseaux.entrySet()) if (r.getValue().isChecked()) k.reseaux.add(r.getKey());
         k.bloques = bloques.getText().toString();
         k.autorises = autorises.getText().toString();
+        k.ia = ia.isChecked();
+        k.iaStricte = iaStricte.isChecked();
+        k.sections = sections.isChecked();
+        k.mots = mots.isChecked();
+        k.garde = garde.isChecked();
         return k;
     }
 
@@ -249,8 +308,13 @@ public final class Principale extends Activity {
         statut.setText(marche ? "✅ الحماية مفعّلة" : "⛔ الحماية متوقفة");
         statut.setTextColor(marche ? Color.rgb(46, 204, 113) : Color.rgb(231, 76, 60));
         compteur.setText(marche
-            ? "طلبات: " + ServiceBouclier.requetes.get() + " · محجوبة: " + ServiceBouclier.bloquees.get()
+            ? "مواقع محجوبة: " + ServiceBouclier.bloquees.get() + " · صور: " + ServiceVision.imagesBloquees.get()
+                + " · Reels/كلمات/تطبيقات: " + ServiceVision.autresBlocages.get()
             : "");
+        boolean vision = visionActivee();
+        etatVision.setText(vision ? "✅ الحماية الذكية خدامة" : "⛔ الحماية الذكية ماهيش مفعّلة");
+        etatVision.setTextColor(vision ? Color.rgb(46, 204, 113) : Color.rgb(231, 76, 60));
+        boutonVision.setVisibility(vision ? View.GONE : View.VISIBLE);
         long d = Reglages.depuis(this);
         if (marche && d > 0) {
             long jours = (System.currentTimeMillis() - d) / 86_400_000L;
@@ -263,8 +327,8 @@ public final class Principale extends Activity {
         if (reste > 0) {
             attente.setText("⏳ طلب تنقيص الحماية: باقي " + duree(reste) + " (اضغط هنا باش تلغيه)");
             attente.setVisibility(View.VISIBLE);
-        } else if (reste == 0) {
-            attente.setText("🔓 المهلة كملت: عندك " + duree(Reglages.ouvertureRestante(this)) + " باش تبدّل");
+        } else if (reste == 0 || Reglages.fenetreRestante(this) > 0) {
+            attente.setText("🔓 الحماية مفتوحة: عندك " + duree(Reglages.fenetreRestante(this)) + " باش تبدّل");
             attente.setVisibility(View.VISIBLE);
         } else {
             attente.setVisibility(View.GONE);
@@ -298,7 +362,9 @@ public final class Principale extends Activity {
             Toast.makeText(this, "لازم تقبل طلب VPN باش يخدم الحجب", Toast.LENGTH_LONG).show();
             return;
         }
+        boolean premiereFois = !Reglages.actif(this);
         Reglages.actif(this, true);
+        if (premiereFois) Reglages.ouvrirFenetre(this, 10 * 60 * 1000L); // le temps de régler Android
         Intent s = new Intent(this, ServiceBouclier.class);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(s);
         else startService(s);
@@ -428,6 +494,21 @@ public final class Principale extends Activity {
             })
             .setNegativeButton("إلغاء", null)
             .show();
+    }
+
+    private boolean visionActivee() {
+        String actives = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        String moi = new ComponentName(this, ServiceVision.class).flattenToString();
+        return ServiceVision.enMarche || (actives != null && actives.contains(moi));
+    }
+
+    private void ouvrirAccessibilite() {
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            Toast.makeText(this, "دوّر على «درع» وفعّلو", Toast.LENGTH_LONG).show();
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
     }
 
     private void ouvrirVpn() {

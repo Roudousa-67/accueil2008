@@ -15,6 +15,12 @@ final class Config {
     String autorises = "";
     int delai = 30; // minutes d'attente avant de pouvoir affaiblir la protection
     Set<String> reseaux = new LinkedHashSet<>();
+    // Service d'accessibilité
+    boolean ia = true;          // analyse des images à l'écran
+    boolean iaStricte = true;   // compte aussi les images « sexy » (maillots, lingerie…)
+    boolean sections = true;    // Reels, Shorts, TikTok
+    boolean mots = true;        // mots interdits tapés ou dans la barre d'adresse
+    boolean garde = true;       // empêche de couper ou désinstaller درع depuis les réglages
 
     static Set<String> domaines(String texte) {
         Set<String> s = new HashSet<>();
@@ -33,6 +39,9 @@ final class Config {
         if (nouveau.delai < ancien.delai) return true;
         if (ancien.recherche && !nouveau.recherche) return true;
         if (!nouveau.reseaux.containsAll(ancien.reseaux)) return true;
+        if ((ancien.ia && !nouveau.ia) || (ancien.iaStricte && !nouveau.iaStricte)) return true;
+        if ((ancien.sections && !nouveau.sections) || (ancien.mots && !nouveau.mots)) return true;
+        if (ancien.garde && !nouveau.garde) return true;
         if (!domaines(nouveau.bloques).containsAll(domaines(ancien.bloques))) return true;
         return !domaines(ancien.autorises).containsAll(domaines(nouveau.autorises));
     }
