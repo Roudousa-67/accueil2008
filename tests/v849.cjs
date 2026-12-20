@@ -177,7 +177,7 @@ check('docs 8.49 : deux points, diagnostic version.json, liste à repousser',
   && read('paquet-849-trajets/README.md').includes('Carte plus fluide'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.53';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.54';"));
 check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
   v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'")
   && v4.indexOf("['8.49'") < v4.indexOf("['8.48'"));
