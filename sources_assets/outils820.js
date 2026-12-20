@@ -106,8 +106,8 @@
  function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('script ' + src)); document.head.appendChild(s); }); }
  async function pdfjs() {
   if (pdfLib) return pdfLib;
-  if (!window.pdfjsLib) await loadScript('assets/lib/pdf.min.js');
-  pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = 'assets/lib/pdf.worker.min.js'; return pdfLib;
+  if (!window.pdfjsLib) await loadScript('lib/pdf.min.js');
+  pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js'; return pdfLib;
  }
  function bytesOf(name) {
   const u = safe(() => Transfer738.dataUrl(name), ''); if (!u) return null;

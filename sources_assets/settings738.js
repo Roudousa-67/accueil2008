@@ -82,7 +82,7 @@
   ]],
   ['Entretien', [
    ['Rappels', P('Entretien', 'Rappels')],
-   ['Le point au démarrage', P('Entretien', 'Le point au démarrage')],
+   ['Alertes et pense-bêtes', P('Entretien', 'Alertes et pense-bêtes')],
   ]],
   ['Système', [
    ['Profils', P('Profils', 'Profils')],
@@ -102,7 +102,7 @@
   'Écran d\'accueil/Disposition', 'Écran d\'accueil/Hauteur de la barre Accueil', 'Écran d\'accueil/Barre d’applications', 'Écran d\'accueil/Barre de raccourcis',
   'Widgets/Barre des raccourcis', 'Widgets/Toutes les applications', 'Widgets/Vue voiture et route', 'Widgets/Multimédia', 'Véhicule/Apprentissage automatique', 'Véhicule/Apprendre ma voiture', 'Véhicule/Données CAN', 'Véhicule/Réglages voiture', 'Véhicule/Alertes', 'Véhicule/Tension batterie', 'Véhicule/Carburant',
   'Système/Écran d\'accueil', 'Système/Autorisations', 'Système/Sauvegarde', 'Système/Rapport de diagnostic', 'Système/Diagnostic · Performances', 'Profils/Profils', 'Mises à jour/Version', 'Mises à jour/Téléchargement et vérification', 'Mises à jour/Nouveautés et historique', 'Mises à jour/Stockage et nettoyage', 'À propos/À propos',
-  'Trajets et carburant/Organisation et données', 'Trajets et carburant/Transfert depuis le téléphone', 'Météo/Actualisation', 'Météo/Affichage et vigilance', 'Entretien/Rappels', 'Entretien/Le point au démarrage',
+  'Trajets et carburant/Organisation et données', 'Trajets et carburant/Transfert depuis le téléphone', 'Météo/Actualisation', 'Météo/Affichage et vigilance', 'Entretien/Rappels', 'Entretien/Alertes et pense-bêtes',
   ...['Thèmes', 'Fond d\'écran', 'Icônes', 'Police', 'Heure et date', 'Nuit, luminosité, pause', 'Barre du haut', 'Voiture affichée'].map(s => 'Affichage et personnalisation/' + s)]);
  const target = { 'Affichage et personnalisation': 'Accueil et affichage', 'Écran d\'accueil': 'Accueil et affichage', 'Navigation': 'GPS et navigation', 'Profils': 'Système', 'Mises à jour': 'Système', 'À propos': 'Système' };
  for (const [c, subs] of old) for (const [s, f] of subs) {
