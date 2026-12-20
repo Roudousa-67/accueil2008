@@ -1,0 +1,6 @@
+{
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.51/Accueil2008GT_v8.51.apk",
+  "notes": "Version 8.51 : Route affichage 4 « Stations héros » définitif et Voiture affichage 2 « Voiture héros » définitif (tes choix) : Stations en très grand avec les 3 moins chères, nom et vrai logo sans fond, prix et distance ; ta 2008 en très grand avec l’entretien à venir, Trajets, Pleins et Papiers en lignes photo. Barre du haut dès que Waze est sur la page d’accueil : détection par le cadre Accueil, bande overlay immédiate, surveillance 500 ms, diagnostic. Barre maison/retour : sans root d’abord (policy_control combiné, retour en une commande), root K706 en dernier recours avec guide exact. Trajets 8.49 et thème comme avant inchangés. Réglages rapides façon iPhone en verre liquide transparent par glisser du haut : ronds Bluetooth, Wi-Fi, mode avion, données 4G, localisation, Ne pas déranger, rotation auto, veille écran, curseurs verticaux luminosité/volume, redémarrage confirmé. IPTV instantanée : dernière liste en cache, chargement progressif en arrière-plan.",
+  "sha256": "",
+  "version": "8.51"
+}
