@@ -40,17 +40,21 @@ public class FlashListener extends NotificationListenerService {
             return;
         }
 
-        if (sbn.isOngoing() || !sbn.isClearable()) return;                 // musique, GPS, téléchargements...
-        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;      // résumé de groupe = doublon
+        String pkg = sbn.getPackageName();
+        if (Prefs.forApp(this, pkg) == null) return;                       // appli non choisie
+        if (sbn.isOngoing() || !sbn.isClearable()) { skip(pkg, "إشعار دايم"); return; }
+        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;      // résumé de groupe = doublon du message
         boolean seen = !seenKeys.add(sbn.getKey());
         if (seenKeys.size() > 200) seenKeys.clear();
-        if (seen && (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0) return; // simple mise à jour
+        if (seen && (n.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0) { skip(pkg, "تحديث بلا تنبيه"); return; }
         if (Notification.CATEGORY_PROGRESS.equals(n.category)
                 || Notification.CATEGORY_SERVICE.equals(n.category)
                 || Notification.CATEGORY_TRANSPORT.equals(n.category)
-                || Notification.CATEGORY_SYSTEM.equals(n.category)) return;
+                || Notification.CATEGORY_SYSTEM.equals(n.category)) { skip(pkg, "ماشي ميساج (" + n.category + ")"); return; }
         Trigger.message(this, sbn.getPackageName(), "إشعارات", false);
     }
+
+    private void skip(String pkg, String why) { EventLog.add(this, "⏭ " + pkg + ": " + why); }
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {

@@ -30,7 +30,7 @@ import android.widget.Toast;
 /** Écran principal : interrupteur général, étapes à valider, motifs appels / messages, essai, journal. */
 public class MainActivity extends Activity {
     private SharedPreferences sp;
-    private TextView masterBtn, steps, strengthVal, logView, engineVal;
+    private TextView masterBtn, steps, strengthVal, logView, engineVal, appsMode;
     private Button fixBtn;
     private Runnable fixAction;
     private String lastSteps = "";
@@ -94,6 +94,10 @@ public class MainActivity extends Activity {
 
         Ui.section(root, "📱 التطبيقات");
         Ui.small(root, "اختار شكون يشعل الفلاش (سناب شات، SMS، واتساب، إنستغرام…) وعطي لكل واحد النمط تاعو.");
+        appsMode = Ui.label(root, "");
+        LinearLayout am = Ui.row(root);
+        Ui.chip(am, "كل التطبيقات", v -> setAppsMode(true));
+        Ui.chip(am, "غير اللي نختارهم", v -> setAppsMode(false));
         Ui.button(root, "اختار التطبيقات ونمط كل واحد ←", v -> startActivity(new Intent(this, AppsActivity.class)));
 
         // ---- Journal
@@ -133,18 +137,44 @@ public class MainActivity extends Activity {
             });
             showStrength(max);
         }
-        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.4");
+        Ui.small(root, "Android " + Build.VERSION.RELEASE + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · نسخة التطبيق 3.5");
     }
 
     private void copyReport() {
         refreshStatus();
-        String r = "تقرير فلاش سرعة 3.4\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
+        String r = "تقرير فلاش سرعة 3.5\n" + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")\nشاعل: " + Trigger.master(this) + " · الطريقة: " + Prefs.engine(this)
                 + "\nمكالمات: " + desc(Prefs.call(this)) + "\nرسائل: " + desc(Prefs.msg(this)) + "\n" + lastSteps
                 + "\n--- الأحداث ---\n" + EventLog.read(this);
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("flash", r));
         Toast.makeText(this, "تنسخ ✅ دروك لصقو في المحادثة", Toast.LENGTH_LONG).show();
+    }
+
+    private void setAppsMode(boolean all) {
+        if (all != sp.getBoolean(Prefs.APPS_DEFAULT, true)) {
+            SharedPreferences.Editor e = sp.edit().putBoolean(Prefs.APPS_DEFAULT, all);
+            for (String k : sp.getAll().keySet()) if (k.startsWith("app.") && k.endsWith(".en")) e.remove(k);
+            e.apply();
+        }
+        showAppsMode();
+        if (!all) {
+            Toast.makeText(this, "دروك علّم ✔ على التطبيقات اللي تحبهم", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(this, AppsActivity.class));
+        }
+    }
+
+    private void showAppsMode() {
+        boolean all = sp.getBoolean(Prefs.APPS_DEFAULT, true);
+        int on = 0, off = 0;
+        for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+            String k = en.getKey();
+            if (k.startsWith("app.") && k.endsWith(".en") && en.getValue() instanceof Boolean) {
+                if ((Boolean) en.getValue()) on++; else off++;
+            }
+        }
+        appsMode.setText(all ? "الفلاش يخدم لكل التطبيقات" + (off > 0 ? " غير " + off + " مطفيين" : "")
+                : "الفلاش يخدم غير لـ " + on + " تطبيقات اللي اخترتهم");
     }
 
     private void setEngine(int e) {
@@ -173,6 +203,7 @@ public class MainActivity extends Activity {
         h.postDelayed(this::refreshStatus, 400);
         refreshStatus();
         logView.setText(EventLog.read(this));
+        showAppsMode();
     }
 
     @Override

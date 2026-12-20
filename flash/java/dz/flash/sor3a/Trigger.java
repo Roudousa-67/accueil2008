@@ -11,6 +11,22 @@ final class Trigger {
 
     private Trigger() {}
 
+    /** État d'appel lu en direct (l'état mémorisé peut rester bloqué si un changement a été manqué). */
+    @SuppressWarnings("deprecation")
+    static boolean inCall(Context c) {
+        try {
+            if (c.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                TelephonyManager tm = (TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
+                int st = tm.getCallState();
+                Flasher.phoneState = st == TelephonyManager.CALL_STATE_IDLE ? TelephonyManager.EXTRA_STATE_IDLE
+                        : st == TelephonyManager.CALL_STATE_RINGING ? TelephonyManager.EXTRA_STATE_RINGING
+                        : TelephonyManager.EXTRA_STATE_OFFHOOK;
+                return st != TelephonyManager.CALL_STATE_IDLE;
+            }
+        } catch (Exception ignored) { }
+        return !TelephonyManager.EXTRA_STATE_IDLE.equals(Flasher.phoneState);
+    }
+
     static boolean master(Context c) { return Prefs.get(c).getBoolean(Prefs.MASTER, true); }
 
     static void callRinging(Context c, String source) {
@@ -33,14 +49,14 @@ final class Trigger {
         if (!master(c)) return;
         long now = SystemClock.uptimeMillis();
         synchronized (Trigger.class) {
-            if (pkg.equals(lastPkg) && now - lastAt < 2000) return; // déjà reçu par l'autre voie
+            if (pkg.equals(lastPkg) && now - lastAt < 1200) return; // déjà reçu par l'autre voie
             lastPkg = pkg;
             lastAt = now;
         }
         Profile prof = test ? Prefs.msg(c) : Prefs.forApp(c, pkg);
         if (prof == null) return;
-        if (!test && !TelephonyManager.EXTRA_STATE_IDLE.equals(Flasher.phoneState)) return; // pas pendant un appel
-        if (!test && Flasher.blockedByScreen(c)) return;
+        if (!test && inCall(c)) { EventLog.add(c, "⏭ " + pkg + ": راك في مكالمة"); return; }
+        if (!test && Flasher.blockedByScreen(c)) { EventLog.add(c, "⏭ " + pkg + ": الشاشة شاعلة (خيار)"); return; }
         Flasher.get(c).play(prof, false, false, null);
         EventLog.add(c, (test ? "🔔 التجربة وصلت" : "💬 ميساج من " + pkg) + " (" + source + ") ← ⚡ " + prof.count + "×" + prof.repeats);
     }

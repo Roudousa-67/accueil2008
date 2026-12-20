@@ -69,14 +69,28 @@ final class Flasher {
         return pm != null && !pm.isInteractive();
     }
 
-    private void startSession() {
+    private void startSession() { startSession(1); }
+
+    /** La caméra peut encore se fermer après le message précédent : on réessaie avant d'abandonner. */
+    private void startSession(int attempt) {
         final int g = gen;
         String id = findCamera();
         if (id == null) { stop(); return; }
         ct.open(id, (ok, err) -> {
             if (g != gen || !running) return;
+            if (!ok && attempt < 4) {
+                h.postDelayed(() -> { if (g == gen && running) startSession(attempt + 1); }, 350L * attempt);
+                return;
+            }
             if (!ok) {
-                EventLog.add(ctx, "⚠️ ما قدرتش نحل الكاميرا: " + err + " ← نرجع للطريقة الخفيفة");
+                EventLog.add(ctx, "⚠️ ما قدرتش نحل الكاميرا (4 محاولات): " + err);
+                if (!inActivity && !screenOn()) {      // écran éteint : la méthode légère ne marche pas ici
+                    Profile prof = p;
+                    boolean call = callMode;
+                    stop();
+                    FlashActivity.launch(ctx, prof, call, true);
+                    return;
+                }
                 useSession = false;
                 sessionFailed = true;
             } else if (!sessionLogged) {
