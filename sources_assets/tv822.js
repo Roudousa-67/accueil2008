@@ -362,12 +362,15 @@
   const ease = 1 - Math.pow(1 - el, 3), a = slide === 'open' ? 0 : slide === 'back' ? -50 : (open ? -50 : 0), b = open ? -50 : 0;
   const from = (a + (b - a) * ease).toFixed(2) + '%', to = b + '%', left = Math.max(0, Math.round(DUR * (1 - el)));
   if (slide && el < 1) setTimeout(() => { const n = document.querySelector('#screen [data-tvslide830]'); if (n) n.style.transform = `translateX(${to})`; }, 40);
-  return `<div style="display:grid;grid-template-columns:minmax(340px,40%) minmax(0,1fr);gap:12px;min-height:0;flex:1">
-   <div style="${box(p, 'padding:8px;min-height:0;overflow:hidden')}"><div data-tvslide830="1" style="display:flex;width:200%;height:100%;min-height:0;transform:translateX(${from});transition:transform ${left}ms cubic-bezier(.25,.9,.3,1)">
-    <div style="width:50%;flex:none;min-height:0;display:flex;flex-direction:column;padding-right:8px">${liveCountriesHtml(p)}</div>
-    <div style="width:50%;flex:none;min-height:0;display:flex;flex-direction:column">${liveChansHtml(p)}</div>
+  // 8.53 : une seule colonne à gauche. Toucher un pays replie/remplace
+  // le choix des pays par ses chaînes, au même endroit ; le lecteur reste
+  // en grand au milieu/droite. Le panneau hors champ est non touchable.
+  return `<div data-tv853="${open ? 'chaines' : 'pays'}" style="display:grid;grid-template-columns:minmax(340px,40%) minmax(0,1fr);gap:12px;min-height:0;flex:1">
+   <div style="${box(p, 'padding:8px;min-height:0;overflow:hidden;contain:layout paint')}"><div data-tvslide830="1" style="display:flex;width:200%;height:100%;min-height:0;box-sizing:border-box;transform:translateX(${from});transition:transform ${left}ms cubic-bezier(.25,.9,.3,1);will-change:transform">
+    <div data-tv853-panel="pays" aria-hidden="${open}" style="width:50%;flex:none;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;padding-right:8px;${open ? 'pointer-events:none;' : ''}">${liveCountriesHtml(p)}</div>
+    <div data-tv853-panel="chaines" aria-hidden="${!open}" style="width:50%;flex:none;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;${open ? '' : 'pointer-events:none;'}">${liveChansHtml(p)}</div>
    </div></div>
-   <div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px">${bigPlayer(p)}</div></div>`;
+   <div class="scroll" data-tv853-player="1" style="overflow:auto;min-height:0;padding-bottom:20px">${bigPlayer(p)}</div></div>`;
  }
  function secHtml(p, t) {
   if (!D.items[t] && !D.busy[t] && !D.err[t]) setTimeout(() => load(t), 0);
@@ -439,17 +442,19 @@
  }
  function gearHtml(p) {
   const l = curList();
-  const big = (a, ic, t, d) => `<button data-act="${a}" style="${box(p, 'display:flex;align-items:center;gap:16px;padding:16px 20px;min-height:88px;text-align:left;color:' + p.txt)}"><span style="font-size:44px;line-height:1;flex:none">${ic}</span><span style="min-width:0"><b style="font-size:25px;display:block">${t}</b><span style="color:${p.mut};font-size:16px">${d}</span></span></button>`;
-  return `<div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px">
-   <b style="font-size:28px;display:block;margin:2px 0 4px">⚙ Réglages de la Télé</b>
-   <div style="color:${p.mut};font-size:16px;margin-bottom:14px">Tout est rangé ici, rien n’est supprimé.${l ? ' Liste utilisée : <b style="color:' + p.txt + '">' + e(l.name || '') + '</b>.' : ''}</div>
-   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-    ${big('tv822:organize', '✏️', 'Organiser', 'Ordre des catégories, masquer une catégorie ou une chaîne')}
-    ${big('tv822:sec:hidden', '🌍', 'Pays : masquer / ranger', 'Enlever les pays inutiles de la liste (réaffichables), ordre des pays et des chaînes')}
-    ${big('tv822:sec:lists', '📃', 'Mes listes', 'Listes Xtream / M3U : ajouter, modifier, changer de liste')}
-    ${big('tv822:refresh', '↻', 'Actualiser', 'Recharger les chaînes, films et séries de ta liste')}
-    ${big('tv822:sec:home', '🏠', 'Accueil TV', 'L’ancien accueil complet, toujours accessible à l’arrêt')}
-   </div></div>`;
+  const icon = (paths, bg) => `<span aria-hidden="true" style="flex:none;width:76px;height:76px;border-radius:24px;background:${bg};display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 0 #ffffff55,0 8px 18px #0005"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg></span>`;
+  const card = (a, ic, t, d, ex) => `<button data-tv853-setting="${t}" data-act="${a}" style="${box(p, 'display:flex;align-items:center;gap:18px;padding:20px;min-height:132px;text-align:left;color:' + p.txt + ';border-radius:26px')}">${ic}<span style="flex:1;min-width:0"><b style="font-size:28px;display:block;line-height:1.1">${t}</b><span style="display:block;color:${p.mut};font-size:17px;line-height:1.35;margin-top:5px">${d}</span><span style="display:block;font-size:15px;font-weight:800;margin-top:7px;opacity:.9">${ex}</span></span><span aria-hidden="true" style="flex:none;width:42px;height:42px;border-radius:50%;background:#ffffff18;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900">›</span></button>`;
+  return `<div class="scroll" data-tv853-settings="1" style="overflow:auto;min-height:0;padding-bottom:20px">
+   <div style="display:flex;align-items:center;gap:16px;margin:2px 0 6px"><span style="width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,#5e5ce6,#bf5af2);display:flex;align-items:center;justify-content:center;color:#fff">${gear_svg.replace('width=\"30\" height=\"30\"','width=\"40\" height=\"40\"')}</span><span><b style="font-size:34px;display:block;line-height:1.05">Paramètres de la Télé</b><span style="color:${p.mut};font-size:17px">Touche une grande carte. Rien n’est supprimé.</span></span></div>
+   <div style="color:${p.mut};font-size:16px;margin:8px 0 16px">${l ? 'Liste utilisée : <b style="color:' + p.txt + '">' + e(l.name || '') + '</b> · ' : ''}Tu peux revenir en arrière quand tu veux.</div>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+    ${card('tv822:sec:hidden', icon('<circle cx="12" cy="12" r="8"/><path d="M3.5 12h17M12 4c2.4 2.2 3.6 5 3.6 8S14.4 17.8 12 20c-2.4-2.2-3.6-5-3.6-8S9.6 6.2 12 4z"/>', 'linear-gradient(145deg,#0a84ff,#30d158)'), 'Masquer / ranger', 'Choisis les pays que tu veux voir et mets-les dans ton ordre.', 'Exemple : garder France et Turquie en premier')}
+    ${card('tv822:sec:lists', icon('<path d="M7 4h13M7 12h13M7 20h13"/><circle cx="3.5" cy="4" r="1" fill="#fff"/><circle cx="3.5" cy="12" r="1" fill="#fff"/><circle cx="3.5" cy="20" r="1" fill="#fff"/>', 'linear-gradient(145deg,#ff9f0a,#ff453a)'), 'Mes listes', 'Ajoute, modifie ou change ta liste de chaînes.', 'Exemple : passer d’une liste à une autre')}
+    ${card('tv822:refresh', icon('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/>', 'linear-gradient(145deg,#30d158,#64d2ff)'), 'Actualiser', 'Recharge les nouvelles chaînes, films et séries.', 'À faire si une chaîne a disparu')}
+    ${card('tv822:organize', icon('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>', 'linear-gradient(145deg,#bf5af2,#ff375f)'), 'Personnaliser', 'Range les catégories et les chaînes comme tu aimes.', 'Exemple : mettre tes chaînes préférées devant')}
+   </div>
+   <button data-act="tv822:sec:home" style="margin-top:14px;min-height:58px;padding:0 20px;border-radius:18px;background:${p.card2};color:${p.txt};font-size:18px;font-weight:900">🏠 Accueil TV complet</button>
+  </div>`;
  }
  function homeHtml(p) {
   const l = curList(); if (l && !D.items.live && !D.busy.live && !D.err.live) setTimeout(() => load('live'), 0);
@@ -460,7 +465,7 @@
   const R = Object.entries(P().res).filter(([, r]) => r && r.it && r.n).sort((a, b) => b[1].at - a[1].at).slice(0, 6); LIST.res = R.map(([k, r]) => Object.assign({ k }, r));
   const resume = R.length ? `<b style="font-size:18px;display:block;margin:14px 0 8px">⏯ Reprendre</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${R.map(([, r], i) => `<button data-act="tv822:resume:${i}" style="${box(p, 'position:relative;display:flex;align-items:center;gap:10px;padding:10px;text-align:left;color:' + p.txt + ';overflow:hidden')}"><span style="width:44px;height:44px;flex:none;border-radius:22px;background:${p.acc};color:${p.onAcc || '#fff'};display:flex;align-items:center;justify-content:center">▶</span><span style="min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(r.n)}</b><span style="font-size:13px;color:${p.mut}">à ${fmt(r.t)} sur ${fmt(r.d)}</span></span><span style="position:absolute;left:0;bottom:0;height:4px;width:${Math.min(100, r.t / r.d * 100)}%;background:${p.acc}"></span></button>`).join('')}</div>` : '';
   return `<div class="scroll" style="overflow:auto;min-height:0;padding-bottom:20px"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${big('live')}${big('vod')}${big('series')}</div>
-   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px">${small('tv822:sec:fav', '★', 'Mes favoris', nf ? nf + ' enregistré' + (nf > 1 ? 's' : '') : 'Aucun pour l’instant')}${small('tv822:sec:search', '🔎', 'Rechercher', 'Chaînes, films et séries')}${small('tv822:sec:lists', '⚙', 'Mes listes IPTV', lists().length + ' liste' + (lists().length > 1 ? 's' : '') + ' · ajouter, modifier')}</div>${resume}</div>`;
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px">${small('tv822:sec:fav', '★', 'Mes favoris', nf ? nf + ' enregistré' + (nf > 1 ? 's' : '') : 'Aucun pour l’instant')}${small('tv822:sec:search', '🔎', 'Rechercher', 'Chaînes, films et séries')}${small('tv822:sec:lists', '<svg data-tv853-gear="1" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="display:block;margin:auto" fill="currentColor"><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(0 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(45 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(90 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(135 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(180 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(225 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(270 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.4"/><circle cx="12" cy="12" r="2.7" fill="#202938"/></svg>', 'Mes listes IPTV', lists().length + ' liste' + (lists().length > 1 ? 's' : '') + ' · ajouter, modifier')}</div>${resume}</div>`;
  }
   // 8.30 : plein écran (toucher l'image). Toucher encore : les boutons apparaissent 4 s.
  function fullHtml(p) {
@@ -491,7 +496,7 @@
      haut, à côté du titre 📺 Télé, en une seule ligne droite (nav830.js) :
      plus de rangée en dessous, l'espace gagné va au lecteur et aux listes.
      Repli seulement si la barre du haut n'existe pas. */
-  const nav = !L.length || window.Nav830 ? '' : `<div style="display:flex;gap:10px;align-items:stretch;margin-bottom:12px">${navBtn('tv822:sec:live', '📺 Direct', sec === 'live')}${navBtn('tv822:sec:fav', '★ Favoris', sec === 'fav')}${navBtn('tv822:sec:vod', '🎬 Films', sec === 'vod')}${navBtn('tv822:sec:series', '🍿 Séries', sec === 'series')}${navBtn('tv822:sec:search', '🔎 Rechercher', sec === 'search', .9)}${navBtn('tv822:sec:gear', '⚙', gearOn, .45)}</div>`;
+  const nav = !L.length || window.Nav830 ? '' : `<div style="display:flex;gap:10px;align-items:stretch;margin-bottom:12px">${navBtn('tv822:sec:live', '📺 Direct', sec === 'live')}${navBtn('tv822:sec:fav', '★ Favoris', sec === 'fav')}${navBtn('tv822:sec:vod', '🎬 Films', sec === 'vod')}${navBtn('tv822:sec:series', '🍿 Séries', sec === 'series')}${navBtn('tv822:sec:search', '🔎 Rechercher', sec === 'search', .9)}${navBtn('tv822:sec:gear', '<svg data-tv853-gear="1" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="display:block;margin:auto" fill="currentColor"><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(0 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(45 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(90 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(135 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(180 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(225 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(270 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.2" rx=".7" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.4"/><circle cx="12" cy="12" r="2.7" fill="#202938"/></svg>', gearOn, .45)}</div>`;
   const body = sec === 'lists' ? listsHtml(p) : sec === 'home' ? homeHtml(p) : sec === 'gear' ? gearHtml(p) : sec === 'fav' ? favHtml(p) : sec === 'search' ? searchHtml(p) : sec === 'hidden' ? hiddenHtml(p) : secHtml(p, sec);
   return pageFrame(p, `${nav}${sec === 'hidden' || sec === 'gear' || (sec === 'live' && !V.edit && !stateBox(p, sec)) || (['fav', 'search'].includes(sec)) || (['vod', 'series'].includes(sec) && !(IP.T.cur && IP.T.cur.kind && IP.T.cur.kind !== 'live')) ? '' : playerHtml(p)}<div style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div>${sec === 'home' ? `<div style="font-size:12.5px;color:${p.mut};margin-top:6px">${'🔇 En roulant, l’image se coupe et le son continue ; l’image revient à l’arrêt.'}</div>` : ''}`);
  };

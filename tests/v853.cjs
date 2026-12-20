@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('assert');
+const tv=fs.readFileSync(__dirname+'/../sources_assets/tv822.js','utf8');
+const v4=fs.readFileSync(__dirname+'/../sources_assets/v4.js','utf8');
+assert(v4.includes("APP_VERSION = '8.53'"));
+for(const x of ['data-tv853="${open ? \'chaines\' : \'pays\'}"','data-tv853-panel="pays"','data-tv853-panel="chaines"','data-tv853-player="1"','tv822:catback','‹ Pays','liveCountriesHtml(p)','liveChansHtml(p)','bigPlayer(p)','pointer-events:none','grid-template-columns:minmax(340px,40%) minmax(0,1fr)'])assert(tv.includes(x),x);
+assert(tv.includes("case 'cat':")&&tv.includes('V.catOpen = true'));
+assert(tv.includes("case 'catback':")&&tv.includes('V.catOpen = false'));
+console.log('v853 OK');
+const nav=fs.readFileSync(__dirname+'/../sources_assets/nav830.js','utf8');
+for(const x of ['data-tv853-settings="1"','Masquer / ranger','Mes listes','Actualiser','Personnaliser','Touche une grande carte','Exemple : garder France'])assert(tv.includes(x),x);
+assert(nav.includes('data-tv853-gear="1"')&&nav.indexOf('Rechercher')<nav.indexOf('data-tv853-gear'));
