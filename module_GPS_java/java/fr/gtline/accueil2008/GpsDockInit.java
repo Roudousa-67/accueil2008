@@ -512,6 +512,30 @@ public final class GpsDockInit extends ContentProvider {
                 }
                 out.put("cible", prefs.getString("cible844", ""));
                 out.put("dernierRecadrage", prefs.getString("dernier844", ""));
+                // 8.50 : diagnostic cadre Accueil / bande immédiate.
+                out.put("foregroundAt", prefs.getLong("foregroundAt", 0));
+                out.put("overlayAt", prefs.getLong("overlayAt", 0));
+                out.put("bandeReposeeAt", prefs.getLong("bandeReposeeAt", 0));
+                out.put("poseCount", prefs.getInt("poseCount", 0));
+                out.put("dernierEvenement850",
+                        prefs.getString("dernierEvenement850", ""));
+                String[] pkgCadre = new String[]{""};
+                Rect cadre = cible844(activity, pkgCadre);
+                out.put("cadrePkg", pkgCadre[0]);
+                if (cadre != null) out.put("cadre", boundsJson844(cadre));
+                // Waze dans le cadre Accueil : sa fenêtre recouvre le
+                // cadre mémorisé, même si l'application devant est
+                // l'Accueil (cas normal en cadre, bug 8.50 corrigé).
+                boolean dansCadre = b != null && cadre != null
+                        && Rect.intersects(b, cadre);
+                out.put("wazeDansCadre", dansCadre);
+                if (b != null && cadre != null) {
+                    out.put("ecartCadre", Math.max(
+                            Math.max(Math.abs(b.left - cadre.left),
+                                    Math.abs(b.top - cadre.top)),
+                            Math.max(Math.abs(b.right - cadre.right),
+                                    Math.abs(b.bottom - cadre.bottom))));
+                }
             } catch (Throwable ignored) { }
             return out.toString();
         }
@@ -533,6 +557,28 @@ public final class GpsDockInit extends ContentProvider {
             JSONObject res = recadrer844(activity, cible, r);
             immersive(activity);
             return res.toString();
+        }
+
+        /** 8.50 : bande overlay IMMÉDIATE dès que Waze est sur la
+         *  page d'accueil. Le JS appelle ceci en premier (avant le
+         *  recadrage) : broadcast au service, qui retire et repose
+         *  la bande au premier plan. Raison mémorisée pour le
+         *  diagnostic. Retourne l'état relu. */
+        @JavascriptInterface public String waze850Bande(String raison) {
+            try {
+                activity.getSharedPreferences(Barre841Service.PREFS, 0)
+                        .edit().putBoolean("enabled", true)
+                        .putString("dernierEvenement850",
+                                "bande demandée (" + (raison == null ? "" : raison)
+                                + ") " + new java.text.SimpleDateFormat(
+                                        "dd/MM HH:mm:ss", java.util.Locale.FRANCE)
+                                        .format(new java.util.Date()))
+                        .putLong("bandeDemandeeAt", System.currentTimeMillis())
+                        .apply();
+                Barre841Service.demanderRefresh(activity);
+                immersive(activity);
+            } catch (Throwable ignored) { }
+            return waze844Etat("com.waze");
         }
 
         /** 8.44 : activation automatique tentée. Si WRITE_SECURE_SETTINGS
@@ -1776,15 +1822,16 @@ public final class GpsDockInit extends ContentProvider {
                 majHorloge();
                 // Ré-application forcée : si le poste a retiré la bande
                 // (changement de fenêtre Waze, retour d'Android Auto),
-                // on la repose. Vérification légère toutes les 2 s.
+                // on la repose. Vérification légère toutes les 700 ms (8.50).
                 if (actif() && (!pose || bande == null
                         || !bande.isAttachedToWindow())) {
                     pose = false;
                     poser();
                 }
-                // 8.44 : Waze devant et hors cadre = recadrage immédiat.
+                // 8.50 : Waze dans le cadre Accueil (devant = Accueil
+                // ou Waze) et hors cadre = recadrage immédiat.
                 if (actif()) recadrerSiGrand844();
-                handler.postDelayed(this, 2000L);
+                handler.postDelayed(this, 700L);
             }
         };
 
@@ -1838,7 +1885,7 @@ public final class GpsDockInit extends ContentProvider {
             } catch (Throwable ignored) { }
             if (actif()) poser();
             handler.removeCallbacks(tic);
-            handler.postDelayed(tic, 2000L);
+            handler.postDelayed(tic, 700L);
         }
 
         @Override
@@ -1852,11 +1899,34 @@ public final class GpsDockInit extends ContentProvider {
                 prefs().edit().putString("foregroundPackage", pkg.toString())
                         .putLong("foregroundAt", System.currentTimeMillis()).apply();
             }
-            // Waze ou l'accueil passe devant : la bande doit rester dessus.
+            // 8.50 : Waze OU l'accueil OU SystemUI passe devant =
+            // bande reposée immédiatement au premier plan. Quand
+            // Waze est dans le cadre Accueil, devant est l'Accueil,
+            // pas com.waze : l'ancienne détection « Waze devant »
+            // ne déclenchait rien et la barre du haut restait.
             if (actif()) {
-                if (!pose || bande == null || !bande.isAttachedToWindow()) {
-                    pose = false;
-                    poser();
+                String devant = pkg == null ? "" : pkg.toString();
+                boolean concerne = devant.equals("com.waze")
+                        || devant.equals(getPackageName())
+                        || devant.equals("com.android.systemui");
+                if (concerne) {
+                    long now = System.currentTimeMillis();
+                    long derniere = prefs().getLong("bandeReposeeAt", 0);
+                    if (!pose || bande == null || !bande.isAttachedToWindow()) {
+                        pose = false;
+                        poser();
+                    } else if (now - derniere > 800L) {
+                        // Re-poser ramène la bande au-dessus de la
+                        // barre système si le poste l'a repassée
+                        // dessous ; throttle 800 ms anti-clignotement.
+                        retirer();
+                        poser();
+                    }
+                    prefs().edit()
+                            .putString("dernierEvenement850",
+                                    "fenêtre " + (devant.length() == 0 ? "?" : devant)
+                                    + " -> bande reposée")
+                            .putLong("dernierEvenement850At", now).apply();
                 }
                 majSalutation();
                 // 8.44 : détection Waze — dès qu'il passe devant, on le
@@ -1864,8 +1934,10 @@ public final class GpsDockInit extends ContentProvider {
                 // relances à 400 et 1 200 ms le temps qu'il se pose.
                 String[] ciblePkg = new String[]{""};
                 Rect cible = cible844(this, ciblePkg);
-                if (cible != null && pkg != null
-                        && ciblePkg[0].equals(pkg.toString())) {
+                String devant2 = pkg == null ? "" : pkg.toString();
+                if (cible != null && (ciblePkg[0].equals(devant2)
+                        || devant2.equals(getPackageName())
+                        || devant2.equals("com.android.systemui"))) {
                     recadrer844(this, ciblePkg[0], cible);
                     final String p2 = ciblePkg[0];
                     final Rect c2 = new Rect(cible);
@@ -1982,18 +2054,27 @@ public final class GpsDockInit extends ContentProvider {
             horloge.setText(new SimpleDateFormat("HH:mm", Locale.FRANCE).format(new Date()));
         }
 
-        /** 8.44 : si Waze est devant et plus grand que le cadre
-         *  mémorisé (écart > 16 px), le recadrer tout de suite. */
+        /** 8.50 : si Waze est dans le cadre Accueil et plus grand
+         *  que le cadre mémorisé (écart > 16 px), le recadrer tout
+         *  de suite. Détection par le CADRE, pas par « Waze
+         *  devant » : dans le cadre, devant est l'Accueil. On
+         *  recadre si devant est Waze, l'Accueil, SystemUI ou
+         *  inconnu, ou si la fenêtre Waze recouvre le cadre. */
         private void recadrerSiGrand844() {
             try {
                 String[] ciblePkg = new String[]{""};
                 Rect cible = cible844(this, ciblePkg);
                 if (cible == null) return;
-                String devant = prefs().getString("foregroundPackage", "");
-                if (!ciblePkg[0].equals(devant)) return;
                 ActivityManager.RunningTaskInfo task = tache844(this, ciblePkg[0]);
                 if (task == null) return;
                 Rect b = bounds844(task);
+                String devant = prefs().getString("foregroundPackage", "");
+                boolean concerne = ciblePkg[0].equals(devant)
+                        || devant.equals(getPackageName())
+                        || devant.equals("com.android.systemui")
+                        || devant.length() == 0
+                        || (b != null && Rect.intersects(b, cible));
+                if (!concerne) return;
                 if (b == null
                         || Math.abs(b.left - cible.left) > 16
                         || Math.abs(b.top - cible.top) > 16
@@ -2026,10 +2107,14 @@ public final class GpsDockInit extends ContentProvider {
                 lp.y = 0;
                 wm.addView(bande, lp);
                 pose = true;
+                long now = System.currentTimeMillis();
                 prefs().edit().putBoolean("overlay", true)
                         .putInt("overlayHeight", hauteur)
                         .putString("overlayError", "")
-                        .putLong("overlayAt", System.currentTimeMillis()).apply();
+                        .putLong("overlayAt", now)
+                        .putLong("bandeReposeeAt", now)
+                        .putInt("poseCount", prefs().getInt("poseCount", 0) + 1)
+                        .apply();
             } catch (Throwable refused) {
                 pose = false;
                 prefs().edit().putBoolean("overlay", false)

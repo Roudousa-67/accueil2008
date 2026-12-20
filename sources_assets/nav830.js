@@ -117,6 +117,11 @@
  }
  function page(p) {
   const g = tab, L = appsOf(g);
+  /* 8.50 (choix Roudousa) : Route = affichage 4 « Stations héros »
+     définitif, Voiture = affichage 2 « Voiture héros » définitif
+     (affichages850.js). Les tuiles ouvrent les vraies pages. */
+  if (g === 'route' && window.Affichages850) return pageFrame(p, Affichages850.routePage(p));
+  if (g === 'car' && window.Affichages850 && Affichages850.voiturePage) return pageFrame(p, Affichages850.voiturePage(p));
   const tile = a => `<button class="nav830-tile" data-act="nav830:open:${e(a[0])}" style="background:${p.card};border-radius:${Math.max(12, p.r || 16)}px;padding:18px 18px 16px;text-align:left;color:${p.txt};min-height:150px;display:flex;flex-direction:column;justify-content:space-between;min-width:0"><span class="nav830-tile-ic" style="font-size:42px;line-height:1">${a[2]}</span><span style="min-width:0"><b class="nav830-tile-name" style="display:block;font-size:21px;line-height:1.2">${e(a[3])}</b><span class="nav830-tile-sub" style="display:block;color:${p.mut};font-size:14px;line-height:1.3;margin-top:3px">${e(a[4] || '')}</span></span></button>`;
   const player = safe(() => AP().playerBar(p), '');
   /* 8.34 : Loisirs tient sur UNE seule ligne en haut — Télé, Radios, Jeux

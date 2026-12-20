@@ -23,12 +23,14 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 /**
- * Plan B séparé : dès que Waze est devant ou visible dans le cadre,
- * pose une bande opaque de 72 px AU-DESSUS de la barre du poste
- * (TYPE_ACCESSIBILITY_OVERLAY, seul type au-dessus sans root) et
- * recadre la tâche Waze dans le cadre cible (mode libre + resizeTask,
- * bounds relus). Surveillance 1,5 s : bande reposée si retirée,
- * Waze re-recadré s'il redevient grand.
+ * Plan B séparé : dès que Waze est devant ou visible dans le cadre
+ * Accueil, pose une bande opaque de 72 px AU-DESSUS de la barre du
+ * poste (TYPE_ACCESSIBILITY_OVERLAY, seul type au-dessus sans root)
+ * et recadre la tâche Waze dans le cadre cible (mode libre +
+ * resizeTask, bounds relus). 8.50 : détection par le cadre Accueil
+ * (devant = Accueil, pas Waze, quand Waze est dans le cadre),
+ * bande reposée immédiatement au premier plan, surveillance
+ * 700 ms, diagnostic détection/poses.
  */
 public class ForceBarreService extends AccessibilityService {
     private static volatile ForceBarreService instance;
@@ -38,11 +40,13 @@ public class ForceBarreService extends AccessibilityService {
     private View bande;
     private boolean testEnCours;
     private long dernierRecadrage;
+    private long dernierePose;
+    private long dernierWazeVu;
 
     private final Runnable surveillance = new Runnable() {
         @Override public void run() {
             verifier("surveillance");
-            handler.postDelayed(this, 1500);
+            handler.postDelayed(this, 700);
         }
     };
 
@@ -115,7 +119,10 @@ public class ForceBarreService extends AccessibilityService {
                     try {
                         racine = f.getRoot();
                         CharSequence pkg = racine == null ? null : racine.getPackageName();
-                        if (pkg != null && Etat.PK_WAZE.contentEquals(pkg)) {
+                        CharSequence titre = f.getTitle();
+                        boolean estWaze = (pkg != null && Etat.PK_WAZE.contentEquals(pkg))
+                                || (titre != null && titre.toString().toLowerCase().contains("waze"));
+                        if (estWaze) {
                             Rect r = new Rect();
                             f.getBoundsInScreen(r);
                             if (r.width() > 0 && r.height() > 0) trouve = r;
@@ -132,22 +139,46 @@ public class ForceBarreService extends AccessibilityService {
 
     synchronized void verifier(String raison) {
         Rect waze = boundsWaze();
-        boolean visible = waze != null || Etat.PK_WAZE.equals(Etat.foregroundPackage);
+        long now = System.currentTimeMillis();
+        if (waze != null || Etat.PK_WAZE.equals(Etat.foregroundPackage)) {
+            dernierWazeVu = now;
+        }
+        // 8.50 cadre Accueil : devant = Accueil et Waze vu dans son
+        // cadre (fenêtre présente ou vue il y a moins de 30 s) =
+        // bande posée tout de suite, sans attendre « Waze devant ».
+        boolean cadreAccueil = Etat.PK_ACCUEIL.equals(Etat.foregroundPackage)
+                && (waze != null || now - dernierWazeVu < 30000);
+        boolean visible = waze != null || Etat.PK_WAZE.equals(Etat.foregroundPackage)
+                || cadreAccueil;
         Etat.wazeVisible = visible;
+        Etat.cadreAccueil = cadreAccueil;
+        Etat.detection = waze != null ? "fenêtre Waze visible"
+                : Etat.PK_WAZE.equals(Etat.foregroundPackage) ? "Waze devant"
+                : cadreAccueil ? "cadre Accueil (devant = Accueil, Waze dans le cadre)"
+                : "aucune";
         Etat.wazeBounds = waze;
         if (visible || testEnCours) {
-            poserBande();
+            // Re-pose au premier plan seulement sur événement
+            // fenêtre, pas à chaque surveillance (anti-clignotement).
+            poserBande(!"surveillance".equals(raison));
         } else {
             retirerBande();
         }
         if (visible) recadrer(raison, false);
     }
 
-    synchronized void poserBande() {
-        if (bande != null && bande.isAttachedToWindow()) {
+    synchronized void poserBande() { poserBande(false); }
+
+    synchronized void poserBande(boolean reposer) {
+        long now = System.currentTimeMillis();
+        if (bande != null && bande.isAttachedToWindow()
+                && (!reposer || now - dernierePose <= 800)) {
             Etat.overlayShown = true;
             return;
         }
+        // Déjà posée mais événement cadre/Waze : re-poser ramène la
+        // bande au-dessus de la barre système (throttle 800 ms).
+        dernierePose = now;
         if (wm == null) wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         if (wm == null) return;
         retirerBande();
@@ -188,6 +219,8 @@ public class ForceBarreService extends AccessibilityService {
             bande = barre;
             Etat.overlayShown = true;
             Etat.overlayError = "";
+            Etat.poseCount++;
+            Etat.dernierePose = Etat.heure(now);
         } catch (Exception e) {
             Etat.overlayShown = false;
             Etat.overlayError = String.valueOf(e);

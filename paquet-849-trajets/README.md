@@ -1,7 +1,10 @@
 # Paquet 8.49 — Trajets : grande carte plein écran + profil qui a roulé
 
-Préparé le 19/12/2026. **Pas poussé, pas publié, pas en ligne.**
-Rien n'est envoyé sur GitHub tant que Roudousa ne dit pas de publier.
+Préparé le 19/12/2026, **poussé sur `main` le 19/12 à 22 h 58**
+(commit `e5aed2e` « 8.49 Trajets carte fluide profil »), mais
+**`version.json` annonce toujours 8.48** : l'annonce de la 8.49 n'est
+pas faite. Diagnostic et liste exacte à repousser ci-dessous.
+**Ne pas repousser sans ordre de Roudousa.**
 
 Demande Roudousa, sur la capture Trajets :
 « 1. Il faut mettre la map et dès que je clique ça fait une grande image
@@ -26,7 +29,7 @@ profil a roulé ».
      sur la période), branché sur le filtre conducteur existant
      (`Journeys733.state.driver`, déjà respecté par `filtered()`).
 - **Carte plus fluide** (demande suivante de Roudousa : « La carte peux
-  était plus fluide »), toujours dans le paquet 8.49 pas poussé :
+  était plus fluide »), toujours dans le paquet 8.49 :
   1. **Tuiles en cache** : `keepBuffer: 4` (anneaux de tuiles gardés
      autour de l'écran, déplacement sans trous), chargement pendant le
      déplacement (`updateWhenIdle: false`), pas de rechargement pendant
@@ -73,12 +76,51 @@ profil a roulé ».
   bande et recadrage Waze, thème comme avant, les 100 enlevés :
   inchangés. `index.html` inchangé (trajets817.js déjà chargé).
 
-## Publication
+## Diagnostic « 8.49 poussée mais version reste 8.48 » (19/12, 23 h 10)
 
-Seulement sur ordre explicite de Roudousa (« mets en ligne ») :
-pousser le delta 8.49 (trajets817.js, v47.js, v4.js, release849.json,
-tests) sur la base 8.48, le workflow générique lit `APP_VERSION` et
-publie.
+Vérifié en lecture sur GitHub `main` (commit `e5aed2e`) :
+
+- `sources_assets/v4.js` : `APP_VERSION = '8.49'`, journal 8.49 en
+  premier — correct.
+- `distribution/release849.json` : 8.49, lien APK v8.49, notes
+  complètes, sha256 vide avant publication — correct.
+- `tests/package.json` : `v849.cjs` après `v848.cjs` dans `npm test` ;
+  tests v843 à v849 alignés 8.49 — correct.
+- Fichiers poussés identiques au paquet (trajets817.js, v738.js, v47.js,
+  v4.js, release849.json, tests) — rien ne manque dans le delta.
+- `version.json` : toujours **8.48** (APK v8.48, empreinte 9b6ad974…).
+
+Donc le code 8.49 est bien sur `main`, mais l'étape d'annonce du
+workflow `publier779.yml` (qui réécrit `version.json` après
+construction, signature et publication de l'APK) n'est pas arrivée :
+le run est soit encore en cours, soit bloqué après la lecture de la
+version (suite complète de tests, construction ou signature) —
+l'état du run n'est pas visible avec les outils de lecture utilisés.
+Les tests du paquet (v848, v849) passent en local. Tant que
+`version.json` dit 8.48, l'autoradio ne voit pas la mise à jour.
+
+## Liste exacte à repousser (sur ordre de Roudousa seulement)
+
+Repousser ce delta complet (il déclenche le workflow : chemins
+`sources_assets/**`, `tests/**`, `distribution/**`) :
+
+- `sources_assets/trajets817.js`
+- `sources_assets/v738.js` ← **oublié dans l'ancienne liste de ce
+  README** (carte fluide : tuiles en cache), il était bien dans le
+  commit poussé, la liste était fausse, pas le commit
+- `sources_assets/v47.js`
+- `sources_assets/v4.js`
+- `distribution/release849.json`
+- `tests/package.json`
+- `tests/accueil730.cjs`, `tests/regression.cjs`, `tests/widget728.cjs`
+- `tests/v832.cjs` à `tests/v849.cjs` (alignés 8.49)
+- `paquet-849-trajets/README.md` (ce diagnostic)
+
+**Pas repoussé** : ce paquet corrigé attend l'ordre de Roudousa.
+Après repush, vérifier que le workflow va jusqu'au commit
+« Annoncer APK 8.49… » et que `version.json` passe à 8.49 ; si le run
+échoue, lire l'étape en échec dans GitHub Actions avant tout autre
+repush.
 
 ## Améliorations proposées (NON codées, en attente du choix de Roudousa)
 

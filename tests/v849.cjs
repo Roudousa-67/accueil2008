@@ -5,7 +5,9 @@
       départ vert, arrivée rouge, adresses, fermeture en un toucher.
    2) « Faut aussi mettre quel profil a roulé » : profil affiché sur
       chaque trajet (liste, fiche, grande carte) + filtre par conducteur.
-   Paquet complet, NON poussé. */
+   Poussé sur main le 19/12 22 h 58 (e5aed2e), version.json
+   encore 8.48 : diagnostic + liste à repousser dans le README.
+   Ne pas repousser sans ordre de Roudousa. */
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -165,30 +167,31 @@ check('démo navigateur : un conducteur par trajet de démo (jamais autoradio)',
 const idx = read('sources_assets/index.html');
 check('index natif inchangé : trajets817 chargé, aucune balise des 100',
   idx.indexOf('src="trajets817.js"') >= 0 && idx.indexOf('visuels843') === -1 && idx.indexOf('onglets100') === -1);
-check('docs 8.49 : deux points, pas poussé, données gardées',
+check('docs 8.49 : deux points, diagnostic version.json, liste à repousser',
   read('paquet-849-trajets/README.md').includes('grande carte plein écran')
   && read('paquet-849-trajets/README.md').includes('profil qui a roulé')
-  && read('paquet-849-trajets/README.md').includes('Pas poussé')
+  && read('paquet-849-trajets/README.md').includes('version.json')
+  && read('paquet-849-trajets/README.md').includes('sources_assets/v738.js')
+  && read('paquet-849-trajets/README.md').includes('Pas repoussé')
   && read('paquet-849-trajets/README.md').includes('données gardées')
   && read('paquet-849-trajets/README.md').includes('Carte plus fluide'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.49', v4.includes("const APP_VERSION = '8.49';"));
-check('journal 8.49 en premier, 8.48 puis 8.47 ensuite',
-  v4.indexOf("['8.49'") >= 0 && v4.indexOf("['8.49'") < v4.indexOf("['8.48'")
-  && v4.indexOf("['8.48'") < v4.indexOf("['8.47'"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.50';"));
+check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
+  v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'")
+  && v4.indexOf("['8.49'") < v4.indexOf("['8.48'"));
 check('journal 8.49 : grande carte, profil, rien effacé',
   v4.includes('grande carte plein écran') && v4.includes('Carte plus fluide')
   && v4.includes('le profil qui a roulé est affiché sur chaque trajet')
   && v4.includes('Rien n’est effacé'));
-const rel = JSON.parse(read('distribution/release849.json'));
-check('release 8.49, sha vide avant publication ou 64 hex après',
-  rel.version === '8.49' && rel.apk.includes('v8.49')
+const rel = JSON.parse(read('distribution/release850.json'));
+check('release 8.50, sha vide avant publication ou 64 hex après',
+  rel.version === '8.50' && rel.apk.includes('v8.50')
   && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
-check('notes release 8.49 : grande carte, profil qui a roulé, rien effacé',
-  rel.notes.includes('grande carte plein écran') && rel.notes.includes('Carte plus fluide')
-  && rel.notes.includes('profil qui a roulé')
-  && rel.notes.includes('Rien n’est effacé'));
+check('notes release 8.50 : Stations héros + Voiture 2 définitifs',
+  rel.notes.includes('Stations héros') && rel.notes.includes('Voiture affichage 2')
+  && rel.notes.includes('cadre Accueil'));
 const pkg = JSON.parse(read('tests/package.json'));
 check('package.json : v849 après v848 dans npm test',
   pkg.scripts.test.indexOf('node v848.cjs') >= 0

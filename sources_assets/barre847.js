@@ -12,6 +12,14 @@
        partir avec, et la barre peut venir d'une appli fabricant.
    Règle inchangée : barre du haut seulement, Waze reste dans son
    cadre, jamais en plein écran grand, recadrage automatique actif.
+   8.50 : barre Android maison/retour (en haut sur ce poste) —
+   sans root d'abord (policy_control immersive.navigation, combiné
+   à immersive.status existant, retour en une commande), root
+   K706/UIS7862 seulement en dernier recours, guide exact sourcé
+   XDA QF001 : boot.img du firmware EXACT patché Magisk 27 sur le
+   poste, signé Unisoc, flash dd par ADB 9876 ; firmware inconnu
+   ou boot d'un autre firmware = bootloop possible, sauvegarde
+   update.zip + photos réglages/CAN avant. Rien n'est rooté ici.
    Ici : page Réglages › GPS et Waze, gros boutons, commandes exactes
    copiables, retours arrière, diagnostic, paquet 8.47 téléchargeable.
    Si le pont natif 8.47 existe (GpsDock.barre847*, via Shizuku
@@ -45,7 +53,15 @@
   systemuiReactiver: 'adb shell pm enable --user 0 ' + PK_SYSTEMUI,
   redemarrer: 'adb reboot',
   policy: 'adb shell settings get global policy_control',
-  fenetres: 'adb shell dumpsys window windows | grep -E "com.waze|StatusBar|SystemUI"'
+  fenetres: 'adb shell dumpsys window windows | grep -E "com.waze|StatusBar|SystemUI"',
+  /* 8.50 barre maison/retour : cacher la navigation SANS root.
+     Valeur combinée : immersive.status (barre du haut Waze/Accueil,
+     déjà en place) + immersive.navigation (maison/retour), pour ne
+     pas écraser l'un par l'autre. Retour : policy_control null. */
+  policyLire: 'adb shell settings get global policy_control',
+  navCacher: 'adb shell settings put global policy_control immersive.status=com.waze,fr.gtline.accueil2008:immersive.navigation=com.waze,fr.gtline.accueil2008',
+  navRetour: 'adb shell settings put global policy_control null',
+  versionPoste: 'adb shell getprop ro.build.display.id; adb shell getprop ro.build.version.release; adb shell getprop ro.product.model'
  };
 
  const choix = () => safe(() => store.get('barre847choix', 'compagnon'), 'compagnon');
@@ -100,6 +116,8 @@
      + ' · devant ' + (e.foregroundPackage || 'inconnu')
      + ' · policy_control ' + (e.policy || '(vide)') : 'État : inconnu ici (aperçu)',
    'Fenêtre Waze (bounds réels) : ' + fmt(e && e.bounds) + ' · cadre cible : ' + fmt(r),
+   'Barre maison/retour 8.50 sans root : lire ' + CMD.policyLire + ' · cacher navigation (combiné haut+navigation) ' + CMD.navCacher + ' · RETOUR ' + CMD.navRetour,
+   'Root K706 (dernier recours, rien fait ici) : firmware QF001 exact inconnu = STOP ; boot.img du update.zip du même firmware, Magisk 27 patché sur le poste, boot signé Unisoc, dd vers /dev/block/by-name/boot via ADB :9876 ; risques bootloop/brick, sauvegarde update.zip exact + photos réglages/CAN/MCU avant',
    'Paquet 8.47 : ' + PAQUET + ' · sha256 ' + SHA + ' · PAS poussé / pas publié'
   ].join('\n');
  };
@@ -213,7 +231,11 @@
    'barre847:cmd:etat': [CMD.systemuiEtat, 'Commande copiée : état activé/désactivé de SystemUI.'],
    'barre847:cmd:desactiver': [CMD.systemuiDesactiver, 'Commande copiée : désactive SystemUI (dernier recours, réversible par pm enable).'],
    'barre847:cmd:reactiver': [CMD.systemuiReactiver, 'Commande de retour copiée : SystemUI réactivé.'],
-   'barre847:cmd:fenetres': [CMD.fenetres, 'Commande diagnostic copiée : fenêtres Waze, StatusBar et SystemUI vues par le système.']
+   'barre847:cmd:fenetres': [CMD.fenetres, 'Commande diagnostic copiée : fenêtres Waze, StatusBar et SystemUI vues par le système.'],
+   'barre847:cmd:policylire': [CMD.policyLire, 'Commande copiée : lit policy_control actuel avant de toucher à la barre maison/retour. Photographie le résultat.'],
+   'barre847:cmd:navcacher': [CMD.navCacher, 'Commande copiée : cache la barre maison/retour pour Waze et l’Accueil, en gardant la barre du haut cachée (valeur combinée). Glisser depuis le bord la remontre. Retour : policy_control null.'],
+   'barre847:cmd:navretour': [CMD.navRetour, 'Commande de retour copiée : policy_control remis à zéro, barres Android normales.'],
+   'barre847:cmd:versionposte': [CMD.versionPoste, 'Commande copiée : version exacte du poste (firmware, Android, modèle). Sans le firmware QF001 exact, aucun root : photographie aussi l’écran Informations système.']
   };
   if (copies[a]) { copier(copies[a][0], copies[a][1]); return true; }
   return false;
@@ -270,6 +292,15 @@
       + chipBtn(p, 'barre847:systemui:desactiver', arme() ? '⚠ Confirmer : désactiver SystemUI' : '3 · Désactiver SystemUI (2 touchers)')
       + chipBtn(p, 'barre847:cmd:etat', 'Copier état SystemUI')
       + chipBtn(p, 'barre847:cmd:fenetres', 'Copier fenêtres'))
+   + setRow(p, '🏠 Barre Android maison/retour (en haut) — sans root d’abord (8.50)',
+      'Recommandé, réversible, aucun root : policy_control immersive.navigation cache la barre maison/retour. La commande ci-dessous est COMBINÉE (immersive.status pour le haut + immersive.navigation pour maison/retour, Waze et Accueil seulement) pour ne pas écraser le réglage du haut déjà en place. D’abord lire la valeur actuelle et la photographier. Glisser depuis le bord remontre la barre quelques secondes ; le retour complet est policy_control null. Honnêtement : si le firmware K706 ignore policy_control (déjà vu pour le haut), cette voie ne suffira pas et la bande overlay reste la solution — le diagnostic le montrera.',
+      chipBtn(p, 'barre847:cmd:policylire', '1 · Copier lire policy_control')
+      + chipBtn(p, 'barre847:cmd:navcacher', '2 · Copier cacher maison/retour (Waze+Accueil)')
+      + chipBtn(p, 'barre847:cmd:navretour', '↩ Copier le retour (policy_control null)'))
+   + setRow(p, '⚠ Root K706 UIS7862 Android 10 — dernier recours seulement, guide exact (8.50)',
+      'Rien n’est rooté par l’application. Méthode documentée pour QF001/ROCO K706 (XDA, pas FYT) : 1) identifier le firmware QF001 EXACT (photo Informations système + commande version ci-dessous) — inconnu ou différent = STOP, un boot d’un autre firmware peut boucler au logo ; certains firmwares récents bloquent Magisk. 2) Sauvegarde avant : update.zip du même firmware gardé sur USB + PC, photos des réglages usine/CAN/MCU, applications et données copiées ; le retour se fait par réinstallation du update.zip (KEY2 à la masse + reset selon XDA) ou outil Unisoc .pac, jamais garanti. 3) Extraire boot.img du update.zip du même firmware, le patcher avec Magisk 27 officiel SUR le poste, signer le boot patché (clé Unisoc, outil XDA) ou prendre le boot signé correspondant exactement au firmware. 4) Installer Magisk 27 avant le flash, sans le lancer selon le guide XDA, puis adb connect IP:9876 et dd bs=1024 count=35840 vers /dev/block/by-name/boot, redémarrer, laisser Magisk finir, ne JAMAIS mettre à jour le boot dans Magisk. Risques : bootloop, brick, perte de garantie, réglages CAN perdus si reset, root perdu à chaque mise à jour firmware. À ne faire qu’à l’arrêt, poste alimenté, avec le firmware exact sous la main.',
+      chipBtn(p, 'barre847:cmd:versionposte', 'Copier vérifier la version exacte du poste')
+      + chipBtn(p, 'barre847:diag', 'Copier le diagnostic complet'))
    + setRow(p, 'Diagnostic autre solution / barre / cadre',
       'Copie tout : choix retenu, commandes des 3 voies et leurs retours, état relu (service, bande, policy), bounds réels de Waze contre le cadre, paquet et empreinte. Photographie cette page si ça coince.',
       chipBtn(p, 'barre847:diag', 'Copier le diagnostic 8.47'))

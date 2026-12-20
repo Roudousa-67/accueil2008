@@ -27,6 +27,10 @@ final class Etat {
     static volatile String lastResize = "aucun cette session";
     static volatile String overlayError = "";
     static volatile Rect wazeBounds;
+    static volatile boolean cadreAccueil;
+    static volatile String detection = "aucune";
+    static volatile int poseCount;
+    static volatile String dernierePose = "";
 
     private Etat() {}
 
@@ -120,7 +124,13 @@ final class Etat {
                 .append(overlayShown ? "posée ✓" : "pas posée");
         if (!overlayError.isEmpty()) s.append(" — erreur : ").append(overlayError);
         s.append('\n');
-        s.append("Waze détecté (fenêtre visible) : ").append(wazeVisible ? "oui ✓" : "non").append('\n');
+        s.append("Waze détecté : ").append(wazeVisible ? "oui ✓" : "non")
+                .append(" · détection : ").append(detection).append('\n');
+        s.append("Cadre Accueil (Waze dedans, devant = Accueil) : ")
+                .append(cadreAccueil ? "oui ✓" : "non").append('\n');
+        s.append("Bande reposée : ").append(poseCount).append(" fois")
+                .append(dernierePose.isEmpty() ? "" : ", dernière " + dernierePose)
+                .append('\n');
         s.append("Application devant : ")
                 .append(foregroundPackage.isEmpty() ? "inconnue" : foregroundPackage).append('\n');
         s.append("Fenêtre Waze (bounds réels) : ").append(fmt(wazeBounds)).append('\n');

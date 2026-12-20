@@ -29,7 +29,18 @@
       ce toucher unique, aucune app ne peut s'activer seule sans ça.
    4) Premier plan : accueil ramené devant + immersif ré-appliqué.
    5) Diagnostic état service / bounds réels vs cadre, en gros, dans
-      Réglages › GPS et Waze › première page. */
+      Réglages › GPS et Waze › première page.
+   8.50 (Roudousa : « la part du haut s'affiche toujours dès que
+   Waze est sur la page d'accueil ») : cause probable — Waze dans
+   le cadre Accueil n'est PAS l'application devant (c'est l'Accueil),
+   donc la détection « Waze devant » ne déclenchait ni bande ni
+   recadrage. Renfort : détection du CADRE Accueil lui-même
+   (onglet Accueil + .gpsbox visible + cadre mesuré, même si
+   gbLive est faux ou si devant = Accueil/SystemUI), bande overlay
+   posée EN PREMIER et immédiatement (avant le recadrage, rafale
+   0/120/400/1 200/2 800 ms), surveillance 500 ms tant que le cadre
+   Accueil est là, diagnostic cadre/bande/événements. Waze reste
+   dans son cadre, jamais forcé en grand. */
 (() => {
  'use strict';
  const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -65,6 +76,53 @@
    overlayHeight: 72, bounds: null, mode: null, policy: '', foregroundPackage: '' };
  };
 
+ /* 8.50 : Waze est-il sur la page d'accueil, dans son cadre ?
+    Signaux : onglet Accueil, .gpsbox présente et visible, cadre
+    mesurable. gbLive/mode et l'application devant sont des indices,
+    pas des conditions : quand Waze est dans le cadre, devant =
+    Accueil (ou SystemUI), pas com.waze — c'est le bug corrigé. */
+ const cadreAccueil = (avecEtat) => safe(() => {
+  const surAccueil = typeof tab !== 'undefined' && tab === 'home';
+  const box = document.querySelector('#screen .gpsbox, #screen .gpsslot');
+  let boxVisible = false;
+  if (box) {
+   const r = box.getBoundingClientRect();
+   const cs = window.getComputedStyle ? getComputedStyle(box) : null;
+   boxVisible = r.width >= 60 && r.height >= 60
+    && (!cs || (cs.display !== 'none' && cs.visibility !== 'hidden'));
+  }
+  const r = cible();
+  const e = avecEtat === false ? {} : etat();
+  const devant = e.foregroundPackage || '';
+  const wazeDevant = devant === pkWaze();
+  const accueilDevant = devant === 'fr.gtline.accueil2008'
+   || devant === 'com.android.systemui' || devant === '';
+  return {
+   oui: !!(surAccueil && boxVisible && r),
+   surAccueil, boxVisible, cadre: r,
+   gbLive: safe(() => typeof gbLive !== 'undefined' && !!gbLive, false),
+   mode: safe(() => typeof gbMode === 'function' ? gbMode() : '', ''),
+   devant, wazeDevant, accueilDevant,
+   bounds: e.bounds || null, overlay: !!e.overlay,
+   serviceActive: !!e.serviceActive
+  };
+ }, { oui: false, cadre: null, devant: '' });
+
+ let dernierePose = null;  /* dernière demande de bande {raison, t} */
+ /* Bande overlay IMMÉDIATE : posée avant tout recadrage. Pont 8.50
+    waze850Bande si présent (re-pose au premier plan côté natif),
+    sinon barre841Activer (broadcast retirer+poser). */
+ const poseBande = (raison) => {
+  const n = natif();
+  if (!n) return false;
+  dernierePose = { raison: raison || '', t: Date.now() };
+  const ok850 = safe(() => !!(n.waze850Bande && n.waze850Bande(raison || 'cadre accueil')), false);
+  if (!ok850) safe(() => { if (n.barre841Activer) n.barre841Activer(true); });
+  safe(() => { if (n.gpsImmersive) n.gpsImmersive(); });
+  safe(() => { if (window.Android && Android.setImmersive) Android.setImmersive(true); });
+  return true;
+ };
+
  let dernier = null;       /* dernier recadrage {raison, ok, avant, apres, erreur, t} */
  let dernierForce = 0;
  let activationDemandee = false;
@@ -92,6 +150,7 @@
   const now = Date.now();
   if (!manuel && now - dernierForce < 700) return dernier;
   dernierForce = now;
+  poseBande(raison || 'recadrage');   /* 8.50 : bande d'abord, tout de suite */
   safe(() => store.set('gbLastRect', null));
   const n = natif();
   let res = parse(safe(() => n && n.waze844Recadrer
@@ -101,9 +160,6 @@
    res = { ok, avant: null, apres: ok ? r : null, mode: null,
     erreur: n ? 'pont 8.44 absent (ancien APK)' : 'aperçu navigateur' };
   }
-  safe(() => { if (n && n.barre841Activer) n.barre841Activer(true); });
-  safe(() => { if (n && n.gpsImmersive) n.gpsImmersive(); });
-  safe(() => { if (window.Android && Android.setImmersive) Android.setImmersive(true); });
   if (res.ok) safe(() => store.set('gbLastRect', { pk: pkWaze(), r, t: now }));
   dernier = { raison: raison || '', ok: !!res.ok, avant: res.avant || null,
    apres: res.apres || null, mode: res.mode, erreur: res.erreur || '', cible: r, t: now };
@@ -115,8 +171,12 @@
  };
 
  const rafale = (raison) => {
+  poseBande(raison);                  /* immédiate, avant le recadrage */
   forcer(raison);
-  [400, 1200, 2800].forEach((ms) => setTimeout(() => forcer(raison + ' +' + ms + 'ms'), ms));
+  [120, 400, 1200, 2800].forEach((ms) => setTimeout(() => {
+   poseBande(raison + ' +' + ms + 'ms');
+   forcer(raison + ' +' + ms + 'ms');
+  }, ms));
  };
 
  /* Activation auto tentée : service + policy si la permission a été
@@ -149,9 +209,21 @@
  };
 
  const diagnosticTexte = () => {
-  const e = etat(), r = cible();
+  const e = etat(), r = cible(), ca = cadreAccueil();
   return [
-   'Diagnostic Waze 8.44 — ' + new Date().toLocaleString('fr-FR'),
+   'Diagnostic Waze 8.50 (barre du haut, cadre Accueil) — ' + new Date().toLocaleString('fr-FR'),
+   'Waze sur la page d’accueil (cadre détecté) : ' + (ca.oui ? 'OUI ✓' : 'non')
+    + ' · onglet Accueil ' + (ca.surAccueil ? 'oui' : 'non')
+    + ' · cadre visible ' + (ca.boxVisible ? 'oui' : 'non')
+    + ' · gbLive ' + (ca.gbLive ? 'oui' : 'non') + ' · mode ' + (ca.mode || '(auto)'),
+   'Devant : ' + (ca.devant || 'inconnu')
+    + (ca.oui && ca.accueilDevant && !ca.wazeDevant
+      ? ' — normal dans le cadre : c’est l’Accueil devant, pas Waze (détection 8.50 par le cadre)' : ''),
+   dernierePose ? 'Dernière demande de bande : ' + dernierePose.raison
+    + ' à ' + new Date(dernierePose.t).toLocaleTimeString('fr-FR') : 'Demande de bande : aucune cette session',
+   e.dernierEvenement850 ? 'Dernier événement natif 8.50 : ' + e.dernierEvenement850 : 'Événement natif 8.50 : aucun (ancien APK ou aperçu)',
+   e.bandeReposeeAt ? 'Bande reposée (natif) : ' + new Date(e.bandeReposeeAt).toLocaleString('fr-FR')
+    + (e.poseCount ? ' · ' + e.poseCount + ' pose(s)' : '') : 'Bande reposée (natif) : inconnue ici',
    'Service accessibilité : ' + (e.connu ? (e.serviceActive ? 'activé ✓' : 'PAS activé') : 'inconnu ici (aperçu)'),
    'Service connecté : ' + (e.serviceConnected ? 'oui ✓' : 'non'),
    'Bande au-dessus de la barre : ' + (e.overlay ? 'posée ✓ (' + (e.overlayHeight || 72) + ' px)' : 'pas posée')
@@ -214,7 +286,8 @@
    const wrapped = function (a, long) {
     if (typeof a === 'string' && a.indexOf('waze844:') === 0) return actions(a);
     const r = act0.apply(this, arguments);
-    if (a === 'tab:home' || a === 'nav730:home' || a === 'dock:gps') setTimeout(() => rafale('retour Accueil'), 350);
+    if (a === 'tab:home' || a === 'nav730:home' || a === 'dock:gps'
+        || a === 'nav830:grp:home') { poseBande('retour Accueil'); setTimeout(() => rafale('retour Accueil'), 60); }
     return r;
    };
    wrapped.__waze844 = true;
@@ -228,8 +301,9 @@
   const launch0 = window.gbLaunch;
   if (typeof launch0 === 'function' && !launch0.__waze844) {
    const wrapped = function () {
+    poseBande('ouverture Waze');
     const r = launch0.apply(this, arguments);
-    setTimeout(() => rafale('ouverture Waze'), 600);
+    setTimeout(() => rafale('ouverture Waze'), 120);
     return r;
    };
    wrapped.__waze844 = true;
@@ -238,26 +312,39 @@
  });
 
  document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) setTimeout(() => { activerAuto(); rafale('retour visible'); }, 300);
+  if (!document.hidden) { poseBande('retour visible'); setTimeout(() => { activerAuto(); rafale('retour visible'); }, 60); }
  });
- window.addEventListener('focus', () => setTimeout(() => rafale('focus'), 300));
- window.addEventListener('pageshow', () => setTimeout(() => rafale('pageshow'), 300));
+ window.addEventListener('focus', () => { poseBande('focus'); setTimeout(() => rafale('focus'), 60); });
+ window.addEventListener('pageshow', () => { poseBande('pageshow'); setTimeout(() => rafale('pageshow'), 60); });
+ window.addEventListener('resize', () => { if (cadreAccueil().oui) rafale('écran bougé, cadre Accueil'); });
 
- /* Surveillance : Waze plus grand que le cadre = recadrage immédiat.
-    Bande absente alors que le service est actif = repose. */
+ /* Surveillance 8.50, toutes les 500 ms : dès que Waze est dans le
+    cadre Accueil (détection par le cadre, pas par « Waze devant »),
+    bande absente = repose immédiate, Waze hors cadre = recadrage.
+    Service pas activé : activation auto tentée (throttlée), sinon
+    le diagnostic le dit — Android exige le toucher unique. */
+ let derniereActivation = 0;
  setInterval(() => {
   if (!natif() || document.hidden || !autoOn()) return;
-  if (!safe(() => typeof tab !== 'undefined' && tab === 'home', false)) return;
-  const r = cible();
-  if (!r) return;
+  const ca = cadreAccueil(false);
+  if (!ca.oui) return;
   const e = etat();
-  if (e.serviceActive && !e.overlay) safe(() => { if (natif().barre841Activer) natif().barre841Activer(true); });
-  if (e.bounds && ecart(e.bounds, r) > 16) forcer('surveillance : Waze en grand');
- }, 1500);
+  if (!e.serviceActive) {
+   if (Date.now() - derniereActivation > 30000) {
+    derniereActivation = Date.now();
+    activerAuto();
+   }
+   return;
+  }
+  if (!e.overlay) poseBande('surveillance cadre Accueil : bande absente');
+  if (e.bounds && ca.cadre && ecart(e.bounds, ca.cadre) > 16) {
+   forcer('surveillance cadre Accueil : Waze hors cadre');
+  }
+ }, 500);
 
  /* Page évidente, EN PREMIER dans GPS et Waze. */
  const page844 = (p) => {
-  const e = etat(), r = cible();
+  const e = etat(), r = cible(), ca = cadreAccueil();
   const gros = (act, txt, fond) => '<button data-act="' + act + '" style="flex:1 1 230px;min-height:72px;border-radius:14px;background:' + fond + ';color:#fff;font-size:21px;font-weight:900;padding:12px">' + txt + '</button>';
   const etatLigne = !e.connu
    ? 'Ici en aperçu, l’état réel se vérifiera sur ton autoradio. Sur le poste, cette page dit tout, en gros.'
@@ -268,9 +355,11 @@
      + '<br>Cadre cible : ' + fmtBounds(r)
      + (e.bounds && r ? ' · Écart : ' + ecart(e.bounds, r) + ' px' + (ecart(e.bounds, r) > 16 ? ' — Waze en grand, recadrage auto en cours' : ' — dans le cadre ✓') : '')
      + '<br>Application devant : ' + (e.foregroundPackage || 'inconnue')
-     + ' · policy_control : ' + (e.policy || '(vide)');
+     + ' · policy_control : ' + (e.policy || '(vide)')
+     + '<br>Waze dans le cadre Accueil : ' + (ca.oui ? 'détecté ✓ (bande posée immédiatement, surveillance 500 ms)' : 'pas détecté ici — reviens sur l’Accueil avec le cadre Waze visible')
+     + (e.dernierEvenement850 ? '<br>Dernier événement natif : ' + e.dernierEvenement850 : '');
   return '<div style="background:#7f1d1d;border:3px solid #f87171;border-radius:18px;padding:18px;margin:0 0 16px">'
-   + '<div style="font-size:25px;font-weight:900;line-height:1.25">🧭 Waze en grand + barre du haut ? C’est ici, 8.44.</div>'
+   + '<div style="font-size:25px;font-weight:900;line-height:1.25">🧭 Barre du haut dès que Waze est sur l’Accueil — 8.50.</div>'
    + '<div style="font-size:16px;line-height:1.5;margin:8px 0 14px">' + etatLigne + '</div>'
    + '<div style="display:flex;gap:12px;flex-wrap:wrap">'
    + gros('waze844:activer', e.serviceActive ? '✓ Service activé' : '1 · Activer (une fois)', '#dc2626')
@@ -298,7 +387,7 @@
 
  safe(() => {
   if (typeof SETCATS === 'undefined' || typeof setRow !== 'function') return;
-  const NOM = '🧭 Waze plein cadre — barre cachée (8.44)';
+  const NOM = '🧭 Waze plein cadre — barre cachée (8.50)';
   const c = SETCATS.find(x => x[0] === 'GPS et navigation');
   if (c && !c[1].some(su => su[0] === NOM)) c[1].unshift([NOM, page844]);
   if (window.Settings796 && Settings796.ORDER) {
@@ -310,14 +399,14 @@
   if (window.Settings720) Settings720.index = null;
  });
 
- const bInfo = document.getElementById('infoWaze844Open');
+ const bInfo = document.getElementById('infoWaze844Open') || document.getElementById('infoWaze850Open');
  if (bInfo) bInfo.addEventListener('click', () => {
   const info = document.getElementById('info830');
   if (info) info.classList.remove('on');
-  safe(() => { tab = 'settings'; openSet('GPS et navigation', '🧭 Waze plein cadre — barre cachée (8.44)'); });
+  safe(() => { tab = 'settings'; openSet('GPS et navigation', '🧭 Waze plein cadre — barre cachée (8.50)'); });
   safe(() => render());
  });
  setTimeout(() => { activerAuto(); rafale('démarrage'); }, 1500);
- window.Waze844 = { etat, cible, forcer, rafale, activerAuto, diagnosticTexte, CMD,
+ window.Waze844 = { etat, cible, cadreAccueil, poseBande, forcer, rafale, activerAuto, diagnosticTexte, CMD,
   get dernier() { return dernier; } };
 })();

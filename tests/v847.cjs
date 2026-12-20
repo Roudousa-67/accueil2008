@@ -103,22 +103,22 @@ check('aucune balise visuels843 / onglets100 (les 100 toujours enlevés)',
   idx.indexOf('visuels843') === -1 && idx.indexOf('onglets100') === -1);
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.49', v4.includes("const APP_VERSION = '8.49';"));
-check('journal 8.49 en premier, 8.48 puis 8.47 ensuite',
-  v4.indexOf("['8.49'") >= 0 && v4.indexOf("['8.49'") < v4.indexOf("['8.48'")
-  && v4.indexOf("['8.48'") < v4.indexOf("['8.47'"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.50';"));
+check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
+  v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'")
+  && v4.indexOf("['8.49'") < v4.indexOf("['8.48'"));
 check('journal 8.47 : choix clair, cadre, jamais plein écran grand',
   v4.includes('Autre solution pour la barre du haut')
   && v4.includes('jamais en plein écran grand')
   && v4.includes('overscan réversible'));
-const rel = JSON.parse(read('distribution/release849.json'));
-check('release 8.49, sha vide avant publication ou 64 hex après',
-  rel.version === '8.49' && rel.apk.includes('v8.49')
+const rel = JSON.parse(read('distribution/release850.json'));
+check('release 8.50, sha vide avant publication ou 64 hex après',
+  rel.version === '8.50' && rel.apk.includes('v8.50')
   && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)));
-check('notes release 8.49 : grande carte, profil qui a roulé, rien effacé',
-  rel.notes.includes('grande carte plein écran')
-  && rel.notes.includes('profil qui a roulé')
-  && rel.notes.includes('Rien n’est effacé'));
+check('notes release 8.50 : Stations héros + Voiture 2 définitifs',
+  rel.notes.includes('Stations héros')
+  && rel.notes.includes('Voiture affichage 2')
+  && rel.notes.includes('cadre Accueil'));
 const pkg = JSON.parse(read('tests/package.json'));
 check('package.json : v848 après v847 dans npm test',
   pkg.scripts.test.indexOf('node v847.cjs') >= 0
