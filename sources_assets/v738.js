@@ -41,7 +41,7 @@
   ensure() {
    if (typeof L !== 'undefined') return Promise.resolve();
    // Trois essais au plus par démarrage, pour ne pas redemander sans fin un fichier absent.
-   if (!this.pending) { if (this.failed >= 3) return Promise.reject(Error('bibliothèque de cartes indisponible')); this.pending = Perf725.script('lib/leaflet.js').then(() => { if (typeof L === 'undefined') { this.failed++; this.pending = null; } }, e => { this.failed++; addError('carte', e); this.pending = null; throw e; }); }
+   if (!this.pending) { if (this.failed >= 3) return Promise.reject(Error('bibliothèque de cartes indisponible')); this.pending = Perf725.script('assets/lib/leaflet.js').then(() => { if (typeof L === 'undefined') { this.failed++; this.pending = null; } }, e => { this.failed++; addError('carte', e); this.pending = null; throw e; }); }
    return this.pending;
   },
   // Même fond pour toutes les cartes (celui de la carte de l'accueil). S'il ne répond pas

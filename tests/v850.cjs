@@ -18,7 +18,7 @@ check('Voiture 2 définitif : nav830 rend Affichages850.voiturePage pour Voiture
   && nav.includes('Affichages850.voiturePage(p)'));
 const aff = read('sources_assets/affichages850.js');
 check('Stations héros : 3 moins chères, nom, logo sans fond, prix, distance',
-  aff.includes('Les 3 moins chères') && aff.includes('logos/') && !aff.includes('assets/logos/') && !aff.includes('assets/route-photos/')
+  aff.includes('Les 3 moins chères') && aff.includes("IMG850['logo-' + f]")
   && aff.includes('rv-st3-logo') && aff.includes('Ouvrir les stations')
   && aff.includes('Stations738.rows()') && aff.includes('exemples, vrais prix dans Stations'));
 check('Voiture héros définitif : voiturePage, entretien à venir, vraies pages, exemples annoncés',
@@ -34,12 +34,11 @@ check('comparateur 1 à 5 toujours testable, ouverture sur Voiture 2',
 const idx = read('sources_assets/index.html');
 check('index : balise affichages850 après barre847',
   idx.indexOf('barre847.js') >= 0 && idx.indexOf('barre847.js') < idx.indexOf('affichages850.js'));
-for (const f of ['sources_assets/route-photos/station.jpg','sources_assets/route-photos/ville.jpg',
-  'sources_assets/route-photos/tram.jpg','sources_assets/route-photos/autoroute.jpg',
-  'sources_assets/logos/aral.svg','sources_assets/logos/leclerc.svg','sources_assets/logos/esso.svg',
-  'sources_assets/car/avant.webp']) {
-  check('asset présent : ' + f, fs.existsSync(path.join(root, f)));
-}
+const img850 = read('sources_assets/images850.js');
+check('images 8.50 embarquées texte/base64, aucun binaire à pousser',
+  img850.includes('window.IMG850') && (img850.match(/data:image\//g) || []).length === 16
+  && !aff.includes('assets/route-photos/') && !aff.includes('assets/logos/')
+  && idx.indexOf('images850.js') < idx.indexOf('affichages850.js'));
 const waze = read('sources_assets/waze844.js');
 check('barre cadre Accueil JS : détection cadre, bande immédiate, surveillance 500 ms, diagnostic',
   waze.includes('cadreAccueil') && waze.includes('poseBande')
@@ -82,6 +81,65 @@ const pkg = JSON.parse(read('tests/package.json'));
 check('package.json : v850 après v849 dans npm test',
   pkg.scripts.test.indexOf('node v849.cjs') >= 0
   && pkg.scripts.test.indexOf('node v849.cjs') < pkg.scripts.test.indexOf('node v850.cjs'));
+
+const qr = read('sources_assets/reglagesrapides850.js');
+check('réglages rapides : glisser du haut 16px, panneau, fermer dehors/haut',
+  qr.includes('qr850edge') && qr.includes('height:16px')
+  && qr.includes('e.clientY - y0 > 42') && qr.includes('qr850fond')
+  && qr.includes('sy - e.clientY > 70') && qr.includes('ReglagesRapides850'));
+check('réglages rapides iPhone : ronds BT/Wi-Fi/avion/4G/localisation/DND/rotation/veille, curseurs verticaux, reboot confirmé',
+  qr.includes('qr850rond') && qr.includes("['avion', 'Mode avion']")
+  && qr.includes("['donnees', 'Données 4G']") && qr.includes("['localisation', 'Localisation']")
+  && qr.includes("['dnd', 'Ne pas déranger']") && qr.includes("['rotation', 'Rotation auto']")
+  && qr.includes("['veille', 'Veille écran']") && qr.includes('quick850Veille')
+  && qr.includes('data-qr-pilule') && qr.includes('quick850Bascule')
+  && qr.includes('confirmReboot') && qr.includes('quick850Redemarrer'));
+check('réglages rapides : lampe seulement si flash réel (lampeDispo)',
+  qr.includes("['lampe', 'Lampe']") && qr.includes('etat.lampeDispo'));
+check('réglages rapides : icônes SVG inline, aucun glyphe/emoji en carré',
+  qr.includes("bluetooth: svg('<path d=\"M6.5 6.5")
+  && qr.includes("volume: svg('<path d=\"M11 5")
+  && qr.includes('IC[k]') && qr.includes('IC.soleil') && qr.includes('IC.volume')
+  && !/[ᛒ📶☀️🔊⚙️↻]/.test(qr.replace(/\/\/[^\n]*/g, '')));
+check('réglages rapides verre liquide : milieu transparent, backdrop blur, bord lumineux, voir dessous',
+  qr.includes('backdrop-filter:blur(28px) saturate(185%)')
+  && qr.includes('rgba(255,255,255,.22)') && qr.includes('border:1px solid rgba(255,255,255,.45)')
+  && qr.includes('inset 0 1px 0 rgba(255,255,255,.65)')
+  && qr.includes('background:rgba(4,8,16,.18)') && !qr.includes('rgba(22,26,36,.92)'));
+check('index : reglagesrapides850 après affichages850',
+  idx.indexOf('affichages850.js') >= 0
+  && idx.indexOf('affichages850.js') < idx.indexOf('reglagesrapides850.js'));
+check('natif réglages rapides : état, curseurs, ronds, veille, reboot Shizuku/root',
+  java.includes('quick850Etat') && java.includes('quick850Luminosite')
+  && java.includes('quick850Volume') && java.includes('quick850Bluetooth')
+  && java.includes('quick850Wifi') && java.includes('quick850Redemarrer')
+  && java.includes('barre847Shell("reboot")') && java.includes('quick850SuReboot'));
+check('natif ronds réels : avion/4G/localisation/DND/rotation/lampe/veille, commandes exactes',
+  java.includes('quick850Bascule') && java.includes('airplane_mode_on')
+  && java.includes('"svc data "') && java.includes('location_mode')
+  && java.includes('zen_mode') && java.includes('accelerometer_rotation')
+  && java.includes('FLASH_INFO_AVAILABLE') && java.includes('setTorchMode')
+  && java.includes('quick850Veille') && java.includes('input keyevent 223'));
+check('journal/release : réglages rapides annoncés',
+  v4.includes('Réglages rapides façon iPhone en verre liquide transparent (on voit dessous, flou) : glisse depuis tout en haut')
+  && rel.notes.includes('Réglages rapides façon iPhone en verre liquide transparent par glisser du haut'));
+
+const iptv = read('sources_assets/iptvrapide850.js');
+check('IPTV instantanée : cache dernière liste, plafonds, sans compte',
+  iptv.includes('tvCache850_') && iptv.includes('CAP = { live: 2500')
+  && iptv.includes('function inject') && !iptv.includes('.pass'));
+check('IPTV progressive : Direct puis Films/Séries idle, indicateur discret, non bloquant',
+  iptv.includes("refresh(TV, 'live', true)") && iptv.includes('requestIdleCallback')
+  && iptv.includes('iptv850ind') && iptv.includes('TV.D.busy[t] = false'));
+check('index/journal/release : iptvrapide850 annoncé',
+  idx.indexOf('reglagesrapides850.js') < idx.indexOf('iptvrapide850.js')
+  && v4.includes('Télé plus rapide : ouverture instantanée')
+  && rel.notes.includes('IPTV instantanée'));
+
+const voyage = read('sources_assets/voyage805.js');
+check('Accueil : Parkings proches retirée derrière Waze, sans surveillance ni réglage',
+  voyage.includes('const pkOn = () => false') && !voyage.includes('setInterval(() => safe(parkTick)')
+  && !voyage.includes("addPage('GPS et navigation', 'Parkings'") && v4.includes('carte « Parkings proches » derrière Waze retirée'));
 
 if (fails) { console.error(fails + ' échec(s) v850'); process.exit(1); }
 console.log('v850 OK');

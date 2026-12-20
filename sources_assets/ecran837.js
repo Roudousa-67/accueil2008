@@ -182,7 +182,12 @@
        la photo ; on ne réserve en bas que l'inset réel s'il existe. */
     const policyWaze = diag.policyCouvreWaze839 === true
      || policyCouvreWaze839(diag.policyControl839);
-    if (!policyWaze || diag.statusBarVisible === true || diag.systemBarsVisible === true) {
+    /* 8.50 overscan -72 (barre poussée hors écran, confirmé K706
+       2026-12-20) : diagnostic barres cachées = aucune réserve,
+       scène pleine hauteur 720. Réserve seulement si barre
+       réellement visible, ou état inconnu sans policy. */
+    const barresCachees850 = diag.statusBarVisible === false && diag.systemBarsVisible !== true;
+    if (!barresCachees850 && (!policyWaze || diag.statusBarVisible === true || diag.systemBarsVisible === true)) {
      const barreHaut = px(diag.statusBarHeightPx) || 72;
      ins.top = Math.max(ins.top, barreHaut);
     }
@@ -195,6 +200,9 @@
   /* 8.41 : bande accessibilité posée (72 px sur le K706) : elle couvre
      la barre système en permanence, la scène réserve exactement sa
      hauteur, cadran ouvert ou non, et masque son propre en-tête. */
+  /* 8.50 : barres cachées (overscan/immersif) = inset haut ignoré,
+     sinon l'ancien inset 72 rétrécissait encore la scène. */
+  if (diag && diag.statusBarVisible === false && diag.systemBarsVisible !== true && !(diag.barre841Overlay === true)) ins.top = Math.min(ins.top, 6);
   const barre841 = !!(diag && diag.barre841Overlay === true);
   if (barre841) ins.top = Math.max(ins.top, ((Number(diag.barre841OverlayHeight) || Number(diag.statusBarHeightPx) || 72) / dpr));
   ins.top = Math.min(ins.top, H * 0.16);

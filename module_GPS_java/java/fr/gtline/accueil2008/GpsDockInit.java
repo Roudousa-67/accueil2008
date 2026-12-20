@@ -8,6 +8,9 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.bluetooth.BluetoothAdapter;
+import android.media.AudioManager;
+import android.net.wifi.WifiManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.database.Cursor;
@@ -921,6 +924,316 @@ public final class GpsDockInit extends ContentProvider {
             boolean ok = barre847ShellOk(res);
             return barre847Resultat(ok, ok ? ""
                     : "réactivation SystemUI refusée : Shizuku doit être démarré et autorisé, sinon commande ADB copiable").toString();
+        }
+
+
+        /** 8.50 réglages rapides (glisser du haut) : luminosité,
+         *  volume, Bluetooth, Wi-Fi, redémarrage. APIs publiques
+         *  d'abord, shell Shizuku/root (barre847Shell) en secours,
+         *  erreur honnête si le poste refuse. Aucun plein écran
+         *  forcé : Waze garde son cadre. */
+        private JSONObject quick850EtatJson() {
+            JSONObject out = new JSONObject();
+            try {
+                int lum = Settings.System.getInt(activity.getContentResolver(),
+                        Settings.System.SCREEN_BRIGHTNESS, 178);
+                out.put("luminosite", Math.max(5, Math.min(100,
+                        Math.round(lum * 100f / 255f))));
+                out.put("luminositeAuto", Settings.System.getInt(
+                        activity.getContentResolver(),
+                        Settings.System.SCREEN_BRIGHTNESS_MODE, 0)
+                        == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
+                out.put("peutEcrireReglages",
+                        Settings.System.canWrite(activity));
+                AudioManager am = (AudioManager) activity
+                        .getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    int max = Math.max(1, am.getStreamMaxVolume(
+                            AudioManager.STREAM_MUSIC));
+                    out.put("volume", Math.round(am.getStreamVolume(
+                            AudioManager.STREAM_MUSIC) * 100f / max));
+                }
+                WifiManager wm = (WifiManager) activity
+                        .getApplicationContext()
+                        .getSystemService(Context.WIFI_SERVICE);
+                if (wm != null) out.put("wifi", wm.isWifiEnabled());
+                BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+                if (bt != null) out.put("bluetooth", bt.isEnabled());
+                // Ronds façon iPhone : états réels lus dans les
+                // réglages Android ; absent = inconnu côté JS,
+                // jamais inventé.
+                int avion = Settings.Global.getInt(
+                        activity.getContentResolver(),
+                        Settings.Global.AIRPLANE_MODE_ON, -1);
+                if (avion >= 0) out.put("avion", avion != 0);
+                int donnees = Settings.Global.getInt(
+                        activity.getContentResolver(), "mobile_data", -1);
+                if (donnees >= 0) out.put("donnees", donnees != 0);
+                int loc = Settings.Secure.getInt(
+                        activity.getContentResolver(),
+                        Settings.Secure.LOCATION_MODE, -1);
+                if (loc >= 0) out.put("localisation",
+                        loc != Settings.Secure.LOCATION_MODE_OFF);
+                int zen = Settings.Global.getInt(
+                        activity.getContentResolver(), "zen_mode", -1);
+                if (zen >= 0) out.put("dnd", zen != 0);
+                int rot = Settings.System.getInt(
+                        activity.getContentResolver(),
+                        Settings.System.ACCELEROMETER_ROTATION, -1);
+                if (rot >= 0) out.put("rotation", rot != 0);
+                out.put("lampeDispo", quick850LampeId() != null);
+                out.put("lampe", quick850LampeAllumee);
+                out.put("shizukuPret", shizuku846Demarre());
+                Object uid = shizuku846Appel("getUid",
+                        new Class<?>[0], new Object[0]);
+                out.put("shizukuUid", uid instanceof Number
+                        ? ((Number) uid).intValue() : -1);
+            } catch (Throwable e) {
+                try { out.put("erreur", "État illisible : "
+                        + e.getClass().getSimpleName()); }
+                catch (Throwable ignore) { }
+            }
+            return out;
+        }
+        @JavascriptInterface public String quick850Etat() {
+            return quick850EtatJson().toString();
+        }
+        private String quick850Reponse(boolean ok, String erreur) {
+            JSONObject out = quick850EtatJson();
+            try {
+                out.put("ok", ok);
+                out.put("erreur", ok ? "" : erreur);
+            } catch (Throwable ignore) { }
+            return out.toString();
+        }
+        @JavascriptInterface public String quick850Luminosite(int pct) {
+            int borne = Math.max(5, Math.min(100, pct));
+            int valeur = Math.round(borne * 255f / 100f);
+            boolean ok = false;
+            try {
+                if (Settings.System.canWrite(activity)) {
+                    Settings.System.putInt(activity.getContentResolver(),
+                            Settings.System.SCREEN_BRIGHTNESS_MODE,
+                            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                    ok = Settings.System.putInt(
+                            activity.getContentResolver(),
+                            Settings.System.SCREEN_BRIGHTNESS, valeur);
+                }
+            } catch (Throwable refuse) { ok = false; }
+            if (!ok) ok = barre847ShellOk(barre847Shell(
+                    "settings put system screen_brightness_mode 0"
+                    + " && settings put system screen_brightness "
+                    + valeur));
+            if (!ok) {
+                // Secours honnête : luminosité de notre fenêtre seule.
+                final float f = borne / 100f;
+                activity.runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        WindowManager.LayoutParams lp =
+                                activity.getWindow().getAttributes();
+                        lp.screenBrightness = f;
+                        activity.getWindow().setAttributes(lp);
+                    }
+                });
+                return quick850Reponse(false,
+                    "Luminosité du poste refusée (autorise « Modifier les réglages système » ou Shizuku) : seule l’application est ajustée.");
+            }
+            return quick850Reponse(true, "");
+        }
+        @JavascriptInterface public String quick850Volume(int pct) {
+            int borne = Math.max(0, Math.min(100, pct));
+            try {
+                AudioManager am = (AudioManager) activity
+                        .getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return quick850Reponse(false,
+                        "Volume introuvable sur ce poste.");
+                int max = Math.max(1, am.getStreamMaxVolume(
+                        AudioManager.STREAM_MUSIC));
+                am.setStreamVolume(AudioManager.STREAM_MUSIC,
+                        Math.round(borne * max / 100f), 0);
+                return quick850Reponse(true, "");
+            } catch (Throwable e) {
+                return quick850Reponse(false,
+                        "Volume refusé par le poste.");
+            }
+        }
+        @JavascriptInterface public String quick850Wifi(boolean on) {
+            boolean ok = false;
+            try {
+                WifiManager wm = (WifiManager) activity
+                        .getApplicationContext()
+                        .getSystemService(Context.WIFI_SERVICE);
+                if (wm != null) ok = wm.setWifiEnabled(on);
+            } catch (Throwable refuse) { ok = false; }
+            if (!ok) ok = barre847ShellOk(barre847Shell(
+                    "svc wifi " + (on ? "enable" : "disable")));
+            return quick850Reponse(ok, ok ? ""
+                    : "Wi-Fi refusé par Android : touche encore pour ouvrir les réglages Wi-Fi.");
+        }
+        @JavascriptInterface public String quick850Bluetooth(boolean on) {
+            boolean ok = false;
+            try {
+                BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+                if (bt != null) ok = on ? bt.enable() : bt.disable();
+            } catch (Throwable refuse) { ok = false; }
+            if (!ok) ok = barre847ShellOk(barre847Shell(
+                    "svc bluetooth " + (on ? "enable" : "disable")));
+            return quick850Reponse(ok, ok ? ""
+                    : "Bluetooth refusé par Android : touche encore pour ouvrir les réglages Bluetooth.");
+        }
+        private static volatile boolean quick850LampeAllumee = false;
+        private String quick850LampeId() {
+            // Lampe seulement si un flash existe vraiment (un
+            // autoradio n'en a normalement pas : rond masqué).
+            try {
+                android.hardware.camera2.CameraManager cm =
+                        (android.hardware.camera2.CameraManager) activity
+                        .getSystemService(Context.CAMERA_SERVICE);
+                if (cm == null) return null;
+                for (String id : cm.getCameraIdList()) {
+                    Boolean flash = cm.getCameraCharacteristics(id).get(
+                            android.hardware.camera2.CameraCharacteristics
+                                    .FLASH_INFO_AVAILABLE);
+                    if (flash != null && flash) return id;
+                }
+            } catch (Throwable absent) { }
+            return null;
+        }
+        /** Ronds bascule façon iPhone. Commandes shell exactes via
+         *  Shizuku root/shell ; refus = erreur honnête, état relu. */
+        @JavascriptInterface public String quick850Bascule(
+                String quoi, boolean on) {
+            if ("bluetooth".equals(quoi)) return quick850Bluetooth(on);
+            if ("wifi".equals(quoi)) return quick850Wifi(on);
+            String cmd = null, nom = quoi;
+            if ("avion".equals(quoi)) {
+                nom = "Mode avion";
+                cmd = "settings put global airplane_mode_on "
+                        + (on ? "1" : "0")
+                        + " && am broadcast -a "
+                        + "android.intent.action.AIRPLANE_MODE "
+                        + "--ez state " + on;
+            } else if ("donnees".equals(quoi)) {
+                nom = "Données 4G";
+                cmd = "svc data " + (on ? "enable" : "disable");
+            } else if ("localisation".equals(quoi)) {
+                nom = "Localisation";
+                cmd = "settings put secure location_mode "
+                        + (on ? "3" : "0");
+            } else if ("dnd".equals(quoi)) {
+                nom = "Ne pas déranger";
+                cmd = "settings put global zen_mode "
+                        + (on ? "1" : "0");
+            } else if ("rotation".equals(quoi)) {
+                nom = "Rotation auto";
+                cmd = "settings put system accelerometer_rotation "
+                        + (on ? "1" : "0");
+            } else if ("lampe".equals(quoi)) {
+                String id = quick850LampeId();
+                if (id == null) return quick850Reponse(false,
+                        "Pas de lampe/flash sur ce poste.");
+                try {
+                    android.hardware.camera2.CameraManager cm =
+                            (android.hardware.camera2.CameraManager)
+                            activity.getSystemService(
+                                    Context.CAMERA_SERVICE);
+                    cm.setTorchMode(id, on);
+                    quick850LampeAllumee = on;
+                    return quick850Reponse(true, "");
+                } catch (Throwable refuse) {
+                    return quick850Reponse(false,
+                            "Lampe refusée par le poste.");
+                }
+            }
+            if (cmd == null) return quick850Reponse(false,
+                    "Réglage inconnu : " + quoi);
+            boolean ok = barre847ShellOk(barre847Shell(cmd));
+            return quick850Reponse(ok, ok ? ""
+                    : nom + " refusé : démarre Shizuku (root) et "
+                    + "autorise Accueil 2008 GT, ou touche le rond "
+                    + "quand son état est inconnu pour ouvrir le "
+                    + "réglage Android.");
+        }
+        /** Veille écran : touche SLEEP (223), sinon POWER (26),
+         *  via Shizuku root/shell puis su. Rallumage au toucher /
+         *  bouton marche du poste, comme sa veille normale. */
+        @JavascriptInterface public String quick850Veille() {
+            if (barre847ShellOk(barre847Shell(
+                    "input keyevent 223")))
+                return quick850Reponse(true, "");
+            if (barre847ShellOk(barre847Shell(
+                    "input keyevent 26")))
+                return quick850Reponse(true, "");
+            try {
+                Process pr = Runtime.getRuntime().exec(
+                        new String[]{"su", "-c",
+                                "input keyevent 223"});
+                if (pr.waitFor() == 0)
+                    return quick850Reponse(true, "");
+            } catch (Throwable refuse) { }
+            return quick850Reponse(false,
+                    "Veille refusée : démarre Shizuku (root) et "
+                    + "autorise Accueil 2008 GT, ou commande "
+                    + "ShizuShell : input keyevent 223");
+        }
+        @JavascriptInterface public String quick850Ouvrir(String quoi) {
+            String[] actions;
+            if ("wifi".equals(quoi)) actions = new String[]{
+                    "android.settings.WIFI_SETTINGS",
+                    "android.settings.WIRELESS_SETTINGS"};
+            else if ("bluetooth".equals(quoi)) actions = new String[]{
+                    "android.settings.BLUETOOTH_SETTINGS",
+                    "android.settings.WIRELESS_SETTINGS"};
+            else if ("avion".equals(quoi)
+                    || "donnees".equals(quoi)) actions = new String[]{
+                    "android.settings.WIRELESS_SETTINGS",
+                    "android.settings.SETTINGS"};
+            else if ("localisation".equals(quoi)) actions = new String[]{
+                    "android.settings.LOCATION_SOURCE_SETTINGS",
+                    "android.settings.SETTINGS"};
+            else if ("dnd".equals(quoi)) actions = new String[]{
+                    "android.settings.ZEN_MODE_SETTINGS",
+                    "android.settings.NOTIFICATION_SETTINGS",
+                    "android.settings.SETTINGS"};
+            else if ("rotation".equals(quoi)) actions = new String[]{
+                    "android.settings.DISPLAY_SETTINGS",
+                    "android.settings.SETTINGS"};
+            else actions = new String[]{"android.settings.SETTINGS"};
+            for (String action : actions) {
+                try {
+                    Intent intent = new Intent(action);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                    return quick850Reponse(true, "");
+                } catch (Throwable refuse) { }
+            }
+            return quick850Reponse(false,
+                    "Réglages Android introuvables sur ce poste.");
+        }
+        private boolean quick850SuReboot() {
+            try {
+                Process pr = Runtime.getRuntime().exec(
+                        new String[]{"su", "-c", "reboot"});
+                // Si le poste redémarre, on ne revient pas ici.
+                return pr.waitFor() == 0;
+            } catch (Throwable refuse) { return false; }
+        }
+        @JavascriptInterface public String quick850Redemarrer() {
+            // Confirmation double déjà faite dans le panneau JS.
+            if (barre847ShellOk(barre847Shell("reboot")))
+                return quick850Reponse(true, "");
+            if (quick850SuReboot())
+                return quick850Reponse(true, "");
+            try {
+                Object pm = activity.getSystemService(
+                        Context.POWER_SERVICE);
+                Method m = pm.getClass().getMethod(
+                        "reboot", String.class);
+                m.invoke(pm, (Object) null);
+                return quick850Reponse(true, "");
+            } catch (Throwable refuse) { }
+            return quick850Reponse(false,
+                "Redémarrage refusé : démarre Shizuku (root) et autorise Accueil 2008 GT, ou commande ShizuShell : reboot");
         }
 
         @JavascriptInterface public String diagnostic835() {

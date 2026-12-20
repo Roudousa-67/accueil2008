@@ -194,9 +194,9 @@
 
   /* ---------- Route définitif ---------- */
   var SIDE = [
-    { k: 'autour', n: 'Autour de moi', ic: '📍', c: '#2fbf71', photo: 'route-photos/ville.jpg', pos: '50% 50%', det: 'Parking Kléber · places libres', lab: 'Parking le plus proche', val: '350 m' },
-    { k: 'tram', n: 'Tram et bus', ic: '🚊', c: '#f5b301', photo: 'route-photos/tram.jpg', pos: '62% 50%', det: 'Homme de Fer → Illkirch', lab: 'Prochain tram A', val: '4 min' },
-    { k: 'voyages', n: 'Voyages', ic: '🧳', c: '#5b8cff', photo: 'route-photos/autoroute.jpg', pos: '50% 50%', det: 'Prochain voyage · 184 km · 2 h 15', lab: 'Péage estimé', val: '8,40 €' }
+    { k: 'autour', n: 'Autour de moi', ic: '📍', c: '#2fbf71', photo: IMG850.ville, pos: '50% 50%', det: 'Parking Kléber · places libres', lab: 'Parking le plus proche', val: '350 m' },
+    { k: 'tram', n: 'Tram et bus', ic: '🚊', c: '#f5b301', photo: IMG850.tram, pos: '62% 50%', det: 'Homme de Fer → Illkirch', lab: 'Prochain tram A', val: '4 min' },
+    { k: 'voyages', n: 'Voyages', ic: '🧳', c: '#5b8cff', photo: IMG850.autoroute, pos: '50% 50%', det: 'Prochain voyage · 184 km · 2 h 15', lab: 'Péage estimé', val: '8,40 €' }
   ];
   var LOGO_FILES = { 'Aral': 'aral', 'E.Leclerc': 'leclerc', 'Esso': 'esso', 'TotalEnergies': 'totalenergies', 'JET': 'jet', 'Intermarché': 'intermarche', 'Carrefour': 'carrefour', 'Auchan': 'auchan', 'Shell': 'shell', 'BP': 'bp', 'Système U': 'superu' };
   var CHEAP_EX = [
@@ -224,7 +224,7 @@
   function st3Html(list) {
     return '<span class="rv-st3">' + list.map(function (x, i) {
       var f = LOGO_FILES[x.brand];
-      var logo = f ? '<img src="logos/' + f + '.svg" alt="Logo ' + esc(x.brand) + '">'
+      var logo = f ? '<img src="' + IMG850['logo-' + f] + '" alt="Logo ' + esc(x.brand) + '">'
         : '<span style="font-size:26px;font-weight:900">' + esc(x.brand || '⛽') + '</span>';
       return '<span class="rv-st3-row"><span class="rv-st3-rank">' + (i + 1) + '</span>'
         + '<span class="rv-st3-logo">' + logo + '</span>'
@@ -245,7 +245,7 @@
       } catch (e) {}
     }
     var hero = '<button type="button" class="rv-tile rv-big-tile" data-act="nav830:open:stations" aria-label="Ouvrir Stations pour de vrai">'
-      + '<img class="rv-photo" src="route-photos/station.jpg" alt="" style="object-position:18% 50%">'
+      + '<img class="rv-photo" src="' + IMG850.station + '" alt="" style="object-position:18% 50%">'
       + '<span class="rv-shade"></span><span class="rv-in">'
       + '<span class="rv-top"><span class="rv-ic">⛽</span><span class="rv-chev">›</span></span>'
       + '<span class="rv-accent" style="background:#ff4d42"></span>'
@@ -275,10 +275,10 @@
     { t: 'Cinéma + dock photo', d: 'Touche une photo en bas, le grand écran cinéma change tout de suite' }
   ];
   var TILES = [
-    { k: 'entretien', n: 'Entretien', ic: '🔧', s: 'Plan constructeur, carnet, moteur', c: '#fb923c', photo: 'car/avant.webp', car: true, pos: '50% 50%', lab: 'Prochaine révision', val: '4 200', unit: 'km', det: 'Vidange + filtres · plan constructeur', lines: [['Vidange', '4 200 km'], ['Pneus', 'OK'], ['Freins', 'OK']] },
-    { k: 'trajets', n: 'Trajets', ic: '📒', s: 'Historique, stats, budget, éco', c: '#34d399', photo: 'route-photos/autoroute.jpg', pos: '50% 50%', lab: 'Ce mois-ci', val: '612', unit: 'km', det: '15 trajets · qui a roulé, grande carte', lines: [['Trajets', '15'], ['Temps', '11 h 20'], ['Éco', '78/100']] },
-    { k: 'pleins', n: 'Pleins', ic: '⛽', s: 'Conso, graphiques, tickets', c: '#f87171', photo: 'route-photos/station.jpg', pos: '18% 50%', lab: 'Consommation', val: '6,4', unit: 'L/100', det: 'Dernier plein · 42,10 € · E10', lines: [['Autonomie', '412 km'], ['Dernier', '42,10 €'], ['Prix', '1,689 €/L']] },
-    { k: 'papiers', n: 'Papiers', ic: '🪪', s: 'Papiers, garanties, documents, revente', c: '#facc15', photo: 'route-photos/ville.jpg', pos: '50% 50%', lab: 'Contrôle technique', val: '74', unit: 'jours', det: 'Garanties, documents, revente', lines: [['CT', '74 j'], ['Assurance', 'à jour'], ['Carte grise', 'OK']] }
+    { k: 'entretien', n: 'Entretien', ic: '🔧', s: 'Plan constructeur, carnet, moteur', c: '#fb923c', photo: IMG850.avant, car: true, pos: '50% 50%', lab: 'Prochaine révision', val: '4 200', unit: 'km', det: 'Vidange + filtres · plan constructeur', lines: [['Vidange', '4 200 km'], ['Pneus', 'OK'], ['Freins', 'OK']] },
+    { k: 'trajets', n: 'Trajets', ic: '📒', s: 'Historique, stats, budget, éco', c: '#34d399', photo: IMG850.autoroute, pos: '50% 50%', lab: 'Ce mois-ci', val: '612', unit: 'km', det: '15 trajets · qui a roulé, grande carte', lines: [['Trajets', '15'], ['Temps', '11 h 20'], ['Éco', '78/100']] },
+    { k: 'pleins', n: 'Pleins', ic: '⛽', s: 'Conso, graphiques, tickets', c: '#f87171', photo: IMG850.station, pos: '18% 50%', lab: 'Consommation', val: '6,4', unit: 'L/100', det: 'Dernier plein · 42,10 € · E10', lines: [['Autonomie', '412 km'], ['Dernier', '42,10 €'], ['Prix', '1,689 €/L']] },
+    { k: 'papiers', n: 'Papiers', ic: '🪪', s: 'Papiers, garanties, documents, revente', c: '#facc15', photo: IMG850.ville, pos: '50% 50%', lab: 'Contrôle technique', val: '74', unit: 'jours', det: 'Garanties, documents, revente', lines: [['CT', '74 j'], ['Assurance', 'à jour'], ['Carte grise', 'OK']] }
   ];
   function photoHtml(t) {
     if (t.car) return '<span class="vv-darkbg"></span><img class="vv-carimg" src="' + t.photo + '" alt="">';

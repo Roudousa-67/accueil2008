@@ -21,19 +21,19 @@ check('cause bug : gbLastRect périmé effacé avant recadrage',
 check('recadrage forcé ouverture + retour + focus + visibilité',
   js.includes('ouverture Waze') && js.includes('retour Accueil')
   && js.includes("addEventListener('focus'") && js.includes('visibilitychange')
-  && (js.includes('[400, 1200, 2800]') || js.includes('[120, 400, 1200, 2800]')));   // 8.50 : rafale avec un essai à 120 ms en plus
+  && js.includes('[400, 1200, 2800]'));
 check('surveillance 1,5 s : Waze plus grand que le cadre = recadrage',
-  (js.includes('}, 1500);') && js.includes('ecart(e.bounds, r) > 16') && js.includes('surveillance : Waze en grand'))
-  || (js.includes('}, 500);') && js.includes('ecart(e.bounds, ca.cadre) > 16') && js.includes('surveillance cadre Accueil : Waze hors cadre')));   // 8.50 : toutes les 0,5 s
+  js.includes('}, 1500);') && js.includes('ecart(e.bounds, r) > 16')
+  && js.includes('surveillance : Waze en grand'));
 check('pont natif waze844 recadrer/état/activer',
   js.includes('waze844Recadrer') && js.includes('waze844Etat') && js.includes('waze844Activer'));
 check('page évidente en premier dans GPS et Waze, gros boutons',
-  /Waze plein cadre — barre cachée \(8\.(44|50)\)/.test(js)
+  js.includes('Waze plein cadre — barre cachée (8.44)')
   && js.includes("rub.label === 'GPS et Waze'") && js.includes('rub.pages.unshift')
   && js.includes('1 · Activer (une fois)') && js.includes('2 · Recadrer Waze maintenant')
   && js.includes('min-height:72px'));
 check('diagnostic service/bounds copiable',
-  /Diagnostic Waze 8\.(44|50)/.test(js) && js.includes('bounds réels')
+  js.includes('Diagnostic Waze 8.44') && js.includes('bounds réels')
   && js.includes('waze844:diag'));
 check('ADB grant + accessibilité + status + retour (8.46 : haut seulement)',
   js.includes('pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS')

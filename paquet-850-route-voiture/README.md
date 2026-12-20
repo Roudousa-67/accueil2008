@@ -127,7 +127,8 @@ QF001 / ROCO K706 (XDA, **pas FYT**) :
 
 ## À pousser, sur ordre seulement
 
-`sources_assets/nav830.js`, `sources_assets/affichages850.js`,
+`sources_assets/reglagesrapides850.js`,
+`sources_assets/iptvrapide850.js`, `sources_assets/nav830.js`, `sources_assets/affichages850.js`,
 `sources_assets/waze844.js`, `sources_assets/barre847.js`,
 `sources_assets/route-photos/`, `sources_assets/logos/`,
 `sources_assets/car/avant.webp`, `sources_assets/index.html`,

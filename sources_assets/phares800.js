@@ -34,15 +34,21 @@
  function draw(box, V, li, br) {
   const g = L.cv.getContext('2d'), W = L.cv.width, H = L.cv.height, k = W / box.clientWidth; g.clearRect(0, 0, W, H);
   const carEl = box.querySelector('[data-car360]'), bx = box.getBoundingClientRect(), cr = carEl ? carEl.getBoundingClientRect() : null;
+  if (carEl) carEl.style.zIndex = '3'; /* 8.50 : faisceaux derrière la carrosserie */
   if (!cr || !cr.width) return;
   const cx = (cr.left + cr.width / 2 - bx.left) * k, top = (cr.top - bx.top) * k, cw = cr.width * k, ch = cr.height * k;
   const hy = safe(() => { const l = loc, b = V.bearing * Math.PI / 180, d = 4000 / 111320; return V.map.project([l.lon + d * Math.sin(b) / Math.cos(l.lat * Math.PI / 180), l.lat + d * Math.cos(b)]).y * k; }, H * .3);
   if (li.on) {
-   const reach = li.hi ? .9 : .6, yEnd = top - (top - hy) * reach, sy = top + ch * .25;
-   for (const s of [-1, 1]) {   // un faisceau par phare : de l'avant de la voiture, droit sur la route, en s'élargissant un peu
-    const x0 = cx + s * cw * .24, xe = cx + s * cw * (li.hi ? .3 : .26), we = cw * (li.hi ? .3 : .22), gr = g.createLinearGradient(0, sy, 0, yEnd);
-    gr.addColorStop(0, `rgba(255,246,220,${li.hi ? .8 : .7})`); gr.addColorStop(.5, `rgba(255,240,205,${li.hi ? .38 : .3})`); gr.addColorStop(1, 'rgba(255,235,190,0)');
-    g.fillStyle = gr; g.beginPath(); g.moveTo(x0 - cw * .06, sy); g.lineTo(x0 + cw * .06, sy); g.lineTo(xe + we, yEnd); g.lineTo(xe - we, yEnd); g.closePath(); g.fill();
+   /* 8.50 alignement mesuré sur sprite route-360 vue arrière
+      (frame 12, voiture x 24,6–75,3 % de l'élément) : phares avant
+      projetés à 33 %/67 %, origine cachée derrière la carrosserie
+      (38 % hauteur) pour que les cônes sortent de l'avant, pas
+      au-dessus du toit décalés (photo K706 2026-12-20). */
+   const reach = li.hi ? .9 : .6, yEnd = top - (top - hy) * reach, sy = top + ch * .45;
+   for (const s of [-1, 1]) {
+    const x0 = cx + s * cw * .13, xe = cx + s * cw * (li.hi ? .22 : .2), we = cw * (li.hi ? .26 : .19), gr = g.createLinearGradient(0, sy, 0, yEnd);
+    gr.addColorStop(0, `rgba(255,246,220,${li.hi ? .75 : .65})`); gr.addColorStop(.5, `rgba(255,240,205,${li.hi ? .34 : .27})`); gr.addColorStop(1, 'rgba(255,235,190,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x0 - cw * .035, sy); g.lineTo(x0 + cw * .035, sy); g.lineTo(xe + we, yEnd); g.lineTo(xe - we, yEnd); g.closePath(); g.fill();
    }
    const py = top - (top - hy) * .25, pool = g.createRadialGradient(cx, py, 2, cx, py, cw * 1.1);   // lumière posée sur la chaussée
    pool.addColorStop(0, 'rgba(255,240,205,.35)'); pool.addColorStop(1, 'rgba(255,240,205,0)'); g.save(); g.translate(cx, py); g.scale(1, .32); g.translate(-cx, -py); g.fillStyle = pool; g.fillRect(cx - cw * 1.2, py - cw * 1.2, cw * 2.4, cw * 2.4); g.restore();
@@ -54,8 +60,11 @@
   // Feux arrière sur la voiture (vue de derrière)
   const tl = L.tail, show = li.on || br; tl.style.display = show ? 'block' : 'none'; if (!show) return;
   tl.style.left = (cr.left - bx.left) + 'px'; tl.style.top = (cr.top - bx.top) + 'px'; tl.style.width = cr.width + 'px'; tl.style.height = cr.height + 'px';
-  const a = br ? 1 : .6, r = br ? .2 : .1;
-  [...tl.children].forEach((e, i) => { e.style.cssText = `position:absolute;display:block;left:${i ? 70 : 30}%;top:55%;width:${r * 100}%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,${br ? 90 : 40},${br ? 70 : 30},${a}) 0%,rgba(255,30,20,${a * .55}) 35%,rgba(255,20,10,0) 70%);mix-blend-mode:screen`; });
+  /* 8.50 centres feux arrière mesurés pixels rouges frame 12 :
+     32,3 %/67,4 % largeur, 51 % hauteur ; halo resserré pour que
+     le rouge frein reste sur le feu, pas en blob décalé. */
+  const a = br ? 1 : .6, r = br ? .13 : .08;
+  [...tl.children].forEach((e, i) => { e.style.cssText = `position:absolute;display:block;left:${i ? 67.4 : 32.3}%;top:51%;width:${r * 100}%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,${br ? 90 : 40},${br ? 70 : 30},${a}) 0%,rgba(255,30,20,${a * .55}) 35%,rgba(255,20,10,0) 70%);mix-blend-mode:screen`; });
  }
  function frame() {
   L.raf = 0;

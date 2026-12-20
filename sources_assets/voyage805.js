@@ -253,7 +253,7 @@
 
  // ======================= Parkings proches =======================
  const K = { list: [], at: 0, from: null, busy: false, occ: {}, occAt: 0, hideUntil: 0, show: false };
- const pkOn = () => store.get('parking805', true) !== false;
+ const pkOn = () => false; // 8.50 : carte Parkings proches retirée de l’accueil (demande Roudousa), derrière Waze
  const nearSxb = l => hav(l.lat, l.lon, 48.583, 7.746) < 25;
  const pick = (o, re) => { for (const k of Object.keys(o || {})) if (re.test(k) && o[k] != null && o[k] !== '') return o[k]; return null; };
  const normName = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^parking\s+(de\s+la\s+|du\s+|des\s+|de\s+l'|de\s+)?/, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -285,7 +285,7 @@
    if (nearSxb(l) && Date.now() - K.occAt > 180000) { K.occAt = Date.now(); K.occ = await safe(() => loadOcc(), Promise.resolve({})).catch(() => ({})); render(); }
   } catch (e) { K.at = Date.now() - 15 * 60000; } finally { K.busy = false; }
  }
- setInterval(() => safe(parkTick), 6000);
+ // 8.50 : plus de surveillance parkings sur l’accueil.
  function parkList() {
   const l = here(); if (!l) return [];
   const occ = Object.values(K.occ || {}), all = K.list.map(x => Object.assign({}, x));
@@ -301,8 +301,7 @@
   K.shown = list;
  });
  acts.park805 = a => { const [op, i] = a.split(':'); if (op === 'hide') { K.hideUntil = Date.now() + 15 * 60000; K.show = false; render(); return; } if (op === 'go') { const x = (K.shown || [])[+i]; if (x) openWaze(x.lat, x.lon); } };
- safe(() => NV().addPage('GPS et navigation', 'Parkings', p => setRow(p, 'Parkings proches', 'Quand tu roules à moins de 15 km/h en ville pendant un trajet, une carte à droite de l’accueil montre les parkings les plus proches. À Strasbourg, avec les places libres en direct.', togBtn(p, 'pset805', pkOn()))));
- acts.pset805 = () => { store.set('parking805', !pkOn()); render(); };
+ // 8.50 : réglage Parkings proches retiré avec la carte.
 
  window.Voyage805 = { S, G, K, voyages, summary, home, endpoints, guideTick, parkTick, parkList, loadOcc, normName, compare, route, tollPage, voyagesPage, voyageDetail, carPost, phoneTopic, mapSvg };
 })();
