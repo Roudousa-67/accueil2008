@@ -18,7 +18,7 @@ check('Voiture 2 définitif : nav830 rend Affichages850.voiturePage pour Voiture
   && nav.includes('Affichages850.voiturePage(p)'));
 const aff = read('sources_assets/affichages850.js');
 check('Stations héros : 3 moins chères, nom, logo sans fond, prix, distance',
-  aff.includes('Les 3 moins chères') && aff.includes('assets/logos/')
+  aff.includes('Les 3 moins chères') && aff.includes('logos/') && !aff.includes('assets/logos/') && !aff.includes('assets/route-photos/')
   && aff.includes('rv-st3-logo') && aff.includes('Ouvrir les stations')
   && aff.includes('Stations738.rows()') && aff.includes('exemples, vrais prix dans Stations'));
 check('Voiture héros définitif : voiturePage, entretien à venir, vraies pages, exemples annoncés',
@@ -36,7 +36,7 @@ check('index : balise affichages850 après barre847',
   idx.indexOf('barre847.js') >= 0 && idx.indexOf('barre847.js') < idx.indexOf('affichages850.js'));
 for (const f of ['sources_assets/route-photos/station.jpg','sources_assets/route-photos/ville.jpg',
   'sources_assets/route-photos/tram.jpg','sources_assets/route-photos/autoroute.jpg',
-  'sources_assets/logos/aral.png','sources_assets/logos/leclerc.png','sources_assets/logos/esso.png',
+  'sources_assets/logos/aral.svg','sources_assets/logos/leclerc.svg','sources_assets/logos/esso.svg',
   'sources_assets/car/avant.webp']) {
   check('asset présent : ' + f, fs.existsSync(path.join(root, f)));
 }
