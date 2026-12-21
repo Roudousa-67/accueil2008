@@ -41,7 +41,7 @@ check('suppressions listées (visuels843 + onglets100)',
   && read('SUPPRESSIONS-845.txt').includes('sources_assets/onglets100.js'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.55';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.56';"));
 check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
   v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'") && v4.indexOf("['8.49'") < v4.indexOf("['8.48'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'"));

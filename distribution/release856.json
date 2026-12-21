@@ -1,0 +1,6 @@
+{
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.56/Accueil2008GT_v8.56.apk",
+  "notes": "Version 8.56 : trajet en cours intelligent sur l’Accueil (seulement si trajet/navigation actif réel, destination/arrivée/km restants/carburant seulement si données réelles, sinon inconnu), Télé rangée Reprendre Direct/Film/Série au bon endroit (stockage tv822 réutilisé, design IPTV validé et chaînes à la place des pays gardés), recherche Paramètres dès 1 lettre avec derniers réglages utilisés en premier, Santé du poste dans Paramètres › Système et aide (stockage, mémoire, Shizuku, barre du haut/overscan, rapport exportable sans secret, inconnu si pont absent).",
+  "sha256": "",
+  "version": "8.56"
+}

@@ -9,9 +9,10 @@
    - ~100 fonds d'écran + photos perso, nombre de raccourcis
    - vérification CAN au démarrage, sauvegarde / restauration, mises à jour */
 'use strict';
-const APP_VERSION = '8.55';
+const APP_VERSION = '8.56';
 const APP_AUTHOR = 'Roudoussa 67';
 const CHANGELOG = [
+['8.56','Décembre 2026',['Trajet en cours intelligent sur l’accueil : seulement quand un trajet ou une navigation est réellement actif, destination, arrivée estimée, km restants et carburant estimé quand les données existent vraiment (sinon « inconnu » écrit, rien d’inventé).','Télé : rangée Reprendre Direct / Film / Série en haut, reprise au bon endroit (dernière chaîne, film et épisode), design IPTV validé inchangé, chaînes à la place des pays gardé.','Paramètres : recherche dès 1 lettre et derniers réglages utilisés en premier, sous la recherche et en tête des résultats.','Santé du poste dans Paramètres › Système et aide : stockage, mémoire, Shizuku, barre du haut / overscan, rapport exportable sans aucun secret, « inconnu » quand le poste ne donne pas la donnée.']],
 ['8.55','Décembre 2026',['Toutes les modifications 8.50 à 8.54 enfin publiées ensemble : Route affichage 4 « Stations héros », Voiture affichage 2 « Voiture héros », réglages rapides en verre liquide personnalisables au doigt, Télé IPTV instantanée, chaînes à la place des pays en Direct, paramètres IPTV ludiques avec la roue dentée à côté de Rechercher, Trajets 8.49.','Correction : la page Paramètres de la Télé (roue dentée) s’ouvre de nouveau sans erreur, et la publication automatique est réparée (tests alignés sur les comportements validés : Parkings proches retirée, surveillance Waze 500 ms, bande reposée toutes les 700 ms).']],
 ['8.54','Décembre 2026',['Télé Direct : toucher un pays replie le choix des pays et met ses chaînes à la même place à gauche, lecteur en grand au milieu/droite, « ‹ Pays » pour revenir. Une seule colonne à gauche, jamais pays + chaînes en pâté.']],
 ['8.53','Décembre 2026',['Télé Direct : toucher un pays remplace le choix des pays par ses chaînes à la même place à gauche, lecteur en grand au milieu/droite, « ‹ Pays » pour revenir.','Paramètres IPTV ludiques : roue dentée à côté de Rechercher, grandes cartes Masquer / ranger, Mes listes, Actualiser et Personnaliser avec exemples.']],

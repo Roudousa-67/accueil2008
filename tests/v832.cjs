@@ -16,7 +16,7 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  const ok=m=>assert.equal(t.errors.length,0,(m||'')+'\n'+t.errors.join('\n'));
  const scr=()=>run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'),'8.55','version');
+ assert.equal(run('APP_VERSION'),'8.56','version');
  // --- drapeaux reconnus par les deux premières lettres
  assert.equal(run("Tv822.countryOf('FR | France')"),'FR');
  assert.equal(run("Tv822.countryOf('[TR] Türkiye')"),'TR');
