@@ -1,6 +1,6 @@
 {
-  "version": "8.55",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.55/Accueil2008GT_v8.55.apk",
-  "sha256": "289841380bc79c5a2160afd70ee852b46799bb78418252ab2ad52cbf0bb18fb9",
-  "notes": "Version 8.55 : toutes les modifications 8.50-8.54 (Route 4 Stations héros, Voiture 2 Voiture héros, réglages rapides verre liquide personnalisables au doigt, pleine hauteur, IPTV instantanée, chaînes à la place des pays, paramètres IPTV ludiques roue dentée à côté de Rechercher, Trajets 8.49, correction Leaflet lib/leaflet.js) + page Paramètres de la Télé réparée (gear_svg défini) et tests alignés sur les comportements validés."
+  "version": "8.56",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.56/Accueil2008GT_v8.56.apk",
+  "sha256": "71d7ce755e7e0b97848082692f15f34ba63b4a15e6123264681c8859fd7e68c1",
+  "notes": "Version 8.56 : trajet en cours intelligent sur l’Accueil (seulement si trajet/navigation actif réel, destination/arrivée/km restants/carburant seulement si données réelles, sinon inconnu), Télé rangée Reprendre Direct/Film/Série au bon endroit (stockage tv822 réutilisé, design IPTV validé et chaînes à la place des pays gardés), recherche Paramètres dès 1 lettre avec derniers réglages utilisés en premier, Santé du poste dans Paramètres › Système et aide (stockage, mémoire, Shizuku, barre du haut/overscan, rapport exportable sans secret, inconnu si pont absent)."
 }
