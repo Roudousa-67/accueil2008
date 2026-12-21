@@ -77,7 +77,7 @@ check('aucune balise visuels843 / onglets100 (les 100 toujours enlevés)',
   idx.indexOf('visuels843') === -1 && idx.indexOf('onglets100') === -1);
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.56';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.57';"));
 check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
   v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'")
   && v4.indexOf("['8.49'") < v4.indexOf("['8.48'"));

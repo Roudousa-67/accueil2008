@@ -18,7 +18,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  // jsdom n'implémente pas play()/pause() : même bouchon que v825, sinon
  // « Not implemented: HTMLMediaElement's pause() » compte comme erreur JS.
  run("HTMLMediaElement.prototype.play=function(){this.__p=true;Object.defineProperty(this,'paused',{configurable:true,get(){return !this.__p}});return Promise.resolve();};HTMLMediaElement.prototype.pause=function(){this.__p=false;};HTMLMediaElement.prototype.load=function(){};");
- assert.equal(run('APP_VERSION'), '8.56', 'version'); // 8.34 : version courante
+ assert.equal(run('APP_VERSION'), '8.57', 'version'); // 8.34 : version courante
  // --- Loisirs : seulement Télé, Radios, Jeux, Dashcam
  run("act('tab:fun')");
  let o = scr();

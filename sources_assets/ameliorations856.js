@@ -1,20 +1,10 @@
-/* 8.56 : quatre améliorations validées par Roudousa (la 5, alerte prix,
-   n'est PAS incluse) :
-   1  · Trajet en cours intelligent sur l'Accueil : carte affichée
-        seulement si un trajet / une navigation est réellement actif
-        (parcours GPS en cours « trk »/« trkCur », trajet « trip », ou
-        navigation lancée depuis l'application et voiture en mouvement).
-        Destination, arrivée estimée, km restants et carburant estimé
-        seulement quand la donnée existe vraiment : aucune destination
-        n'est stockée par Waze ni par l'application avant la 8.56, donc
-        la destination est retenue quand la navigation est lancée
-        DEPUIS l'application (wazeTo / lien Waze ou geo:), sinon elle
-        est écrite « inconnue ». Km restants et arrivée : itinéraire
-        TomTom réel si la clé existante (tomtomKey740) est là, sinon
-        distance à vol d'oiseau écrite comme telle et arrivée inconnue.
-        Carburant : seulement si la consommation est connue
-        (consumption() : ordinateur de bord ou consFallback, ou
-        fuelCons manuel), jamais la valeur par défaut inventée.
+/* 8.57 : trois améliorations gardées (21, 25, 17).
+   La fonction 1 (carte Trajet en cours sur l'Accueil, ajoutée en
+   8.56) est RETIRÉE complètement à la demande de Roudousa
+   (2026-12-21 : « N'ajoute pas le un je le veux pas ») : plus de
+   carte, plus de capture de destination, et la destination
+   éventuellement retenue par la 8.56 (dest856) est effacée.
+   La fonction 5 (alerte prix) n'est toujours PAS incluse.
    21 · Reprendre tout TV : une rangée Direct / Film / Série en haut de
         la Télé, reprise au bon endroit. Réutilise le stockage tv822
         existant : positions « res » de tvPrefs822_<liste> (films et
@@ -38,6 +28,9 @@
  'use strict';
  const safe = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
  if (typeof store === 'undefined') return;
+ /* Retrait fonction 1 (8.57) : effacer la destination que la 8.56
+    avait pu retenir, ne plus jamais en retenir. */
+ safe(() => store.set('dest856', null));
  const e = s => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
  const pal = () => safe(() => curP, null) || safe(() => palette(), null)
@@ -46,10 +39,6 @@
   .replace(/[̀-ͯ]/g, '').toLowerCase().trim();
  const dire = m => safe(() => { if (typeof toast === 'function') toast(m); });
  const fr1 = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
- const kmTxt = k => (k < 10 ? fr1(k) : Math.round(k).toLocaleString('fr-FR')) + ' km';
- const hmTxt = min => { min = Math.max(0, Math.round(min));
-  return min >= 60 ? Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0') : min + ' min'; };
- const heureTxt = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
  const empreinte = txt => { let h = 0; for (let i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0; return txt.length + ':' + h; };
  const copier = (txt, okMsg) => safe(() => {
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -61,180 +50,6 @@
    document.execCommand('copy'); ta.remove(); dire(okMsg);
   }
  }, null);
-
- /* ==================================================================
-    1 · Trajet en cours intelligent
-    ================================================================== */
- const DEST_KEY = 'dest856';           // destination lancée depuis l'appli
- const dest = () => safe(() => store.get(DEST_KEY, null), null);
- function retenirDestination(label, lat, lon) {
-  label = String(label || '').trim().slice(0, 90);
-  const la = Number(lat), lo = Number(lon);
-  const coords = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
-  if (!label && !coords) return;
-  /* Maison / Travail : on retient le nom, pas l'adresse personnelle. */
-  if (label && label === safe(() => store.get('addrHome', ''), '')) label = 'Maison';
-  if (label && label === safe(() => store.get('addrWork', ''), '')) label = 'Travail';
-  safe(() => store.set(DEST_KEY, { label: label || 'Destination', lat: coords ? la : null,
-   lon: coords ? lo : null, at: Date.now() }));
-  routeCache = null;
- }
- /* Navigation lancée depuis l'application : wazeTo(adresse) et les
-    liens Waze / geo: ouverts par le pont natif. Waze lancé à la main
-    dans le cadre ne partage pas sa destination : elle reste inconnue. */
- safe(() => {
-  const w0 = window.wazeTo;
-  if (typeof w0 === 'function' && !w0.__amel856) {
-   const w = function (q) { retenirDestination(q); return w0.apply(this, arguments); };
-   w.__amel856 = true; window.wazeTo = w;
-  }
- });
- let pontCapture = false;
- function capturerPont() {
-  if (pontCapture) return;
-  const A = safe(() => window.Android, null);
-  if (!A || typeof A.openUrl !== 'function') return;
-  const o0 = A.openUrl;
-  const o = function (url) {
-   safe(() => {
-    const u = String(url || '');
-    let m = u.match(/waze\.com\/ul\?[^#]*\bll=(-?[\d.]+),(-?[\d.]+)/i)
-      || u.match(/^geo:(-?[\d.]+),(-?[\d.]+)/i)
-      || u.match(/google\.navigation:q=(-?[\d.]+),(-?[\d.]+)/i);
-    if (m) {
-     const q = (u.match(/[?&]q=([^&]+)/) || [])[1];
-     let label = q ? decodeURIComponent(q).replace(/^-?[\d.]+,-?[\d.]+/, '').replace(/^\(|\)$/g, '').trim() : '';
-     retenirDestination(label || 'Destination', +m[1], +m[2]);
-     return;
-    }
-    m = u.match(/waze\.com\/ul\?[^#]*\bq=([^&]+)/i);
-    if (m) retenirDestination(decodeURIComponent(m[1]));
-   });
-   return o0.apply(this, arguments);
-  };
-  o.__amel856 = true;
-  safe(() => { A.openUrl = o; });
-  pontCapture = safe(() => A.openUrl === o, false);
- }
-
- const stopMs = () => (parseInt(store.get('trkStop', 5), 10) || 5) * 60e3;
- /* Trajet réellement actif : parcours GPS en cours (trk / trkCur),
-    sinon trajet « trip » récent, sinon navigation lancée depuis
-    l'appli il y a peu ET voiture en mouvement ou cadre GPS ouvert.
-    Sinon : rien, la carte n'existe pas. */
- function trajetActif() {
-  const now = Date.now();
-  const t = safe(() => (typeof trk !== 'undefined' ? trk : null), null)
-    || safe(() => store.get('trkCur', null), null);
-  if (t && t.t0) {
-   const vivant = safe(() => (typeof trkAlive === 'function' ? trkAlive() : 0), 0) || t.t1 || t.t0;
-   if (now - vivant < stopMs() + 60000)
-    return { t0: t.t0, km: Number(t.km) || 0, from: t.from || '', to: t.to || '', src: 'parcours' };
-  }
-  const tr = safe(() => (typeof trip !== 'undefined' ? trip : null), null)
-    || safe(() => store.get('trip', null), null);
-  if (tr && tr.start && now - (tr.last || tr.start) < 10 * 60000 && (Number(tr.dist) || 0) >= 0.3)
-   return { t0: tr.start, km: Number(tr.dist) || 0, from: '', to: '', src: 'trajet' };
-  const d = dest();
-  const nav = d && now - d.at < 30 * 60000
-    && (safe(() => typeof moving === 'function' && moving(), false)
-      || safe(() => typeof gbLive !== 'undefined' && !!gbLive, false));
-  if (nav) return { t0: d.at, km: 0, from: '', to: '', src: 'navigation' };
-  return null;
- }
- /* Consommation connue seulement : ordinateur de bord ou réglage
-    explicite. fuelCons() seul ne suffit pas (défaut 6,0 inventé). */
- function consoConnue() {
-  const c = safe(() => (typeof consumption === 'function' ? consumption() : null), null);
-  if (c && c > 0.5 && c < 40) return c;
-  if (store.get('fuelConsAuto', true) === false) {
-   const m = Number(store.get('fuelCons', null));
-   if (m > 0.5 && m < 40) return m;
-  }
-  const tr = safe(() => (typeof trip !== 'undefined' ? trip : null), null);
-  if (tr && tr.cons > 0.5 && tr.cons < 40) return tr.cons;
-  return null;
- }
- /* Itinéraire réel (km route + temps avec trafic) via la clé TomTom
-    déjà réglée pour « Péage ou nationale », au plus toutes les 2 min.
-    Sans clé ou sans réseau : pas d'estimation routière, on le dit. */
- let routeCache = null, routeBusy = false;
- function majRoute(d) {
-  const l = safe(() => (typeof loc !== 'undefined' ? loc : null), null);
-  const key = String(store.get('tomtomKey740', '') || '').trim();
-  if (!d || d.lat == null || !l || !Number.isFinite(l.lat) || !key || routeBusy) return;
-  const dk = d.lat + ',' + d.lon;
-  if (routeCache && routeCache.dk === dk && Date.now() - routeCache.at < 120000) return;
-  if (typeof getJSON !== 'function') return;
-  routeBusy = true;
-  const u = 'https://api.tomtom.com/routing/1/calculateRoute/' + l.lat + ',' + l.lon
-   + ':' + d.lat + ',' + d.lon + '/json?key=' + encodeURIComponent(key)
-   + '&traffic=true&travelMode=car&routeType=fastest';
-  getJSON(u, 20000).then(j => {
-   const s = j && j.routes && j.routes[0] && j.routes[0].summary;
-   if (s) routeCache = { dk, at: Date.now(), km: s.lengthInMeters / 1000, min: s.travelTimeInSeconds / 60 };
-  }).catch(() => { routeCache = { dk, at: Date.now(), err: true }; })
-   .then(() => { routeBusy = false; paintTrajet(true); });
- }
- let trajetCache = false;   // ✕ : masquée pour ce trajet seulement
- function trajetHtml(p, t) {
-  const d = dest();
-  const dOk = d && Date.now() - d.at < 6 * 3600000 ? d : null;
-  if (dOk) majRoute(dOk);
-  const l = safe(() => (typeof loc !== 'undefined' ? loc : null), null);
-  const vol = dOk && dOk.lat != null && l && Number.isFinite(l.lat) && typeof hav === 'function'
-    ? hav(l.lat, l.lon, dOk.lat, dOk.lon) : null;
-  if (vol !== null && vol < 0.25) safe(() => store.set(DEST_KEY, null));  // arrivé
-  const route = routeCache && dOk && routeCache.dk === dOk.lat + ',' + dOk.lon && !routeCache.err
-    ? routeCache : null;
-  const cons = consoConnue();
-  const cell = (lab, val, sub) => `<span style="flex:1;min-width:0"><span style="display:block;font-size:11.5px;font-weight:800;letter-spacing:.05em;color:${p.mut}">${lab}</span><b style="display:block;font-size:19px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${val}</b><span style="display:block;font-size:12.5px;color:${p.mut};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub || ''}</span></span>`;
-  const arrivee = route ? heureTxt(Date.now() + route.min * 60000) : 'inconnue';
-  const arriveeSub = route ? 'dans ' + hmTxt(route.min) + ' · trafic actuel'
-    : dOk ? 'pas d’itinéraire calculé' : 'destination inconnue';
-  const kmRest = route ? kmTxt(route.km)
-    : vol !== null ? kmTxt(vol) : 'inconnus';
-  const kmSub = route ? 'par la route' : vol !== null ? 'à vol d’oiseau'
-    : kmTxt(t.km) + ' parcourus';
-  const carb = cons
-    ? fr1((route ? route.km : t.km) * cons / 100) + ' L'
-    : 'inconnu';
-  const carbSub = cons
-    ? (route ? 'estimés pour arriver' : 'consommés depuis le départ') + ' · ' + fr1(cons) + ' L/100'
-    : 'consommation inconnue';
-  const titre = '🧭 Trajet en cours · ' + hmTxt((Date.now() - t.t0) / 60000)
-    + (t.km ? ' · ' + kmTxt(t.km) : '');
-  const sous = t.from || t.to
-    ? e(t.from || 'Départ') + ' → ' + e(t.to || 'en cours')
-    : 'Parcours GPS en cours';
-  return `<div data-amel856-trajet="1" style="position:absolute;left:50%;transform:translateX(-50%);bottom:104px;z-index:3400;width:min(820px,94%);background:${p.card}f2;color:${p.txt};border:1px solid ${p.mut}55;border-radius:18px;box-shadow:0 12px 32px #0009;padding:10px 16px;font-family:Inter,system-ui,sans-serif;backdrop-filter:blur(8px)">
-   <div style="display:flex;align-items:center;gap:10px">
-    <span style="flex:none;min-width:0;max-width:230px"><b style="display:block;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${titre}</b><span style="display:block;font-size:12.5px;color:${p.mut};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sous}</span></span>
-    ${cell('DESTINATION', dOk ? e(dOk.label) : 'inconnue', dOk ? 'navigation lancée ici' : 'Waze ne la partage pas')}
-    ${cell('ARRIVÉE ESTIMÉE', arrivee, arriveeSub)}
-    ${cell('KM RESTANTS', kmRest, kmSub)}
-    ${cell('CARBURANT ESTIMÉ', carb, carbSub)}
-    <button data-act="amel856:trip" style="flex:none;height:44px;padding:0 14px;border-radius:12px;background:${p.acc};color:${p.onAcc || '#fff'};font-size:15px;font-weight:800">Trajets</button>
-    <button data-act="amel856:trip-x" aria-label="Masquer pour ce trajet" style="flex:none;width:40px;height:44px;border-radius:12px;background:${p.card2};color:${p.mut};font-size:17px">✕</button>
-   </div></div>`;
- }
- function paintTrajet(force) {
-  const scr = document.getElementById('screen'); if (!scr) return;
-  const surAccueil = safe(() => typeof tab !== 'undefined' && tab === 'home'
-    && (typeof homePage === 'undefined' || homePage === 0)
-    && !(typeof editing !== 'undefined' && editing), false);
-  const t = surAccueil && !trajetCache ? trajetActif() : null;
-  const old = scr.querySelector('[data-amel856-trajet]');
-  if (!t) { if (old) old.remove(); return; }
-  const html = trajetHtml(pal(), t);
-  const sig = html.length + ':' + Math.round(t.km * 10) + ':' + Math.floor(Date.now() / 60000)
-    + ':' + (routeCache ? Math.round(routeCache.km || 0) : '-');
-  if (old && !force && old.dataset.sig === sig) return;
-  if (old) old.remove();
-  scr.insertAdjacentHTML('beforeend', html);
-  const el = scr.querySelector('[data-amel856-trajet]');
-  if (el) el.dataset.sig = sig;
- }
 
  /* ==================================================================
     21 · Reprendre tout TV (Direct / Film / Série)
@@ -622,8 +437,6 @@
   window.act = function (a, long) {
    if (typeof a === 'string' && a.startsWith('amel856:')) {
     const [, op, x] = a.split(':');
-    if (op === 'trip') { safe(() => act0.call(this, 'tsub:hist')); return; }
-    if (op === 'trip-x') { trajetCache = true; paintTrajet(true); return; }
     if (op === 'tv') { reprendreTv(x); return; }
     if (op === 'set') { ouvrirReglage(+x); retenirReglage(); return; }
     if (op === 'sante-refresh') { stockageDemande = false; safe(() => render()); return; }
@@ -656,21 +469,17 @@
  if (typeof r0 === 'function') {
   window.render = function () {
    const out = r0.apply(this, arguments);
-   safe(() => paintTrajet());
    safe(() => paintTvRow());
    safe(() => paintSettingsRecents());
    return out;
   };
  }
  enregistrerSante();
- capturerPont();
  capturerTv();
  setInterval(() => {
   safe(() => enregistrerSante());
-  safe(() => capturerPont());
   safe(() => capturerTv());
-  safe(() => paintTrajet());
  }, 10000);
- window.Ameliorations856 = { trajetActif, tvReprises, setRecents, sante, rapportSante,
-  retenirDestination, version: '8.56' };
+ window.Ameliorations856 = { tvReprises, setRecents, sante, rapportSante,
+  version: '8.57' };
 })();

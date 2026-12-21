@@ -74,7 +74,7 @@ check('docs 8.48 : points 1/2, pas poussé, données gardées',
   && read('paquet-848-voiture/README.md').includes('données gardées'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.56';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.57';"));
 check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
   v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'")
   && v4.indexOf("['8.49'") < v4.indexOf("['8.48'"));

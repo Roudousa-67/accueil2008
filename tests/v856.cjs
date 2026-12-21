@@ -1,6 +1,8 @@
-/* 8.56 : quatre fonctions validées (1 trajet, 21 reprendre TV,
-   25 recherche réglages + récents, 17 santé du poste).
-   La fonction 5 (alerte prix) n'est PAS incluse : gardée absente. */
+/* 8.56 puis 8.57 : fonctions gardées 21 reprendre TV,
+   25 recherche réglages + récents, 17 santé du poste.
+   La fonction 1 (trajet en cours) a été RETIRÉE en 8.57 à la
+   demande de Roudousa, et la fonction 5 (alerte prix) n'est
+   PAS incluse : toutes deux gardées absentes. */
 const fs = require('fs'), assert = require('assert'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
@@ -10,26 +12,28 @@ const mod = read('sources_assets/ameliorations856.js');
 const tv = read('sources_assets/tv822.js');
 
 /* Version, journal, chargement, release, package. */
-assert(v4.includes("APP_VERSION = '8.56'"), 'APP_VERSION 8.56');
-assert(v4.indexOf("['8.56'") >= 0 && v4.indexOf("['8.56'") < v4.indexOf("['8.55'"), 'journal 8.56 en premier');
+assert(v4.includes("APP_VERSION = '8.57'"), 'APP_VERSION 8.57');
+assert(v4.indexOf("['8.57'") >= 0 && v4.indexOf("['8.57'") < v4.indexOf("['8.56'"), 'journal 8.57 en premier');
 assert(idx.includes('<script src="ameliorations856.js"></script>'), 'module chargé dans index.html');
 assert(idx.indexOf('iptvrapide850.js') < idx.indexOf('ameliorations856.js'), 'module chargé après iptvrapide850');
 const rel = JSON.parse(read('distribution/release856.json'));
-assert(rel.version === '8.56' && rel.apk.includes('v8.56') && rel.sha256 === '', 'release856, sha vide');
+assert(rel.version === '8.56' && rel.apk.includes('v8.56')
+  && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)), 'release856, sha vide ou publié');
 const pkg = JSON.parse(read('tests/package.json'));
-assert(pkg.scripts.test.includes('node v855.cjs && node v856.cjs && node native738.cjs'),
-  'package.json : v856 après v855');
+assert(pkg.scripts.test.includes('node v855.cjs && node v856.cjs && node v857.cjs && node native738.cjs'),
+  'package.json : v856 puis v857 après v855');
 
 /* Fonction 5 absente : ni code, ni journal, ni notes de release. */
 assert(!/amel856:prix|prix856|alertePrix|priceAlert/.test(mod), 'aucun code alerte prix');
-assert(mod.includes("la 5, alerte prix,\n   n'est PAS incluse"), 'absence fonction 5 écrite dans le module');
+assert(mod.includes("La fonction 5 (alerte prix) n'est toujours PAS incluse"), 'absence fonction 5 écrite dans le module');
 assert(!/alerte prix/i.test(rel.notes), 'release856 sans alerte prix');
 
-/* 1 · Trajet : clés existantes réutilisées, inconnu honnête. */
-for (const x of ["store.get('trkCur'", "store.get('trip'", "store.get('trkStop'",
-  'destination inconnue', 'ARRIVÉE ESTIMÉE', 'KM RESTANTS', 'CARBURANT ESTIMÉ',
-  "store.get('tomtomKey740'", 'à vol d’oiseau', 'consommation inconnue',
-  'data-amel856-trajet']) assert(mod.includes(x), 'trajet : ' + x);
+/* 1 · Trajet en cours : RETIRÉ en 8.57, gardé absent. */
+for (const x of ['trajetActif', 'retenirDestination', 'paintTrajet', 'capturerPont',
+  'data-amel856-trajet', 'amel856:trip', 'tomtomKey740', 'ARRIVÉE ESTIMÉE',
+  'KM RESTANTS', 'CARBURANT ESTIMÉ', "store.get('trkCur'"])
+  assert(!mod.includes(x), 'fonction 1 absente : ' + x);
+assert(mod.includes("store.set('dest856', null)"), 'destination 8.56 effacée au chargement');
 /* 21 · Reprendre TV : stockage tv822 existant, design gardé. */
 for (const x of ["'tvPrefs822_'", 'recent856', "store.get('tvSimple830'",
   'data-amel856-tv', 'REPRENDRE', 'Tv822.play']) assert(mod.includes(x), 'tv : ' + x);
@@ -68,9 +72,8 @@ const sandbox = {
   palette: () => ({ card: '#111', card2: '#222', txt: '#fff', mut: '#999', acc: '#36f', onAcc: '#fff', r: 16 }),
   curP: null, tab: 'home', homePage: 0, editing: false,
   render: () => {}, act: () => {}, toast: () => {},
-  APP_VERSION: '8.56', hav: () => 12.3, consumption: () => null,
-  moving: () => false, gbLive: false, loc: null, trk: null, trip: null,
-  getJSON: () => Promise.reject(new Error('hors ligne')),
+  APP_VERSION: '8.57',
+  gbLive: false,
   navigator: {}, performance: {},
   localStorage: { length: 0, key: () => null, getItem: () => null },
   document: { addEventListener: () => {}, getElementById: () => null,
@@ -87,6 +90,7 @@ sandbox.Settings796 = { S: { part: null, list: false },
 sandbox.Settings720 = { query: '', filter: '', index: [1] };
 store.set('tvSimple830', { sec: 'live', lastK: 'live:1' });
 store.set('addrHome', '12 rue des Lilas, Strasbourg');
+store.set('dest856', { label: 'Maison', lat: 48.5, lon: 7.7, at: Date.now() });
 sandbox.Tv822 = {
   V: { sec: 'live', edit: false, full: false, ser: null },
   D: { items: { live: [{ k: 'live:1', t: 'live', id: '1', name: 'Chaîne Test', logo: '', cat: 'FR' }] } },
@@ -96,15 +100,11 @@ sandbox.Tv822 = {
 vm.createContext(sandbox);
 vm.runInContext(mod, sandbox);
 const A = sandbox.Ameliorations856;
-assert(A && A.version === '8.56', 'module exposé');
+assert(A && A.version === '8.57', 'module exposé');
 
-/* 1 · Pas de trajet actif : rien. Parcours frais : carte possible. */
-assert(A.trajetActif() === null, 'aucun trajet : pas de carte');
-store.set('trkCur', { t0: Date.now() - 20 * 60000, t1: Date.now() - 60000, km: 14.2, from: 'Strasbourg', to: 'Saverne' });
-const t = A.trajetActif();
-assert(t && Math.abs(t.km - 14.2) < 0.01 && t.from === 'Strasbourg', 'parcours trkCur réutilisé');
-A.retenirDestination('12 rue des Lilas, Strasbourg');
-assert(store.get('dest856').label === 'Maison', 'destination maison sans adresse stockée');
+/* 1 · Retirée : ni API trajet, ni destination retenue. */
+assert(!A.trajetActif && !A.retenirDestination, 'aucune API trajet exposée');
+assert(store.get('dest856') === null, 'destination 8.56 effacée au chargement');
 
 /* 21 · Reprendre tout : Direct (lastK), Film et Série (res), positions. */
 let R = A.tvReprises();
