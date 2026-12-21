@@ -1,6 +1,6 @@
 {
-  "version": "8.56",
-  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.56/Accueil2008GT_v8.56.apk",
-  "sha256": "71d7ce755e7e0b97848082692f15f34ba63b4a15e6123264681c8859fd7e68c1",
-  "notes": "Version 8.56 : trajet en cours intelligent sur l’Accueil (seulement si trajet/navigation actif réel, destination/arrivée/km restants/carburant seulement si données réelles, sinon inconnu), Télé rangée Reprendre Direct/Film/Série au bon endroit (stockage tv822 réutilisé, design IPTV validé et chaînes à la place des pays gardés), recherche Paramètres dès 1 lettre avec derniers réglages utilisés en premier, Santé du poste dans Paramètres › Système et aide (stockage, mémoire, Shizuku, barre du haut/overscan, rapport exportable sans secret, inconnu si pont absent)."
+  "version": "8.57",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.57/Accueil2008GT_v8.57.apk",
+  "sha256": "7cab17b93f082d68fe034bb5e521a095aeee908c8f7d2cb05a400623e18219a2",
+  "notes": "Version 8.57 : retrait complet de la carte Trajet en cours sur l’accueil (fonction 1, demande de Roudousa) — plus de carte, plus de destination retenue, destination éventuelle de la 8.56 effacée. Gardés : Télé rangée Reprendre Direct/Film/Série au bon endroit (stockage tv822 réutilisé, design IPTV validé et chaînes à la place des pays gardés), recherche Paramètres dès 1 lettre avec derniers réglages utilisés en premier, Santé du poste dans Paramètres › Système et aide (rapport exportable sans secret, inconnu si pont absent). Fonction 5 non ajoutée."
 }

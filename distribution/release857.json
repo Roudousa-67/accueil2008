@@ -1,6 +1,6 @@
 {
+  "version": "8.57",
   "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.57/Accueil2008GT_v8.57.apk",
-  "notes": "Version 8.57 : retrait complet de la carte Trajet en cours sur l’accueil (fonction 1, demande de Roudousa) — plus de carte, plus de destination retenue, destination éventuelle de la 8.56 effacée. Gardés : Télé rangée Reprendre Direct/Film/Série au bon endroit (stockage tv822 réutilisé, design IPTV validé et chaînes à la place des pays gardés), recherche Paramètres dès 1 lettre avec derniers réglages utilisés en premier, Santé du poste dans Paramètres › Système et aide (rapport exportable sans secret, inconnu si pont absent). Fonction 5 non ajoutée.",
-  "sha256": "",
-  "version": "8.57"
+  "sha256": "7cab17b93f082d68fe034bb5e521a095aeee908c8f7d2cb05a400623e18219a2",
+  "notes": "Version 8.57 : retrait complet de la carte Trajet en cours sur l’accueil (fonction 1, demande de Roudousa) — plus de carte, plus de destination retenue, destination éventuelle de la 8.56 effacée. Gardés : Télé rangée Reprendre Direct/Film/Série au bon endroit (stockage tv822 réutilisé, design IPTV validé et chaînes à la place des pays gardés), recherche Paramètres dès 1 lettre avec derniers réglages utilisés en premier, Santé du poste dans Paramètres › Système et aide (rapport exportable sans secret, inconnu si pont absent). Fonction 5 non ajoutée."
 }
