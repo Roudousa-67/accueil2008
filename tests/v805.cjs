@@ -127,7 +127,8 @@ extra.push('lim795.js','speed795.js','settings796.js','maj797.js','ciel799.js','
  // 13. Réglages : nouvelles pages rangées dans les rubriques
  run("tab='settings';render();");
  const names=run("JSON.stringify(Settings796.groups().groups.flat().flatMap(r=>r.keys?r.keys.map(k=>SETCATS[k.ci][1][k.si][0]+(k.part?'/'+k.part:'')):[]))");
- for(const n of ['Guide du coin','Cartes hors ligne','Télécommande des passagers','Parkings','Budget de la voiture','Voiture prêtée','Importer thème et contacts'])assert(names.includes(n),'page '+n+' rangée : '+names);
+ for(const n of ['Guide du coin','Cartes hors ligne','Télécommande des passagers','Budget de la voiture','Voiture prêtée','Importer thème et contacts'])assert(names.includes(n),'page '+n+' rangée : '+names);
+ assert(!names.includes('"Parkings"'),'8.50 : page Parkings retirée avec la carte Parkings proches');
  const autres=run("JSON.stringify((Settings796.groups().groups.flat().find(r=>r.label==='Autres réglages')||{keys:[]}).keys.map(k=>SETCATS[k.ci][0]+'|'+SETCATS[k.ci][1][k.si][0]))");
  assert.equal(autres,'[]','rien dans Autres réglages : '+autres);
  run("act('set804:profile')");assert(run("document.getElementById('screen').textContent").includes('Pixel de Léa'),'Profils : lier mon téléphone');

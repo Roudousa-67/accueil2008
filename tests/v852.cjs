@@ -3,7 +3,7 @@ const js=fs.readFileSync(__dirname+'/../sources_assets/reglagesrapides852.js','u
 const idx=fs.readFileSync(__dirname+'/../sources_assets/index.html','utf8');
 const v4=fs.readFileSync(__dirname+'/../sources_assets/v4.js','utf8');
 assert(idx.includes('reglagesrapides852.js'));
-assert(v4.includes("APP_VERSION = '8.54'"));
+assert(v4.includes("APP_VERSION = '8.55'"));
 for(const x of ['partage','Partage connexion','data-qr-vide','data-qr-croix','data-qr-catalogue','qr850ghost','elementFromPoint','forme-pilule','forme-carre','forme-curseur','FORME_DEFAUT','a08_qr852_','backdrop-filter:blur(28px)'])assert(js.includes(x),x);
 assert(!js.includes('data-qr-gauche')&&!js.includes('qr850fleches"><span'),'flèches retirées');
 assert(js.includes("bluetooth: svg(")&&js.includes('M7.2 6.2 16.8 17.8 12 21.4V2.6l4.8 3.6L7.2 17.8')&&js.includes('rgba(118,118,128,.42)'),'vraie icône Bluetooth SVG');

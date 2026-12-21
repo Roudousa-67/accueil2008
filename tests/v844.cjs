@@ -21,19 +21,19 @@ check('cause bug : gbLastRect périmé effacé avant recadrage',
 check('recadrage forcé ouverture + retour + focus + visibilité',
   js.includes('ouverture Waze') && js.includes('retour Accueil')
   && js.includes("addEventListener('focus'") && js.includes('visibilitychange')
-  && js.includes('[400, 1200, 2800]'));
-check('surveillance 1,5 s : Waze plus grand que le cadre = recadrage',
-  js.includes('}, 1500);') && js.includes('ecart(e.bounds, r) > 16')
-  && js.includes('surveillance : Waze en grand'));
+  && js.includes('[120, 400, 1200, 2800]'));
+check('surveillance 500 ms (8.50) : Waze hors cadre = recadrage',
+  js.includes('}, 500);') && js.includes('ecart(e.bounds, ca.cadre) > 16')
+  && js.includes('surveillance cadre Accueil : Waze hors cadre'));
 check('pont natif waze844 recadrer/état/activer',
   js.includes('waze844Recadrer') && js.includes('waze844Etat') && js.includes('waze844Activer'));
 check('page évidente en premier dans GPS et Waze, gros boutons',
-  js.includes('Waze plein cadre — barre cachée (8.44)')
+  js.includes('Waze plein cadre — barre cachée') && js.includes('Barre du haut dès que Waze est sur l’Accueil — 8.50')
   && js.includes("rub.label === 'GPS et Waze'") && js.includes('rub.pages.unshift')
   && js.includes('1 · Activer (une fois)') && js.includes('2 · Recadrer Waze maintenant')
   && js.includes('min-height:72px'));
 check('diagnostic service/bounds copiable',
-  js.includes('Diagnostic Waze 8.44') && js.includes('bounds réels')
+  js.includes('Diagnostic Waze 8.50') && js.includes('bounds réels')
   && js.includes('waze844:diag'));
 check('ADB grant + accessibilité + status + retour (8.46 : haut seulement)',
   js.includes('pm grant fr.gtline.accueil2008 android.permission.WRITE_SECURE_SETTINGS')
@@ -70,7 +70,7 @@ check('diagnostic natif bounds/mode/cible/dernier',
 check('ne lit pas le contenu écran', !svc.includes('getRootInActiveWindow'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.54';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.55';"));
 check('journal 8.50 en premier, 8.49 puis 8.48 ensuite',
   v4.indexOf("['8.50'") >= 0 && v4.indexOf("['8.50'") < v4.indexOf("['8.49'") && v4.indexOf("['8.49'") < v4.indexOf("['8.48'")
   && v4.indexOf("['8.44'") < v4.indexOf("['8.43'"));

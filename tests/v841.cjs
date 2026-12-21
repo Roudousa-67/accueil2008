@@ -57,7 +57,7 @@ check('en-tête app : salutation onglets horloge engrenage',
   svc.includes('salutation') && svc.includes('"Accueil"') && svc.includes('"Route"')
   && svc.includes('horloge') && svc.includes('⚙'));
 check('onglets touchables vers la page', svc.includes('ACTION_TAB') && svc.includes('sendBroadcast'));
-check('ré-application automatique', svc.includes('postDelayed(this, 2000L)') && (svc.includes('if (actif() && !pose) poser()') || svc.includes('isAttachedToWindow')));
+check('ré-application automatique (700 ms depuis 8.50)', svc.includes('handler.postDelayed(this, 700L)') && svc.includes('if (actif() && (!pose || bande == null') && svc.includes('!bande.isAttachedToWindow()'));
 check('ne lit pas le contenu écran (fenêtres seulement)',
   svc.includes('TYPE_WINDOW_STATE_CHANGED') && !svc.includes('getRootInActiveWindow'));
 
@@ -91,7 +91,7 @@ check('diagnostic état compagnon', diag.includes('Appli compagnon Masque') && d
 check('diagnostic verdict cache forcé', diag.includes('Cache forcé 8.41 posé') && diag.includes('Cache forcé 8.41 (accessibilité)'));
 
 const v4 = read('sources_assets/v4.js');
-check('version 8.50', v4.includes("const APP_VERSION = '8.54';"));
+check('version 8.50', v4.includes("const APP_VERSION = '8.55';"));
 check('journal 8.43 en premier, 8.42 ensuite', v4.indexOf("['8.45'") >= 0 && v4.indexOf("['8.45'") < v4.indexOf("['8.42'") && v4.indexOf("['8.42'") < v4.indexOf("['8.41'") && v4.indexOf("['8.41'") < v4.indexOf("['8.40'"));
 const idx = read('sources_assets/index.html');
 check('balise accueil841 après accueil840',
