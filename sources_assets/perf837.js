@@ -15,7 +15,7 @@
  const queue = Array.prototype.slice.call(document.querySelectorAll('script[data-perf837]'))
   .map(el => el.getAttribute('data-perf837')).filter(Boolean);
  const total = queue.length;
- let loaded = 0, loading = false, firstPaintAt = null, doneAt = null;
+ let loaded = 0, loading = false, busy = false, firstPaintAt = null, doneAt = null;
  const waiters = [];
  /* Préfixes d'actions des modules différés : toucher = chargement prioritaire.
     8.40 : les actions d'ENTRÉE sont incluses (tuiles nav830 qui lancent
@@ -37,6 +37,7 @@
  });
  const loadAll = () => {
   if (loading) return loading;
+  busy = true;
   loading = (async () => {
    while (queue.length) {
     const src = queue.shift();
@@ -45,6 +46,10 @@
    }
    doneAt = safe(() => performance.now(), Date.now());
    window.__perf837 = { total, loaded, firstPaintAt, doneAt, deferredMs: Math.round(doneAt - t0) };
+   /* 8.58 : fin du chargement. Avant, « loading » restait une promesse vraie pour
+      toujours : chaque toucher sur Stations, Autour de moi, Tram, Voyages, Télé,
+      Jeux, Dashcam… affichait « Chargement de la page… » puis était perdu. */
+   busy = false;
    waiters.splice(0).forEach(fn => safe(fn));
    /* Les modules différés ajoutent réglages et pages : re-rendre une fois,
       seulement si on est encore sur l'Accueil ou les Paramètres. */
@@ -53,13 +58,13 @@
   })();
   return loading;
  };
- const whenReady = (fn) => { if (!queue.length && !loading) return safe(fn); waiters.push(fn); loadAll(); };
+ const whenReady = (fn) => { if (!queue.length && !busy) return safe(fn); waiters.push(fn); loadAll(); };
 
  safe(() => {
   const act0 = window.act;
   if (typeof act0 === 'function' && !act0.__perf837) {
    const wrapped = function (a, long) {
-    if ((queue.length || loading) && concerne(a)) {
+    if ((queue.length || busy) && concerne(a)) {
      safe(() => { if (typeof toast === 'function') toast('Chargement de la page…'); });
      whenReady(() => safe(() => window.act(a, long)));
      return;

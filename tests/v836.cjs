@@ -23,7 +23,7 @@ extra.push('lim795.js', 'speed795.js', 'settings796.js', 'maj797.js', 'ciel799.j
  const ok = m => assert.equal(t.errors.length, 0, (m || '') + '\n' + t.errors.join('\n'));
  const scr = () => run("document.getElementById('screen').innerHTML");
  ok('chargement');
- assert.equal(run('APP_VERSION'), '8.57', 'version 8.43');
+ assert.equal(run('APP_VERSION'), '8.58', 'version 8.43');
 
  // --- index : scripts 8.36 chargés, aucun comparateur/démo publié
  const index = fs.readFileSync(path.join(__dirname, '..', 'sources_assets', 'index.html'), 'utf8');
