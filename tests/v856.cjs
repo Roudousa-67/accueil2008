@@ -12,7 +12,7 @@ const mod = read('sources_assets/ameliorations856.js');
 const tv = read('sources_assets/tv822.js');
 
 /* Version, journal, chargement, release, package. */
-assert(v4.includes("APP_VERSION = '8.57'"), 'APP_VERSION 8.57');
+assert(v4.includes("APP_VERSION = '8.58'"), 'APP_VERSION 8.58');
 assert(v4.indexOf("['8.57'") >= 0 && v4.indexOf("['8.57'") < v4.indexOf("['8.56'"), 'journal 8.57 en premier');
 assert(idx.includes('<script src="ameliorations856.js"></script>'), 'module chargé dans index.html');
 assert(idx.indexOf('iptvrapide850.js') < idx.indexOf('ameliorations856.js'), 'module chargé après iptvrapide850');
@@ -20,7 +20,7 @@ const rel = JSON.parse(read('distribution/release856.json'));
 assert(rel.version === '8.56' && rel.apk.includes('v8.56')
   && (rel.sha256 === '' || /^[0-9a-f]{64}$/.test(rel.sha256)), 'release856, sha vide ou publié');
 const pkg = JSON.parse(read('tests/package.json'));
-assert(pkg.scripts.test.includes('node v855.cjs && node v856.cjs && node v857.cjs && node native738.cjs'),
+assert(pkg.scripts.test.includes('node v855.cjs && node v856.cjs && node v857.cjs && node v858.cjs && node native738.cjs'),
   'package.json : v856 puis v857 après v855');
 
 /* Fonction 5 absente : ni code, ni journal, ni notes de release. */

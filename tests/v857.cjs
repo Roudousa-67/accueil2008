@@ -12,7 +12,7 @@ const mod = read('sources_assets/ameliorations856.js');
 const tv = read('sources_assets/tv822.js');
 
 /* Version, journal, chargement, release, package. */
-assert(v4.includes("APP_VERSION = '8.57'"), 'APP_VERSION 8.57');
+assert(v4.includes("APP_VERSION = '8.58'"), 'APP_VERSION 8.58');
 assert(v4.indexOf("['8.57'") >= 0 && v4.indexOf("['8.57'") < v4.indexOf("['8.56'"),
   'journal 8.57 en premier');
 const journal857 = v4.slice(v4.indexOf("['8.57'"), v4.indexOf("['8.56'"));
@@ -25,7 +25,7 @@ assert(rel.version === '8.57' && rel.apk.includes('v8.57')
 assert(/retrait complet de la carte Trajet en cours/i.test(rel.notes),
   'release857 : retrait écrit');
 const pkg = JSON.parse(read('tests/package.json'));
-assert(pkg.scripts.test.includes('node v856.cjs && node v857.cjs && node native738.cjs'),
+assert(pkg.scripts.test.includes('node v856.cjs && node v857.cjs && node v858.cjs && node native738.cjs'),
   'package.json : v857 après v856');
 
 /* Fonction 1 absente : ni carte, ni capture, ni estimation. */

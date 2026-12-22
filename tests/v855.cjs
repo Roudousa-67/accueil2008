@@ -2,7 +2,7 @@ const fs=require('fs'),assert=require('assert');
 const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
 const v4=read('sources_assets/v4.js'),tv=read('sources_assets/tv822.js');
 // 8.55 : publication des modifications 8.50-8.54, page Paramètres IPTV réparée.
-assert(v4.includes("APP_VERSION = '8.57'"),'APP_VERSION 8.57');
+assert(v4.includes("APP_VERSION = '8.58'"),'APP_VERSION 8.58');
 assert(v4.indexOf("['8.55'")>=0&&v4.indexOf("['8.55'")<v4.indexOf("['8.54'"),'journal 8.55 en premier');
 assert(v4.indexOf("['8.54'")<v4.indexOf("['8.53'")&&v4.indexOf("['8.53'")<v4.indexOf("['8.52'"),'journal 8.53 entre 8.54 et 8.52');
 // Cause du plantage Paramètres Télé : gear_svg utilisé sans être défini.
@@ -17,5 +17,5 @@ assert(read('tests/v844.cjs').includes('[120, 400, 1200, 2800]'),'v844 : rafale 
 const rel=JSON.parse(read('distribution/release855.json'));
 assert(rel.version==='8.55'&&rel.apk.includes('v8.55')&&(rel.sha256===''||/^[0-9a-f]{64}$/.test(rel.sha256)),'release855');
 const pkg=JSON.parse(read('tests/package.json'));
-assert(pkg.scripts.test.includes('node v853.cjs && node v855.cjs && node v856.cjs && node v857.cjs && node native738.cjs'),'package.json : v856 après v855');
+assert(pkg.scripts.test.includes('node v853.cjs && node v855.cjs && node v856.cjs && node v857.cjs && node v858.cjs && node native738.cjs'),'package.json : v856 après v855');
 console.log('v855 OK');
