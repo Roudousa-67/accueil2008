@@ -1,0 +1,6 @@
+{
+  "version": "8.58",
+  "apk": "https://github.com/Roudousa-67/accueil2008/releases/download/v8.58/Accueil2008GT_v8.58.apk",
+  "sha256": "63502598f3b864df4583516eb9044cfe162bee5b8c37cd9bab978158181ed1ff",
+  "notes": "Version 8.58 : Correction : toucher Stations, Autour de moi, Tram et bus, Voyages, Télé, Jeux, Dashcam ou le plan d’entretien ouvre de nouveau la page. Depuis le démarrage rapide, une fois les pages chargées, ces touchers affichaient « Chargement de la page… » puis étaient perdus."
+}
