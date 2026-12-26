@@ -18,6 +18,7 @@ public final class TestsBouclier {
         reseaux();
         config();
         regles();
+        maximum();
         dns();
         paquet();
         System.out.println(ok + " contrôles réussis");
@@ -60,7 +61,7 @@ public final class TestsBouclier {
         verifier(f.decider("t.me").action == Filtre.BLOQUER, "Telegram web");
         verifier(f.decider("www.reddit.com").action == Filtre.TRANSMETTRE, "Reddit non coché");
         verifier(f.decider("box.com").action == Filtre.TRANSMETTRE, "pas de faux positif sur x.com");
-        verifier(Filtre.NOMS_RESEAUX.size() == 6 && Filtre.RESEAUX.keySet().equals(Filtre.NOMS_RESEAUX.keySet()), "6 réseaux");
+        verifier(Filtre.NOMS_RESEAUX.size() == 9 && Filtre.RESEAUX.keySet().equals(Filtre.NOMS_RESEAUX.keySet()), "6 réseaux");
     }
 
     private static Config base() {
@@ -141,6 +142,25 @@ public final class TestsBouclier {
         verifier(Config.affaiblit(k, m), "couper la garde");
         Config faible = base(); faible.mots = false;
         verifier(!Config.affaiblit(faible, base()), "réactiver = renforcer");
+    }
+
+    private static void maximum() {
+        Config k = base();
+        k.ia = false; k.garde = false; k.delai = 15;
+        Config m = Config.maximum(k);
+        verifier(!Config.affaiblit(k, m), "max ne fait que renforcer");
+        verifier(m.reseaux.containsAll(Filtre.RESEAUX.keySet()) && m.delai == 60 && m.ia && m.iaStricte && m.garde, "max complet");
+        Config long4 = base(); long4.delai = 240;
+        verifier(Config.maximum(long4).delai == 240, "max garde un délai plus long");
+        Filtre f = new Filtre(Filtre.CLOUDFLARE_FAMILLE, true, Collections.<String>emptyList(),
+            Collections.<String>emptyList(), m.reseaux);
+        verifier(f.decider("protonvpn.com").action == Filtre.BLOQUER, "site VPN");
+        verifier(f.decider("www.torproject.org").action == Filtre.BLOQUER, "Tor");
+        verifier(f.decider("cdn.discordapp.com").action == Filtre.BLOQUER, "Discord");
+        verifier(Regles.appliBloquee("com.psiphon3", m.reseaux, false), "appli Psiphon");
+        verifier(Regles.appliBloquee("com.cloudflare.onedotonedotonedotone", m.reseaux, false), "appli WARP");
+        verifier(!Regles.appliBloquee("com.whatsapp", m.reseaux, true), "WhatsApp jamais bloqué");
+        verifier(new Config().delai == 60, "délai par défaut 60");
     }
 
     private static void dns() {

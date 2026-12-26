@@ -104,6 +104,20 @@ final class Regles {
         APPLIS_RESEAUX.put("instagram", new String[] {"com.instagram.android", "com.instagram.lite"});
         APPLIS_RESEAUX.put("tiktok", new String[] {"com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go"});
         APPLIS_RESEAUX.put("snapchat", new String[] {"com.snapchat.android"});
+        APPLIS_RESEAUX.put("tumblr", new String[] {"com.tumblr"});
+        APPLIS_RESEAUX.put("discord", new String[] {"com.discord"});
+        APPLIS_RESEAUX.put("vpn", new String[] {
+            "ch.protonvpn.android", "com.psiphon3", "com.psiphon3.subscription", "free.vpn.unblock.proxy.turbovpn",
+            "com.expressvpn.vpn", "com.nordvpn.android", "hotspotshield.android.vpn", "com.windscribe.vpn",
+            "com.surfshark.vpnclient.android", "de.mobileconcepts.cyberghost", "com.privateinternetaccess.android",
+            "com.tunnelbear.android", "com.cloudflare.onedotonedotonedotone", "org.torproject.torbrowser",
+            "org.torproject.android", "info.guardianproject.orfox", "com.opera.browser", "com.opera.gx",
+            "free.vpn.unblock.proxy.vpnmonster", "com.urbanvpn.android", "com.freevpnintouch", "com.v2ray.ang",
+            "com.github.shadowsocks", "com.github.kr328.clash", "org.getlantern.lantern", "com.ultrasurf.android",
+            "com.wireguard.android", "net.openvpn.openvpn", "de.blinkt.openvpn", "com.fast.free.unblock.secure.vpn",
+            "com.hide.me.android", "com.avira.vpn", "com.kaspersky.secure.connection", "com.zerotier.one",
+            "com.tailscale.ipn", "app.intra", "com.celzero.bravedns", "com.nextdns.nextdns",
+        });
     }
 
     static boolean appliBloquee(String paquet, Collection<String> reseaux, boolean sections) {

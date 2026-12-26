@@ -48,9 +48,9 @@ final class Reglages {
         k.recherche = p.getBoolean("recherche", true);
         k.bloques = p.getString("bloques", "");
         k.autorises = p.getString("autorises", "");
-        int d = p.getInt("delai", 30);
-        k.delai = Config.delaiValide(d) ? d : 30;
-        k.reseaux = new LinkedHashSet<>(p.getStringSet("reseaux", new LinkedHashSet<String>()));
+        int d = p.getInt("delai", 60);
+        k.delai = Config.delaiValide(d) ? d : 60;
+        k.reseaux = new LinkedHashSet<>(p.getStringSet("reseaux", Filtre.RESEAUX.keySet())); // par défaut : tout bloqué
         k.ia = p.getBoolean("ia", true);
         k.iaStricte = p.getBoolean("iaStricte", true);
         k.sections = p.getBoolean("sections", true);

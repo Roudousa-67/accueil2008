@@ -13,7 +13,7 @@ final class Config {
     boolean recherche = true;
     String bloques = "";
     String autorises = "";
-    int delai = 30; // minutes d'attente avant de pouvoir affaiblir la protection
+    int delai = 60; // minutes d'attente avant de pouvoir affaiblir la protection
     Set<String> reseaux = new LinkedHashSet<>();
     // Service d'accessibilité
     boolean ia = true;          // analyse des images à l'écran
@@ -44,6 +44,24 @@ final class Config {
         if (ancien.garde && !nouveau.garde) return true;
         if (!domaines(nouveau.bloques).containsAll(domaines(ancien.bloques))) return true;
         return !domaines(ancien.autorises).containsAll(domaines(nouveau.autorises));
+    }
+
+    /** Tout au maximum (« حجب كلش ») : ne fait que renforcer, donc ni attente ni PIN. */
+    static Config maximum(Config k) {
+        Config m = new Config();
+        m.amont = k.amont;
+        m.recherche = true;
+        m.bloques = k.bloques;
+        m.autorises = k.autorises;
+        m.delai = Math.max(k.delai, 60);
+        m.reseaux = new LinkedHashSet<>(k.reseaux);
+        m.reseaux.addAll(Filtre.RESEAUX.keySet());
+        m.ia = true;
+        m.iaStricte = true;
+        m.sections = true;
+        m.mots = true;
+        m.garde = true;
+        return m;
     }
 
     static String libelleDelai(int minutes) {

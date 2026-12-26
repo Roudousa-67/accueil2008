@@ -148,6 +148,9 @@ public final class Principale extends Activity {
         attente.setTextColor(Color.rgb(245, 176, 65));
         attente.setOnClickListener(v -> afficherAttente(null));
         bouton = bouton(l, "", v -> basculer());
+        Button max = bouton(l, "🛡️ حجب كلش (أقصى حماية)", v -> toutBloquer());
+        max.setBackgroundColor(Color.rgb(30, 107, 67));
+        max.setTextColor(Color.WHITE);
 
         texte(l, "⏳ مهلة قبل الإيقاف ولا التنقيص من الحماية", 17, true);
         texte(l, "تزيد فيها كي تحب. تنقصها، ولا توقف، ولا تسمح لموقع: لازم تستنى المهلة كاملة.", 12, false);
@@ -279,6 +282,24 @@ public final class Principale extends Activity {
         k.mots = mots.isChecked();
         k.garde = garde.isChecked();
         return k;
+    }
+
+    /** Met tout au maximum d'un coup. Renforcer ne demande ni attente ni PIN. */
+    private void toutBloquer() {
+        Config m = Config.maximum(lireFormulaire());
+        Reglages.enregistrer(this, m);
+        remplir();
+        if (ServiceBouclier.enMarche) {
+            startService(new Intent(this, ServiceBouclier.class).setAction(ServiceBouclier.RECHARGER));
+        }
+        String manque = visionActivee() ? "" : "\nمازال: فعّل «الحماية الذكية» من تحت.";
+        new AlertDialog.Builder(this)
+            .setTitle("🛡️ تفعّل كلش")
+            .setMessage("كامل الشبكات، VPN والبروكسي، الذكاء الاصطناعي (صارم)، Reels و Shorts، الكلمات، حماية الإعدادات، "
+                + "ومهلة " + Config.libelleDelai(m.delai) + " على الأقل." + manque
+                + (ServiceBouclier.enMarche ? "" : "\nمازال: اضغط «شغّل الحماية»."))
+            .setPositiveButton("مليح", null)
+            .show();
     }
 
     private void enregistrer() {

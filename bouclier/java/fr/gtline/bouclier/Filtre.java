@@ -79,6 +79,15 @@ final class Filtre {
         reseau("instagram", "Instagram", "instagram.com", "cdninstagram.com", "ig.me", "instagr.am");
         reseau("tiktok", "TikTok", "tiktok.com", "tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokv.us",
             "byteoversea.com", "ibytedtos.com", "ibyteimg.com", "musical.ly", "ttwstatic.com");
+        reseau("tumblr", "Tumblr", "tumblr.com", "tumblr.co", "txmblr.com", "tmblr.co");
+        reseau("discord", "Discord", "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media", "discordcdn.com");
+        reseau("vpn", "تطبيقات VPN والبروكسي (باش ما تتعداش على درع)",
+            "protonvpn.com", "protonvpn.ch", "psiphon.ca", "psiphon3.com", "expressvpn.com", "nordvpn.com", "nordcdn.com",
+            "hotspotshield.com", "hsselite.com", "windscribe.com", "surfshark.com", "cyberghostvpn.com", "privateinternetaccess.com",
+            "tunnelbear.com", "hide.me", "hidemyass.com", "turbovpn.com", "vpnmonster.com", "urban-vpn.com", "betternet.co",
+            "x-vpn.com", "thundervpn.com", "secure-vpn.net", "torproject.org", "engage.cloudflareclient.com",
+            "zero-trust-client.cloudflareclient.com", "ultrasurf.us", "lantern.io", "getlantern.org", "croxyproxy.com",
+            "hide.mn", "proxysite.com", "kproxy.com", "hidester.com", "proxyium.com", "blockaway.net");
         reseau("snapchat", "Snapchat", "snapchat.com", "sc-cdn.net", "snapkit.com", "snap-dev.net", "snapads.com", "sc-static.net");
     }
 
